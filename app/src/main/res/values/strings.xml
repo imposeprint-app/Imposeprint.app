@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">ImposePrint</string>
+    <string name="app_subtitle">Prepress &amp; PDF Imposition Studio</string>
+    <string name="import_documents">Import PDFs or Images</string>
+    <string name="import_button">Import Files</string>
+    <string name="scan_pages_button">Scan Physical Pages (ML Kit AI)</string>
+    <string name="export_button">Export PDF</string>
+    <string name="config_button">Sheet Setup</string>
+    <string name="clear_pages">Clear Workspace</string>
+    <string name="sheet_preview">Sheet Preview</string>
+    <string name="layout_mode">Layout Mode</string>
+    <string name="order_mode">Imposition Ordering</string>
+    <string name="paper_size">Paper Size</string>
+    <string name="orientation">Orientation</string>
+    <string name="margins">Margins</string>
+    <string name="spacing">Gutter Spacing</string>
+    <string name="draw_borders">Draw Cut / Fold Borders</string>
+    <string name="draw_page_numbers">Print Page Numbers</string>
+    <string name="empty_state_title">No Pages in Workspace</string>
+    <string name="empty_state_desc">Import PDF documents, scan physical pages with Google ML Kit AI, or load images to composite them into multi-page imposition sheets.</string>
+    <string name="empty_state_import_button">Import Documents</string>
+    <string name="empty_state_sample_button">Try Sample Publication</string>
+    <string name="studio_settings_title">Studio Settings</string>
+    <string name="tab_themes">Themes</string>
+    <string name="tab_defaults">Defaults</string>
+    <string name="tab_storage">Storage</string>
+    <string name="tab_about">About</string>
+    <string name="language_localization_title">App Language &amp; Localization</string>
+    <string name="language_localization_desc">Switch interface language (Android 13+ per-app locale &amp; in-app localization)</string>
+</resources>

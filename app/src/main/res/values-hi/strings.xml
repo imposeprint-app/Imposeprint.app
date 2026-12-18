@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">ImposePrint</string>
+    <string name="app_subtitle">पीडीएफ इम्पोज़िशन और प्रीप्रेस स्टूडियो</string>
+    <string name="import_documents">पीडीएफ या चित्र आयात करें</string>
+    <string name="import_button">फ़ाइलें आयात करें</string>
+    <string name="scan_pages_button">पृष्ठ स्कैन करें (ML Kit AI)</string>
+    <string name="export_button">पीडीएफ निर्यात करें</string>
+    <string name="config_button">शीट सेटअप</string>
+    <string name="clear_pages">कार्यक्षेत्र साफ़ करें</string>
+    <string name="sheet_preview">शीट पूर्वावलोकन</string>
+    <string name="layout_mode">लेआउट मोड</string>
+    <string name="order_mode">इम्पोज़िशन क्रम</string>
+    <string name="paper_size">काग़ज़ का आकार</string>
+    <string name="orientation">अभिविन्यास (Orientation)</string>
+    <string name="margins">मार्जिन</string>
+    <string name="spacing">गटर अंतराल</string>
+    <string name="draw_borders">कट और फ़ोल्ड बॉर्डर दिखाएं</string>
+    <string name="draw_page_numbers">पृष्ठ संख्या प्रिंट करें</string>
+    <string name="empty_state_title">कार्यक्षेत्र में कोई पृष्ठ नहीं है</string>
+    <string name="empty_state_desc">मल्टी-पेज इम्पोज़िशन शीट बनाने के लिए पीडीएफ दस्तावेज़ आयात करें, Google ML Kit AI से स्कैन करें या चित्र लोड करें।</string>
+    <string name="empty_state_import_button">दस्तावेज़ आयात करें</string>
+    <string name="empty_state_sample_button">नमूना प्रकाशन आज़माएं</string>
+    <string name="studio_settings_title">स्टूडियो सेटिंग्स</string>
+    <string name="tab_themes">थीम्स</string>
+    <string name="tab_defaults">डिफ़ॉल्ट</string>
+    <string name="tab_storage">स्टोरेज</string>
+    <string name="tab_about">परिचय</string>
+    <string name="language_localization_title">ऐप भाषा और स्थानीयकरण</string>
+    <string name="language_localization_desc">इंटरफ़ेस की भाषा बदलें (बहुभाषी समर्थन)</string>
+</resources>

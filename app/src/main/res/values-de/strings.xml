@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">ImposePrint</string>
+    <string name="app_subtitle">PDF-Ausschieß- &amp; Druckvorstufen-Studio</string>
+    <string name="import_documents">PDFs oder Bilder importieren</string>
+    <string name="import_button">Dateien importieren</string>
+    <string name="scan_pages_button">Seiten scannen (ML Kit KI)</string>
+    <string name="export_button">PDF exportieren</string>
+    <string name="config_button">Bogen-Einrichtung</string>
+    <string name="clear_pages">Arbeitsbereich leeren</string>
+    <string name="sheet_preview">Bogenvorschau</string>
+    <string name="layout_mode">Layout-Modus</string>
+    <string name="order_mode">Ausschieß-Reihenfolge</string>
+    <string name="paper_size">Papierformat</string>
+    <string name="orientation">Ausrichtung</string>
+    <string name="margins">Ränder</string>
+    <string name="spacing">Bundsteg-Abstand</string>
+    <string name="draw_borders">Schnitt- und Falzmarken zeichnen</string>
+    <string name="draw_page_numbers">Seitenzahlen drucken</string>
+    <string name="empty_state_title">Keine Seiten im Arbeitsbereich</string>
+    <string name="empty_state_desc">Importieren Sie PDF-Dokumente, scannen Sie Seiten mit Google ML Kit KI oder laden Sie Bilder für Mehrseiten-Druckbögen.</string>
+    <string name="empty_state_import_button">Dokumente importieren</string>
+    <string name="empty_state_sample_button">Beispielpublikation testen</string>
+    <string name="studio_settings_title">Studio-Einstellungen</string>
+    <string name="tab_themes">Designs</string>
+    <string name="tab_defaults">Standards</string>
+    <string name="tab_storage">Speicher</string>
+    <string name="tab_about">Info</string>
+    <string name="language_localization_title">App-Sprache &amp; Lokalisierung</string>
+    <string name="language_localization_desc">Sprache der Benutzeroberfläche wechseln</string>
+</resources>

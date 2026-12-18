@@ -1,0 +1,6 @@
+{
+  "name": "ImposePrint",
+  "description": "Professional document layout optimizer and N-in-1 imposition engine with interactive page cropping, saddle-stitch booklets, and print-ready PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

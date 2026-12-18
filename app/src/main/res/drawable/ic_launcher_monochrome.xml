@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!--
+        Android 13+ Monochrome Themed Icon (centered at 54, 54 inside 29..79 safe zone).
+        Back sheet is clipped cleanly outside the front sheet with a 2.5dp separation gutter
+        so zero lines overlap or bleed through.
+    -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M34.5,29 h25 c3.04,0 5.5,2.46 5.5,5.5 v0.2 h-16.5 c-4.42,0 -8,3.58 -8,8 v28.3 h-6 c-3.04,0 -5.5,-2.46 -5.5,-5.5 v-31 c0,-3.04 2.46,-5.5 5.5,-5.5 z" />
+
+    <!-- Front Sheet with 2x2 Imposition Grid Punched Out via evenOdd -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M48.5,37 h25 c3.04,0 5.5,2.46 5.5,5.5 v31 c0,3.04 -2.46,5.5 -5.5,5.5 h-25 c-3.04,0 -5.5,-2.46 -5.5,-5.5 v-31 c0,-3.04 2.46,-5.5 5.5,-5.5 z M50,45 h7 c1.1,0 2,0.9 2,2 v8 c0,1.1 -0.9,2 -2,2 h-7 c-1.1,0 -2,-0.9 -2,-2 v-8 c0,-1.1 0.9,-2 2,-2 z M65,45 h7 c1.1,0 2,0.9 2,2 v8 c0,1.1 -0.9,2 -2,2 h-7 c-1.1,0 -2,-0.9 -2,-2 v-8 c0,-1.1 0.9,-2 2,-2 z M50,60.5 h7 c1.1,0 2,0.9 2,2 v8 c0,1.1 -0.9,2 -2,2 h-7 c-1.1,0 -2,-0.9 -2,-2 v-8 c0,-1.1 0.9,-2 2,-2 z M65,60.5 h7 c1.1,0 2,0.9 2,2 v8 c0,1.1 -0.9,2 -2,2 h-7 c-1.1,0 -2,-0.9 -2,-2 v-8 c0,-1.1 0.9,-2 2,-2 z" />
+</vector>

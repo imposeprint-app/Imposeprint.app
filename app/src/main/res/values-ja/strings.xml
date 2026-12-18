@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">ImposePrint</string>
+    <string name="app_subtitle">PDF面付け＆プリプレススタジオ</string>
+    <string name="import_documents">PDFまたは画像を読み込む</string>
+    <string name="import_button">ファイル読込</string>
+    <string name="scan_pages_button">書類をスキャン (ML Kit AI)</string>
+    <string name="export_button">PDF出力</string>
+    <string name="config_button">用紙設定</string>
+    <string name="clear_pages">ワークスペースを消去</string>
+    <string name="sheet_preview">シートプレビュー</string>
+    <string name="layout_mode">レイアウトモード</string>
+    <string name="order_mode">面付け順序</string>
+    <string name="paper_size">用紙サイズ</string>
+    <string name="orientation">用紙の向き</string>
+    <string name="margins">余白 (マージン)</string>
+    <string name="spacing">ページ間隔</string>
+    <string name="draw_borders">断裁線・折り線を描画</string>
+    <string name="draw_page_numbers">ページ番号を印刷</string>
+    <string name="empty_state_title">ページがありません</string>
+    <string name="empty_state_desc">PDFドキュメントの読み込み、Google ML Kit AIスキャン、または画像を追加して面付けシートを作成します。</string>
+    <string name="empty_state_import_button">ドキュメントを読み込む</string>
+    <string name="empty_state_sample_button">サンプル冊子を試す</string>
+    <string name="studio_settings_title">スタジオ設定</string>
+    <string name="tab_themes">テーマ</string>
+    <string name="tab_defaults">既定値</string>
+    <string name="tab_storage">ストレージ</string>
+    <string name="tab_about">情報</string>
+    <string name="language_localization_title">言語とローカライズ</string>
+    <string name="language_localization_desc">アプリの表示言語を切り替えます</string>
+</resources>
