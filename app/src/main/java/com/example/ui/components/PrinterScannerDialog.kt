@@ -106,6 +106,9 @@ import com.example.ui.theme.expressiveSpringShrink
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.tactileSpringPress
 import com.example.ui.theme.themedCardContainerColor
+import com.example.util.WifiPromptPurpose
+import com.example.util.WifiRequiredPromptDialog
+import com.example.util.WifiTurnOnHelper
 import com.example.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -340,10 +343,20 @@ fun PrinterScannerDialog(
     val reducedMotion = rememberIsReducedMotionEnabled()
     val scannerSpeedScale = com.example.ui.theme.rememberAnimationSpeedScale()
 
+    var pendingWifiScanAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showWifiScanPrompt by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         PrintStationManager.startDiscovery(context)
         EsclScannerManager.resetProgress()
         EsclScannerManager.startDiscovery(context)
+        if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+            pendingWifiScanAction = {
+                PrintStationManager.startDiscovery(context)
+                EsclScannerManager.startDiscovery(context)
+            }
+            showWifiScanPrompt = true
+        }
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -438,8 +451,16 @@ fun PrinterScannerDialog(
                     actions = {
                         Surface(
                             onClick = {
-                                PrintStationManager.startDiscovery(context)
-                                EsclScannerManager.startDiscovery(context)
+                                if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+                                    pendingWifiScanAction = {
+                                        PrintStationManager.startDiscovery(context)
+                                        EsclScannerManager.startDiscovery(context)
+                                    }
+                                    showWifiScanPrompt = true
+                                } else {
+                                    PrintStationManager.startDiscovery(context)
+                                    EsclScannerManager.startDiscovery(context)
+                                }
                             },
                             shape = CircleShape,
                             color = accentContainer,
@@ -1255,30 +1276,38 @@ fun PrinterScannerDialog(
                     } else {
                         val canStartScan = selectedScanner != null
                         val scanInteraction = remember { MutableInteractionSource() }
+                        fun executeScan(dev: EsclScannerDevice) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            statusBanner = null
+                            EsclScannerManager.startScan(
+                                context = context,
+                                device = dev,
+                                source = selectedSource,
+                                colorMode = selectedColorMode,
+                                quality = selectedQuality,
+                                autoDeskewAndClean = autoDeskewAndClean
+                            ) { newFiles, error ->
+                                if (newFiles.isNotEmpty()) {
+                                    collectedPages.addAll(newFiles)
+                                    val enhNote = EsclScannerManager.scanProgress.value.lastEnhancementSummary
+                                    val msg = buildString {
+                                        append("Scanned ${newFiles.size} ${if (newFiles.size == 1) "page" else "pages"} from ${dev.name}")
+                                        if (enhNote.isNotBlank()) append(" • $enhNote")
+                                    }
+                                    statusBanner = true to msg
+                                } else if (!error.isNullOrBlank()) {
+                                    statusBanner = false to error
+                                }
+                            }
+                        }
                         Surface(
                             onClick = {
                                 val dev = selectedScanner ?: return@Surface
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                statusBanner = null
-                                EsclScannerManager.startScan(
-                                    context = context,
-                                    device = dev,
-                                    source = selectedSource,
-                                    colorMode = selectedColorMode,
-                                    quality = selectedQuality,
-                                    autoDeskewAndClean = autoDeskewAndClean
-                                ) { newFiles, error ->
-                                    if (newFiles.isNotEmpty()) {
-                                        collectedPages.addAll(newFiles)
-                                        val enhNote = EsclScannerManager.scanProgress.value.lastEnhancementSummary
-                                        val msg = buildString {
-                                            append("Scanned ${newFiles.size} ${if (newFiles.size == 1) "page" else "pages"} from ${dev.name}")
-                                            if (enhNote.isNotBlank()) append(" • $enhNote")
-                                        }
-                                        statusBanner = true to msg
-                                    } else if (!error.isNullOrBlank()) {
-                                        statusBanner = false to error
-                                    }
+                                if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+                                    pendingWifiScanAction = { executeScan(dev) }
+                                    showWifiScanPrompt = true
+                                } else {
+                                    executeScan(dev)
                                 }
                             },
                             enabled = canStartScan,
@@ -1431,6 +1460,24 @@ fun PrinterScannerDialog(
                 TextButton(onClick = { showAddScannerDialog = false }) {
                     Text(tr("Cancel"))
                 }
+            }
+        )
+    }
+
+    if (showWifiScanPrompt) {
+        WifiRequiredPromptDialog(
+            purpose = WifiPromptPurpose.SCAN,
+            onWifiEnabled = {
+                val action = pendingWifiScanAction
+                showWifiScanPrompt = false
+                pendingWifiScanAction = null
+                PrintStationManager.startDiscovery(context)
+                EsclScannerManager.startDiscovery(context)
+                action?.invoke()
+            },
+            onDismiss = {
+                showWifiScanPrompt = false
+                pendingWifiScanAction = null
             }
         )
     }

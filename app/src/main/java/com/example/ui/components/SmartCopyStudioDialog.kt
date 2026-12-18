@@ -103,6 +103,9 @@ import com.example.ui.theme.tactileSpringPress
 import com.example.util.LocaleHelper
 import com.example.util.PdfExporter
 import com.example.util.SheetExportFilter
+import com.example.util.WifiPromptPurpose
+import com.example.util.WifiRequiredPromptDialog
+import com.example.util.WifiTurnOnHelper
 import com.example.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -169,6 +172,11 @@ fun SmartCopyStudioDialog(
     var quality by remember { mutableStateOf(PrintStationQuality.NORMAL) }
     var isPrinting by remember { mutableStateOf(false) }
     var statusBanner by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var pendingWifiAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingWifiPurpose by remember { mutableStateOf(WifiPromptPurpose.SCAN) }
+    var pendingWifiSecondaryLabel by remember { mutableStateOf<String?>(null) }
+    var pendingWifiSecondaryAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showSmartCopyWifiPrompt by remember { mutableStateOf(false) }
 
     val requestPrintNotificationPermission = rememberPrintNotificationPermissionRequester()
 
@@ -221,6 +229,18 @@ fun SmartCopyStudioDialog(
         ?: PrintStationManager.systemPluginBackendPrinter
 
     fun startPrinterScan() {
+        if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+            pendingWifiPurpose = WifiPromptPurpose.SCAN
+            pendingWifiSecondaryLabel = LocaleHelper.translate("Use Phone Camera")
+            pendingWifiSecondaryAction = { onLaunchPhoneCamera() }
+            pendingWifiAction = {
+                EsclScannerManager.startDiscovery(context)
+                PrintStationManager.startDiscovery(context)
+                if (activeScanner != null) startPrinterScan()
+            }
+            showSmartCopyWifiPrompt = true
+            return
+        }
         val dev = activeScanner
         if (dev == null) {
             statusBanner = false to LocaleHelper.translate("No Wi-Fi scanner found yet. Wake your printer on Wi-Fi or use Phone Camera.")
@@ -244,8 +264,27 @@ fun SmartCopyStudioDialog(
         }
     }
 
-    fun triggerSmartCopyPrint() {
+    fun triggerSmartCopyPrint(forceSystemSpooler: Boolean = false) {
         if (isPrinting || scannedFiles.isEmpty()) return
+        val targetPrinter = if (forceSystemSpooler) {
+            PrintStationManager.systemPluginBackendPrinter
+        } else {
+            activePrinter
+        }
+        if (!targetPrinter.isSystemPluginBackend && !WifiTurnOnHelper.isWifiEnabled(context)) {
+            pendingWifiPurpose = WifiPromptPurpose.PRINT
+            pendingWifiSecondaryLabel = LocaleHelper.translate("Save as PDF / System Print")
+            pendingWifiSecondaryAction = {
+                selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
+                triggerSmartCopyPrint(forceSystemSpooler = true)
+            }
+            pendingWifiAction = {
+                PrintStationManager.startDiscovery(context)
+                triggerSmartCopyPrint(forceSystemSpooler = false)
+            }
+            showSmartCopyWifiPrompt = true
+            return
+        }
         requestPrintNotificationPermission {
             isPrinting = true
             statusBanner = true to LocaleHelper.translate("Preparing clean copy PDF...")
@@ -298,8 +337,8 @@ fun SmartCopyStudioDialog(
                                 context = context,
                                 sourcePdfFile = pdfFile,
                                 title = "Smart Copy (${scannedFiles.size}p)",
-                                printer = activePrinter,
-                                source = if (activePrinter.isSystemPluginBackend) PrintStationJobSource.SYSTEM_PLUGIN else PrintStationJobSource.IN_APP,
+                                printer = targetPrinter,
+                                source = if (targetPrinter.isSystemPluginBackend) PrintStationJobSource.SYSTEM_PLUGIN else PrintStationJobSource.IN_APP,
                                 copies = copies,
                                 colorMode = colorMode,
                                 duplexMode = PrintStationDuplexMode.SIMPLEX,
@@ -312,7 +351,7 @@ fun SmartCopyStudioDialog(
                         }
                         if (job == null) {
                             statusBanner = false to LocaleHelper.translate("Could not stage copy job.")
-                        } else if (activePrinter.isSystemPluginBackend) {
+                        } else if (targetPrinter.isSystemPluginBackend) {
                             val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
                             statusBanner = if (ok) {
                                 true to LocaleHelper.translate("Sent Smart Copy to Android Print Spooler")
@@ -323,11 +362,11 @@ fun SmartCopyStudioDialog(
                             PrintStationManager.launchDispatchAsync(
                                 context = context,
                                 job = job,
-                                targetPrinter = activePrinter
+                                targetPrinter = targetPrinter
                             ) { res ->
                                 statusBanner = res.success to res.message
                             }
-                            statusBanner = true to "${LocaleHelper.translate("Copying")} ${copies}× ${LocaleHelper.translate("to")} ${activePrinter.name}..."
+                            statusBanner = true to "${LocaleHelper.translate("Copying")} ${copies}× ${LocaleHelper.translate("to")} ${targetPrinter.name}..."
                         }
                     }
                 } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -372,8 +411,19 @@ fun SmartCopyStudioDialog(
                         size = 48.dp,
                         iconSize = 19.dp,
                         onClick = {
-                            EsclScannerManager.startDiscovery(context)
-                            PrintStationManager.startDiscovery(context)
+                            if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+                                pendingWifiPurpose = WifiPromptPurpose.SCAN
+                                pendingWifiSecondaryLabel = LocaleHelper.translate("Use Phone Camera")
+                                pendingWifiSecondaryAction = { onLaunchPhoneCamera() }
+                                pendingWifiAction = {
+                                    EsclScannerManager.startDiscovery(context)
+                                    PrintStationManager.startDiscovery(context)
+                                }
+                                showSmartCopyWifiPrompt = true
+                            } else {
+                                EsclScannerManager.startDiscovery(context)
+                                PrintStationManager.startDiscovery(context)
+                            }
                         },
                         modifier = Modifier.testTag("smart_copy_refresh_button")
                     )
@@ -939,6 +989,38 @@ fun SmartCopyStudioDialog(
                 }
             }
         }
+    }
+
+    if (showSmartCopyWifiPrompt) {
+        val secondaryAction = pendingWifiSecondaryAction
+        WifiRequiredPromptDialog(
+            purpose = pendingWifiPurpose,
+            secondaryActionLabel = pendingWifiSecondaryLabel,
+            onSecondaryAction = if (secondaryAction != null) {
+                {
+                    showSmartCopyWifiPrompt = false
+                    pendingWifiAction = null
+                    pendingWifiSecondaryAction = null
+                    secondaryAction()
+                }
+            } else {
+                null
+            },
+            onWifiEnabled = {
+                val action = pendingWifiAction
+                showSmartCopyWifiPrompt = false
+                pendingWifiAction = null
+                pendingWifiSecondaryAction = null
+                EsclScannerManager.startDiscovery(context)
+                PrintStationManager.startDiscovery(context)
+                action?.invoke()
+            },
+            onDismiss = {
+                showSmartCopyWifiPrompt = false
+                pendingWifiAction = null
+                pendingWifiSecondaryAction = null
+            }
+        )
     }
 }
 

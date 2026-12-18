@@ -176,6 +176,9 @@ import com.example.ui.theme.themedCardContainerColor
 import com.example.util.PdfExporter
 import com.example.util.PdfPrintHelper
 import com.example.util.SheetExportFilter
+import com.example.util.WifiPromptPurpose
+import com.example.util.WifiRequiredPromptDialog
+import com.example.util.WifiTurnOnHelper
 import com.example.util.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -273,6 +276,10 @@ fun PrintStationDialog(
     val palette = rememberPrintStationPalette()
     val reducedMotion = rememberIsReducedMotionEnabled()
 
+    var pendingWifiPrintAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingWifiSystemFallbackAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showWifiPromptDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         // Discovery initializes PrintStationManager asynchronously on Dispatchers.IO so the sheet opens with 0ms UI stall.
         PrintStationManager.startDiscovery(context)
@@ -326,6 +333,16 @@ fun PrintStationDialog(
         )
     }
     var userExplicitlyChoseSystemSpooler by remember(draftKey) { mutableStateOf(false) }
+
+    LaunchedEffect(draftKey) {
+        if (hasActiveDocument && !openQueueDirectly && !userExplicitlyChoseSystemSpooler && !WifiTurnOnHelper.isWifiEnabled(context)) {
+            pendingWifiPrintAction = { PrintStationManager.startDiscovery(context) }
+            pendingWifiSystemFallbackAction = {
+                selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
+            }
+            showWifiPromptDialog = true
+        }
+    }
 
     // Automatically select the first discovered Wi-Fi / LAN printer for silent background printing
     // unless the user explicitly chose the Android Print Spooler fallback.
@@ -701,12 +718,39 @@ fun PrintStationDialog(
         // Never ambush the user with Android's System Print Menu unless they explicitly chose it
         val effectivePrinter = if (selectedPrinter.isSystemPluginBackend && !userExplicitlyChoseSystemSpooler) {
             printers.firstOrNull { !it.isSystemPluginBackend } ?: run {
+                if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+                    pendingWifiPrintAction = {
+                        PrintStationManager.startDiscovery(context)
+                        triggerPrintDispatch()
+                    }
+                    pendingWifiSystemFallbackAction = {
+                        userExplicitlyChoseSystemSpooler = true
+                        selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
+                        onLaunchSystemSpooler(selectedFilter)
+                    }
+                    showWifiPromptDialog = true
+                    return
+                }
                 feedbackBanner = false to msgSelectLanOrSpooler
                 currentRoute = PrintStationRoute.PRINTERS
                 return
             }
         } else {
             selectedPrinter
+        }
+
+        if (!effectivePrinter.isSystemPluginBackend && !WifiTurnOnHelper.isWifiEnabled(context)) {
+            pendingWifiPrintAction = {
+                PrintStationManager.startDiscovery(context)
+                triggerPrintDispatch()
+            }
+            pendingWifiSystemFallbackAction = {
+                userExplicitlyChoseSystemSpooler = true
+                selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
+                onLaunchSystemSpooler(selectedFilter)
+            }
+            showWifiPromptDialog = true
+            return
         }
 
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -955,8 +999,17 @@ fun PrintStationDialog(
                                 tint = palette.accent,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    PrintStationManager.startDiscovery(context)
-                                    feedbackBanner = true to msgScanningLan
+                                    if (!WifiTurnOnHelper.isWifiEnabled(context)) {
+                                        pendingWifiPrintAction = {
+                                            PrintStationManager.startDiscovery(context)
+                                            feedbackBanner = true to msgScanningLan
+                                        }
+                                        pendingWifiSystemFallbackAction = null
+                                        showWifiPromptDialog = true
+                                    } else {
+                                        PrintStationManager.startDiscovery(context)
+                                        feedbackBanner = true to msgScanningLan
+                                    }
                                 },
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
@@ -2171,19 +2224,38 @@ fun PrintStationDialog(
                                                         selectedPrinter = selectedPrinter,
                                                         palette = palette,
                                                         onDispatch = {
-                                                            requestPrintNotificationPermission {
-                                                                if (selectedPrinter.isSystemPluginBackend) {
-                                                                    val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                                    feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                                } else {
-                                                                    PrintStationManager.launchDispatchAsync(
-                                                                        context = context,
-                                                                        job = job,
-                                                                        targetPrinter = selectedPrinter
-                                                                    ) { res ->
-                                                                        feedbackBanner = res.success to res.message
+                                                            fun runDispatch() {
+                                                                requestPrintNotificationPermission {
+                                                                    if (selectedPrinter.isSystemPluginBackend) {
+                                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
+                                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
+                                                                    } else {
+                                                                        PrintStationManager.launchDispatchAsync(
+                                                                            context = context,
+                                                                            job = job,
+                                                                            targetPrinter = selectedPrinter
+                                                                        ) { res ->
+                                                                            feedbackBanner = res.success to res.message
+                                                                        }
                                                                     }
                                                                 }
+                                                            }
+                                                            val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
+                                                                (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
+                                                            if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
+                                                                pendingWifiPrintAction = {
+                                                                    PrintStationManager.startDiscovery(context)
+                                                                    runDispatch()
+                                                                }
+                                                                pendingWifiSystemFallbackAction = {
+                                                                    requestPrintNotificationPermission {
+                                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
+                                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
+                                                                    }
+                                                                }
+                                                                showWifiPromptDialog = true
+                                                            } else {
+                                                                runDispatch()
                                                             }
                                                         },
                                                         onSystemSpooler = {
@@ -2200,14 +2272,33 @@ fun PrintStationDialog(
                                                         },
                                                         onCancel = { pendingCancelJob = job },
                                                         onReprint = {
-                                                            requestPrintNotificationPermission {
-                                                                PrintStationManager.reprintJob(
-                                                                    context = context,
-                                                                    job = job,
-                                                                    fallbackPrinter = selectedPrinter
-                                                                ) { res ->
-                                                                    feedbackBanner = res.success to res.message
+                                                            fun runReprint() {
+                                                                requestPrintNotificationPermission {
+                                                                    PrintStationManager.reprintJob(
+                                                                        context = context,
+                                                                        job = job,
+                                                                        fallbackPrinter = selectedPrinter
+                                                                    ) { res ->
+                                                                        feedbackBanner = res.success to res.message
+                                                                    }
                                                                 }
+                                                            }
+                                                            val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
+                                                                (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
+                                                            if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
+                                                                pendingWifiPrintAction = {
+                                                                    PrintStationManager.startDiscovery(context)
+                                                                    runReprint()
+                                                                }
+                                                                pendingWifiSystemFallbackAction = {
+                                                                    requestPrintNotificationPermission {
+                                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
+                                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
+                                                                    }
+                                                                }
+                                                                showWifiPromptDialog = true
+                                                            } else {
+                                                                runReprint()
                                                             }
                                                         },
                                                         onResetTlsPin = {
@@ -2733,19 +2824,38 @@ fun PrintStationDialog(
                                             selectedPrinter = selectedPrinter,
                                             palette = palette,
                                             onDispatch = {
-                                                requestPrintNotificationPermission {
-                                                    if (selectedPrinter.isSystemPluginBackend) {
-                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                    } else {
-                                                        PrintStationManager.launchDispatchAsync(
-                                                            context = context,
-                                                            job = job,
-                                                            targetPrinter = selectedPrinter
-                                                        ) { res ->
-                                                            feedbackBanner = res.success to res.message
+                                                fun runDispatch() {
+                                                    requestPrintNotificationPermission {
+                                                        if (selectedPrinter.isSystemPluginBackend) {
+                                                            val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
+                                                            feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
+                                                        } else {
+                                                            PrintStationManager.launchDispatchAsync(
+                                                                context = context,
+                                                                job = job,
+                                                                targetPrinter = selectedPrinter
+                                                            ) { res ->
+                                                                feedbackBanner = res.success to res.message
+                                                            }
                                                         }
                                                     }
+                                                }
+                                                val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
+                                                    (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
+                                                if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
+                                                    pendingWifiPrintAction = {
+                                                        PrintStationManager.startDiscovery(context)
+                                                        runDispatch()
+                                                    }
+                                                    pendingWifiSystemFallbackAction = {
+                                                        requestPrintNotificationPermission {
+                                                            val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
+                                                            feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
+                                                        }
+                                                    }
+                                                    showWifiPromptDialog = true
+                                                } else {
+                                                    runDispatch()
                                                 }
                                             },
                                             onSystemSpooler = {
@@ -2762,14 +2872,33 @@ fun PrintStationDialog(
                                             },
                                             onCancel = { pendingCancelJob = job },
                                             onReprint = {
-                                                requestPrintNotificationPermission {
-                                                    PrintStationManager.reprintJob(
-                                                        context = context,
-                                                        job = job,
-                                                        fallbackPrinter = selectedPrinter
-                                                    ) { res ->
-                                                        feedbackBanner = res.success to res.message
+                                                fun runReprint() {
+                                                    requestPrintNotificationPermission {
+                                                        PrintStationManager.reprintJob(
+                                                            context = context,
+                                                            job = job,
+                                                            fallbackPrinter = selectedPrinter
+                                                        ) { res ->
+                                                            feedbackBanner = res.success to res.message
+                                                        }
                                                     }
+                                                }
+                                                val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
+                                                    (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
+                                                if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
+                                                    pendingWifiPrintAction = {
+                                                        PrintStationManager.startDiscovery(context)
+                                                        runReprint()
+                                                    }
+                                                    pendingWifiSystemFallbackAction = {
+                                                        requestPrintNotificationPermission {
+                                                            val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
+                                                            feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
+                                                        }
+                                                    }
+                                                    showWifiPromptDialog = true
+                                                } else {
+                                                    runReprint()
                                                 }
                                             },
                                             onResetTlsPin = {
@@ -2844,6 +2973,20 @@ fun PrintStationDialog(
 
             if (selectedSheetsForPass.isEmpty()) {
                 manualDuplexStatus = com.example.util.LocaleHelper.translate("No sheets in this pass.")
+                return
+            }
+
+            if (!effectivePrinter.isSystemPluginBackend && !WifiTurnOnHelper.isWifiEnabled(context)) {
+                pendingWifiPrintAction = {
+                    PrintStationManager.startDiscovery(context)
+                    dispatchManualDuplexPass(passFilter, reverseOrder, label)
+                }
+                pendingWifiSystemFallbackAction = {
+                    userExplicitlyChoseSystemSpooler = true
+                    selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
+                    onLaunchSystemSpooler(passFilter)
+                }
+                showWifiPromptDialog = true
                 return
             }
 
@@ -3001,6 +3144,39 @@ fun PrintStationDialog(
                 showAddPrinterDialog = false
             },
             onDismiss = { showAddPrinterDialog = false }
+        )
+    }
+
+    if (showWifiPromptDialog) {
+        val fallbackAction = pendingWifiSystemFallbackAction
+        WifiRequiredPromptDialog(
+            purpose = WifiPromptPurpose.PRINT,
+            secondaryActionLabel = if (fallbackAction != null) tr("Save as PDF / System Print") else null,
+            onSecondaryAction = if (fallbackAction != null) {
+                {
+                    userExplicitlyChoseSystemSpooler = true
+                    showWifiPromptDialog = false
+                    pendingWifiPrintAction = null
+                    pendingWifiSystemFallbackAction = null
+                    fallbackAction()
+                }
+            } else {
+                null
+            },
+            onWifiEnabled = {
+                val action = pendingWifiPrintAction
+                showWifiPromptDialog = false
+                pendingWifiPrintAction = null
+                pendingWifiSystemFallbackAction = null
+                userExplicitlyChoseSystemSpooler = false
+                PrintStationManager.startDiscovery(context)
+                action?.invoke()
+            },
+            onDismiss = {
+                showWifiPromptDialog = false
+                pendingWifiPrintAction = null
+                pendingWifiSystemFallbackAction = null
+            }
         )
     }
 }

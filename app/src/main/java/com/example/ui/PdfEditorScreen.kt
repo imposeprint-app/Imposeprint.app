@@ -173,6 +173,9 @@ import com.example.util.MultiFormatExporter
 import com.example.util.SheetExportFilter
 import com.example.util.ThemePreferences
 import com.example.util.UserPreferencesManager
+import com.example.util.WifiPromptPurpose
+import com.example.util.WifiRequiredPromptDialog
+import com.example.util.WifiTurnOnHelper
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import android.content.Intent
@@ -260,7 +263,17 @@ fun PdfEditorScreen(
     var showQuickPrintPopup by rememberSaveable { mutableStateOf(false) }
     var showScanSourceChooser by rememberSaveable { mutableStateOf(false) }
     var showPrinterScannerDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingWifiPrintAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showEditorWifiPrompt by remember { mutableStateOf(false) }
     val handleScanRequest: () -> Unit = { showScanSourceChooser = true }
+    fun runEditorPrintWithWifiCheck(action: () -> Unit) {
+        if (WifiTurnOnHelper.isWifiEnabled(context)) {
+            action()
+        } else {
+            pendingWifiPrintAction = action
+            showEditorWifiPrompt = true
+        }
+    }
     var showWorkspaceTour by remember {
         mutableStateOf(!userPrefsManager.hasCompletedWorkspaceTutorial() || forceShowWorkspaceTutorial)
     }
@@ -604,6 +617,7 @@ fun PdfEditorScreen(
         showSavingsDialog ||
         showPrintStation ||
         showQuickPrintPopup ||
+        showEditorWifiPrompt ||
         showCustomGridDialog ||
         isWorkspaceArrangeMode ||
         workspaceLayout.engagedModule != null ||
@@ -619,6 +633,10 @@ fun PdfEditorScreen(
         state = subOverlayPredictiveBackState
     ) {
         when {
+            showEditorWifiPrompt -> {
+                showEditorWifiPrompt = false
+                pendingWifiPrintAction = null
+            }
             showCelebrationDialog -> showCelebrationDialog = false
             showPrintStation -> showPrintStation = false
             showQuickPrintPopup -> showQuickPrintPopup = false
@@ -798,8 +816,10 @@ fun PdfEditorScreen(
                                         showPrintStation = true
                                     },
                                     onDirectPrintDoublePress = {
-                                        requestPrintNotificationPermission {
-                                            viewModel.printExportedPdf(context, activeExportFilter) {}
+                                        runEditorPrintWithWifiCheck {
+                                            requestPrintNotificationPermission {
+                                                viewModel.printExportedPdf(context, activeExportFilter) {}
+                                            }
                                         }
                                     },
                                     onDirectPrintLongPress = {
@@ -996,8 +1016,10 @@ fun PdfEditorScreen(
                         showPrintStation = true
                     },
                     onDirectPrintDoublePress = {
-                        requestPrintNotificationPermission {
-                            viewModel.printExportedPdf(context, activeExportFilter) {}
+                        runEditorPrintWithWifiCheck {
+                            requestPrintNotificationPermission {
+                                viewModel.printExportedPdf(context, activeExportFilter) {}
+                            }
                         }
                     },
                     onDirectPrintLongPress = {
@@ -1398,8 +1420,10 @@ fun PdfEditorScreen(
                                                 showPrintStation = true
                                             },
                                             onDirectPrintDoublePress = {
-                                                requestPrintNotificationPermission {
-                                                    viewModel.printExportedPdf(context, activeExportFilter) {}
+                                                runEditorPrintWithWifiCheck {
+                                                    requestPrintNotificationPermission {
+                                                        viewModel.printExportedPdf(context, activeExportFilter) {}
+                                                    }
                                                 }
                                             },
                                             onDirectPrintLongPress = {
@@ -1693,8 +1717,10 @@ fun PdfEditorScreen(
                                                 showPrintStation = true
                                             },
                                             onDirectPrintDoublePress = {
-                                                requestPrintNotificationPermission {
-                                                    viewModel.printExportedPdf(context, activeExportFilter) {}
+                                                runEditorPrintWithWifiCheck {
+                                                    requestPrintNotificationPermission {
+                                                        viewModel.printExportedPdf(context, activeExportFilter) {}
+                                                    }
                                                 }
                                             },
                                             onDirectPrintLongPress = {
@@ -2383,14 +2409,16 @@ fun PdfEditorScreen(
                 },
                 onPrint = {
                     showCelebrationDialog = false
-                    requestPrintNotificationPermission {
-                        viewModel.printExportedPdf(
-                            context = context,
-                            filter = activeExportFilter,
-                            overrideConfig = activeExportConfig,
-                            fileName = activeExportFileName.ifBlank { celebrationFileName },
-                            options = activeExportOptions
-                        ) {}
+                    runEditorPrintWithWifiCheck {
+                        requestPrintNotificationPermission {
+                            viewModel.printExportedPdf(
+                                context = context,
+                                filter = activeExportFilter,
+                                overrideConfig = activeExportConfig,
+                                fileName = activeExportFileName.ifBlank { celebrationFileName },
+                                options = activeExportOptions
+                            ) {}
+                        }
                     }
                 },
                 onSaveToDrive = {
@@ -2482,25 +2510,54 @@ fun PdfEditorScreen(
             QuickPrintSequencePopup(
                 totalSheets = composedSheets.size,
                 onPrintOdd = {
-                    requestPrintNotificationPermission {
-                        viewModel.printOddSheets(context) {}
+                    runEditorPrintWithWifiCheck {
+                        requestPrintNotificationPermission {
+                            viewModel.printOddSheets(context) {}
+                        }
                     }
                 },
                 onPrintEven = {
-                    requestPrintNotificationPermission {
-                        viewModel.printEvenSheets(context) {}
+                    runEditorPrintWithWifiCheck {
+                        requestPrintNotificationPermission {
+                            viewModel.printEvenSheets(context) {}
+                        }
                     }
                 },
                 onPrintCustomSequence = { sequence, label ->
-                    requestPrintNotificationPermission {
-                        viewModel.printCustomSheetSequence(
-                            context = context,
-                            oneBasedSequence = sequence,
-                            sequenceLabel = label
-                        )
+                    runEditorPrintWithWifiCheck {
+                        requestPrintNotificationPermission {
+                            viewModel.printCustomSheetSequence(
+                                context = context,
+                                oneBasedSequence = sequence,
+                                sequenceLabel = label
+                            )
+                        }
                     }
                 },
                 onDismiss = { showQuickPrintPopup = false }
+            )
+        }
+
+        if (showEditorWifiPrompt) {
+            WifiRequiredPromptDialog(
+                purpose = WifiPromptPurpose.PRINT,
+                secondaryActionLabel = com.example.util.tr("Save as PDF / Continue"),
+                onSecondaryAction = {
+                    val action = pendingWifiPrintAction
+                    showEditorWifiPrompt = false
+                    pendingWifiPrintAction = null
+                    action?.invoke()
+                },
+                onWifiEnabled = {
+                    val action = pendingWifiPrintAction
+                    showEditorWifiPrompt = false
+                    pendingWifiPrintAction = null
+                    action?.invoke()
+                },
+                onDismiss = {
+                    showEditorWifiPrompt = false
+                    pendingWifiPrintAction = null
+                }
             )
         }
 

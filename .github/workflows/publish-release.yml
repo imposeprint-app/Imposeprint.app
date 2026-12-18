@@ -7,22 +7,27 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.96)'
-        required: true
-        default: 'v0.96'
+        description: 'Release Tag (e.g. v0.96 or v0.97-beta.1). Leave blank to use versionName from app/build.gradle.kts.'
+        required: false
+        default: ''
       is_prerelease:
-        description: 'Is this a Pre-Release / Beta?'
+        description: 'Is this a Beta / Pre-release?'
         type: boolean
-        required: true
+        required: false
         default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   publish-release:
     name: Build Single APK and Publish Release
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: write
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
@@ -35,120 +40,251 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Ensure Android SDK Platform 36 & Licenses
+      - name: Ensure Android SDK Platform 36 & Build-Tools 36.0.0
+        shell: bash
         run: |
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           if [ -z "$SDK_DIR" ]; then
-            echo "ERROR: ANDROID_HOME / ANDROID_SDK_ROOT is not set on runner."
+            echo "::error::ANDROID_HOME / ANDROID_SDK_ROOT is not set on runner."
             exit 1
           fi
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$SDKMANAGER" ]; then
+
+          PLATFORM_DIR="$SDK_DIR/platforms/android-36"
+          BUILD_TOOLS_DIR="$SDK_DIR/build-tools/36.0.0"
+
+          if [ ! -d "$PLATFORM_DIR" ] || [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+            SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+              echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools and required SDK packages are missing."
+              exit 1
+            fi
+            set +o pipefail
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || true
+            set -o pipefail
+            "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+          fi
+
+          if [ ! -d "$PLATFORM_DIR" ] || [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+            echo "::error::Failed to provision platforms;android-36 or build-tools;36.0.0."
+            exit 1
           fi
 
       - name: Grant Execute Permission for Gradle Wrapper
+        shell: bash
         run: chmod +x gradlew
 
       - name: Run Unit Tests
+        shell: bash
         run: ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
 
       - name: Build Single Unified Release APK
+        shell: bash
         run: ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
 
-      - name: Sign & Package Release APK Using Encrypted Secrets
+      - name: Sign, Package & Prepare Release Metadata
+        shell: bash
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+          INPUT_IS_PRERELEASE: ${{ inputs.is_prerelease }}
         run: |
-          trap 'rm -f /tmp/release-signing.jks' EXIT
+          set -euo pipefail
+          KEYSTORE_TMP="${RUNNER_TEMP:-/tmp}/release-signing.jks"
+          ALIGNED_TMP="${RUNNER_TEMP:-/tmp}/aligned-release.apk"
+          RELEASE_BODY_FILE="${RUNNER_TEMP:-/tmp}/release-body.md"
+          trap 'rm -f "$KEYSTORE_TMP" "$ALIGNED_TMP"' EXIT
+
           MISSING_SECRETS=""
           [ -z "$RELEASE_KEYSTORE_BASE64" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_BASE64"
           [ -z "$RELEASE_KEYSTORE_PASSWORD" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_PASSWORD"
           [ -z "$RELEASE_KEY_ALIAS" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEY_ALIAS"
           [ -z "$RELEASE_KEY_PASSWORD" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEY_PASSWORD"
           if [ -n "$MISSING_SECRETS" ]; then
-            echo "ERROR: Missing required repository signing secret(s):$MISSING_SECRETS"
+            echo "::error::Missing required repository signing secret(s):$MISSING_SECRETS"
             exit 1
           fi
+
+          VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not read versionName from app/build.gradle.kts."
+            exit 1
+          fi
+
+          RAW_TAG=$(printf '%s' "$INPUT_TAG_NAME" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+          if [ -z "$RAW_TAG" ]; then
+            if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
+              RAW_TAG="$REF_NAME"
+            else
+              RAW_TAG="v${VERSION_NAME// /-}"
+            fi
+          fi
+
+          SAFE_TAG=$(printf '%s' "$RAW_TAG" | tr '[:space:]' '-' | tr -cd 'A-Za-z0-9._+-' | sed 's/^-*//; s/-*$//')
+          if [ -z "$SAFE_TAG" ]; then
+            echo "::error::Resolved release tag is empty or invalid (raw: '$RAW_TAG')."
+            exit 1
+          fi
+
+          if ! printf '%s' "$SAFE_TAG" | grep -Eq '(^|[^0-9])[vV]?[0-9]+(\.[0-9]+)*'; then
+            echo "::error::Release tag '$SAFE_TAG' does not contain a valid version number expected by InAppUpdaterManager."
+            exit 1
+          fi
+
+          LOWER_TAG=$(printf '%s' "$SAFE_TAG" | tr '[:upper:]' '[:lower:]')
+          IS_PRE="false"
+          if [ "$INPUT_IS_PRERELEASE" = "true" ]; then
+            IS_PRE="true"
+          fi
+          # Matches InAppUpdaterManager.PRERELEASE_TAG_MARKER_REGEX exactly so releases never fail channel classification.
+          if printf '%s' "$LOWER_TAG" | grep -Eq '(^|[[:space:]._-])(alpha|beta|nightly|pre[[:space:]_-]?release|prerelease|pre|rc|dev|preview|canary)([[:space:]._0-9-]|$)'; then
+            IS_PRE="true"
+          fi
+
+          if [ "$IS_PRE" = "true" ]; then
+            MAKE_LATEST="false"
+            CHANNEL_LABEL="Beta / Pre-release (may be unstable)"
+          else
+            MAKE_LATEST="true"
+            CHANNEL_LABEL="Stable Build"
+          fi
+
+          SAFE_APP_VER=$(printf '%s' "$VERSION_NAME" | tr '[:space:]' '-' | tr -cd 'A-Za-z0-9._+-')
+          case "$SAFE_TAG" in
+            "v${SAFE_APP_VER}"*|"${SAFE_APP_VER}"*) ;;
+            *)
+              echo "::warning::Release tag '$SAFE_TAG' does not match app/build.gradle.kts versionName '$VERSION_NAME'."
+              ;;
+          esac
+
           mkdir -p release-assets
-          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
-          if [ -z "$TAG" ]; then
-            VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
-            TAG="v${VERSION_NAME// /-}"
-          fi
-          SAFE_TAG=$(printf '%s' "$TAG" | tr ' ' '-')
           APK_IN="app/build/outputs/apk/release/app-release.apk"
-          APK_OUT="release-assets/ImposePrint-${SAFE_TAG}.apk"
-          if [ ! -f "$APK_IN" ]; then
-            echo "ERROR: Expected release APK not found at $APK_IN"
+          if [ ! -s "$APK_IN" ] && [ -s "app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            APK_IN="app/build/outputs/apk/release/app-release-unsigned.apk"
+          fi
+          if [ ! -s "$APK_IN" ]; then
+            echo "::error::Expected release APK not found or empty at $APK_IN"
             exit 1
           fi
-          if ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > /tmp/release-signing.jks 2>/dev/null || [ ! -s /tmp/release-signing.jks ]; then
-            echo "ERROR: RELEASE_KEYSTORE_BASE64 could not be decoded as a non-empty keystore."
+
+          APK_FILE_NAME="ImposePrint-${SAFE_TAG}.apk"
+          APK_OUT="release-assets/${APK_FILE_NAME}"
+          SHA_FILE_NAME="${APK_FILE_NAME}.sha256"
+
+          if ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_TMP" 2>/dev/null || [ ! -s "$KEYSTORE_TMP" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 could not be decoded as a non-empty keystore."
             exit 1
           fi
-          chmod 600 /tmp/release-signing.jks
+          chmod 600 "$KEYSTORE_TMP"
+
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          APKSIGNER=$(find "$SDK_DIR/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          APKSIGNER="$SDK_DIR/build-tools/36.0.0/apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            APKSIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
           if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
-            echo "ERROR: apksigner not found under $SDK_DIR/build-tools"
+            echo "::error::apksigner not found under $SDK_DIR/build-tools."
             exit 1
           fi
+
+          ZIPALIGN="$(dirname "$APKSIGNER")/zipalign"
+          SIGN_SRC="$APK_IN"
+          if [ -x "$ZIPALIGN" ]; then
+            if ! "$ZIPALIGN" -c -p 4 "$APK_IN" > /dev/null 2>&1; then
+              "$ZIPALIGN" -f -p 4 "$APK_IN" "$ALIGNED_TMP"
+              SIGN_SRC="$ALIGNED_TMP"
+            fi
+          fi
+
           "$APKSIGNER" sign \
             --min-sdk-version 26 \
-            --ks /tmp/release-signing.jks \
+            --ks "$KEYSTORE_TMP" \
             --ks-pass env:RELEASE_KEYSTORE_PASSWORD \
             --ks-key-alias "$RELEASE_KEY_ALIAS" \
             --key-pass env:RELEASE_KEY_PASSWORD \
             --out "$APK_OUT" \
-            "$APK_IN"
-          "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
-          (cd release-assets && sha256sum "ImposePrint-${SAFE_TAG}.apk" > "ImposePrint-${SAFE_TAG}.apk.sha256")
-          APK_SHA256=$(cut -d' ' -f1 "release-assets/ImposePrint-${SAFE_TAG}.apk.sha256")
+            "$SIGN_SRC"
 
-          LOWER_TAG=$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]')
-          IS_PRE="${{ github.event.inputs.is_prerelease == true }}"
-          case "$LOWER_TAG" in
-            *pre-release*|*prerelease*|*-pre*|*beta*|*alpha*|*rc*|*dev*|*preview*|*canary*) IS_PRE="true" ;;
-          esac
-          echo "RELEASE_TAG=$SAFE_TAG" >> "$GITHUB_ENV"
-          echo "SAFE_TAG=$SAFE_TAG" >> "$GITHUB_ENV"
-          echo "APK_SHA256=$APK_SHA256" >> "$GITHUB_ENV"
-          echo "IS_PRERELEASE=$IS_PRE" >> "$GITHUB_ENV"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
+          if [ -x "$ZIPALIGN" ]; then
+            "$ZIPALIGN" -c -p 4 "$APK_OUT"
+          fi
+
+          (cd release-assets && sha256sum "$APK_FILE_NAME" > "$SHA_FILE_NAME" && sha256sum -c "$SHA_FILE_NAME")
+          APK_SHA256=$(awk '{print $1}' "release-assets/${SHA_FILE_NAME}")
+          APK_SIZE_BYTES=$(wc -c < "$APK_OUT" | tr -d '[:space:]')
+
+          # Build dynamic release body from CHANGELOG.md when the tag matches an entry; never embed stale notes.
+          CHANGELOG_NOTES=""
+          if [ -f CHANGELOG.md ]; then
+            CHANGELOG_NOTES=$(awk -v tag="$SAFE_TAG" -v raw="$RAW_TAG" -v ver="v${VERSION_NAME}" '
+              BEGIN { in_section = 0; t = tolower(tag); r = tolower(raw); v = tolower(ver) }
+              /^## \[/ {
+                if (in_section) exit
+                hdr = tolower($0)
+                if (index(hdr, "[" t "]") > 0 || index(hdr, "[" r "]") > 0 || (t == v && index(hdr, "[" v "]") > 0)) {
+                  in_section = 1
+                  next
+                }
+              }
+              in_section { print }
+            ' CHANGELOG.md)
+          fi
+
+          {
+            echo "# ImposePrint ${SAFE_TAG}"
+            echo ""
+            echo "**Channel:** ${CHANNEL_LABEL}"
+            echo "**App Version:** v${VERSION_NAME}"
+            echo ""
+            if [ -n "$CHANGELOG_NOTES" ]; then
+              printf '%s\n\n' "$CHANGELOG_NOTES"
+            fi
+            # Format kept compatible with InAppUpdaterManager.BODY_SHA256_REGEX (no bold asterisks after colon).
+            echo "APK SHA-256: \`${APK_SHA256}\`"
+            echo ""
+            echo "> **AI-Generated Software Notice:** Created using AI-generated code via Google AI Studio from human-provided prompts and requirements. See \`DISCLAIMER.md\`, \`SECURITY.md\`, and \`docs/THIRD_PARTY_LICENSES.md\`. Independent APK antivirus scanning and source inspection are welcome."
+          } > "$RELEASE_BODY_FILE"
+
+          {
+            echo "### GitHub Release Summary"
+            echo "- **Tag:** \`${SAFE_TAG}\`"
+            echo "- **Channel:** ${CHANNEL_LABEL}"
+            echo "- **Make Latest:** \`${MAKE_LATEST}\`"
+            echo "- **APK:** \`${APK_FILE_NAME}\` (${APK_SIZE_BYTES} bytes)"
+            echo "- **SHA-256:** \`${APK_SHA256}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "RELEASE_TAG=${SAFE_TAG}" >> "$GITHUB_ENV"
+          echo "SAFE_TAG=${SAFE_TAG}" >> "$GITHUB_ENV"
+          echo "APK_FILE_NAME=${APK_FILE_NAME}" >> "$GITHUB_ENV"
+          echo "SHA_FILE_NAME=${SHA_FILE_NAME}" >> "$GITHUB_ENV"
+          echo "APK_SHA256=${APK_SHA256}" >> "$GITHUB_ENV"
+          echo "IS_PRERELEASE=${IS_PRE}" >> "$GITHUB_ENV"
+          echo "MAKE_LATEST=${MAKE_LATEST}" >> "$GITHUB_ENV"
+          echo "RELEASE_BODY_FILE=${RELEASE_BODY_FILE}" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           name: "ImposePrint ${{ env.RELEASE_TAG }}"
-          body: |
-            # ImposePrint ${{ env.RELEASE_TAG }}
-
-            > **MAINTENANCE & PERF • v0.96** — Comprehensive code cleanup, rendering/PDF/theme performance optimizations, Print Queue layout/banner/grammar fixes, lifecycle-safe coroutines, rotation state preservation (`rememberSaveable`), and `48.dp` accessibility touch-target compliance.
-
-            ### ✨ Release Highlights (v0.96)
-            - ⚡ **Rendering, Theme & PDF Speedups**: Cached `StudioThemeCatalog` lookups and `ColorScheme` generation, `@Immutable` theme state, pre-allocated unit `RadialGradient` shaders & batched grid `Path`s, hoisted PDF/print `Paint`/`RectF` allocations, row-buffered bitmap ink sampling, and single-open PDF inspection.
-            - 🖨️ **Print Queue Fixes**: Wrapped queue action pills in `FlowRow` so `Share` and `Delete` never clip off narrow cards, suppressed duplicate Queue error banners, and fixed singular `1 job in history` grammar.
-            - 🧹 **Code Cleanup & Stability**: Replaced ad-hoc background executors with `lifecycleScope` IO coroutines, preserved active Print Station / Editor / Home UI state across rotation, handled full 8-case EXIF transforms with orphan temp-file cleanup, and enforced `48.dp` interactive touch targets.
-
-            ### 📜 Held Commits
-            - `c960d40` — `chore(release)`: promote to **v0.96** (`versionCode = 18`), update updater & tests, and refresh docs & CI workflows
-            - `c960c30` — `fix(print-queue)`: wrap Print Queue action pills with `FlowRow`, deduplicate Queue error banners, and fix singular history label
-            - `c960b20` — `perf(render)`: cache palette schemes & theme lookups, reuse `RadialGradient` shaders & `Path` grids, hoist PDF `Paint` objects, and use row-buffered ink sampling
-            - `c960a10` — `refactor(cleanup)`: replace manual executors with `lifecycleScope`, add `rememberSaveable` state restoration, clean up temp print PDFs, and enforce `48.dp` touch targets
-
-            > **APK SHA-256:** `${{ env.APK_SHA256 }}`
-            >
-            > **AI-Generated Software Notice:** Created using AI-generated code via Google AI Studio from human-provided prompts and requirements. See `DISCLAIMER.md`, `SECURITY.md`, and `docs/THIRD_PARTY_LICENSES.md`. Independent APK antivirus scanning and source inspection are welcome.
+          body_path: ${{ env.RELEASE_BODY_FILE }}
+          generate_release_notes: true
+          draft: false
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}
+          make_latest: ${{ env.MAKE_LATEST }}
           files: |
-            release-assets/ImposePrint-${{ env.SAFE_TAG }}.apk
-            release-assets/ImposePrint-${{ env.SAFE_TAG }}.apk.sha256
+            release-assets/${{ env.APK_FILE_NAME }}
+            release-assets/${{ env.SHA_FILE_NAME }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

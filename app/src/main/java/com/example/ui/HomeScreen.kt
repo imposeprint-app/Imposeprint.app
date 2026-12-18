@@ -123,6 +123,9 @@ import com.example.ui.components.StudioOverviewStrip
 import com.example.ui.components.ExpressiveFloatingBottomBar
 import com.example.ui.components.ExpressiveLandscapeNavigationRail
 import com.example.util.SheetExportFilter
+import com.example.util.WifiPromptPurpose
+import com.example.util.WifiRequiredPromptDialog
+import com.example.util.WifiTurnOnHelper
 import com.example.model.ImpositionOrder
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -318,8 +321,18 @@ fun HomeScreen(
     var openHomePrintQueueDirectly by remember { mutableStateOf(false) }
     var showHomeScanSourceChooser by remember { mutableStateOf(false) }
     var showHomePrinterScanner by remember { mutableStateOf(false) }
+    var pendingWifiPrintAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showHomeWifiPrompt by remember { mutableStateOf(false) }
 
     val handleHomeScanRequest: () -> Unit = { showHomeScanSourceChooser = true }
+    fun runHomePrintWithWifiCheck(action: () -> Unit) {
+        if (WifiTurnOnHelper.isWifiEnabled(context)) {
+            action()
+        } else {
+            pendingWifiPrintAction = action
+            showHomeWifiPrompt = true
+        }
+    }
 
     // When idle, this handler is disabled so Android's native Predictive Back-to-Home animation runs cleanly.
     val hasHomeTransientUi = showCreateSurface ||
@@ -329,6 +342,7 @@ fun HomeScreen(
         showHomePrintStation ||
         showHomeScanSourceChooser ||
         showHomePrinterScanner ||
+        showHomeWifiPrompt ||
         editingDraftTarget != null ||
         printingRecentTarget != null ||
         printingDraftTarget != null ||
@@ -339,6 +353,10 @@ fun HomeScreen(
 
     SafePredictiveBackHandler(enabled = hasHomeTransientUi) {
         when {
+            showHomeWifiPrompt -> {
+                showHomeWifiPrompt = false
+                pendingWifiPrintAction = null
+            }
             renameTargetRecent != null -> renameTargetRecent = null
             renameTargetDraft != null -> renameTargetDraft = null
             showHomePrinterScanner -> showHomePrinterScanner = false
@@ -563,9 +581,13 @@ fun HomeScreen(
                             showHomePrintStation = true
                         },
                         onDirectPrintDoublePress = {
-                            if (recents.isNotEmpty()) onPrintRecentWithFilter(recents.first(), SheetExportFilter.ALL)
-                            else if (drafts.isNotEmpty()) onPrintDraftWithFilter(drafts.first(), SheetExportFilter.ALL)
-                            else onLoadSample()
+                            if (recents.isNotEmpty()) {
+                                runHomePrintWithWifiCheck { onPrintRecentWithFilter(recents.first(), SheetExportFilter.ALL) }
+                            } else if (drafts.isNotEmpty()) {
+                                runHomePrintWithWifiCheck { onPrintDraftWithFilter(drafts.first(), SheetExportFilter.ALL) }
+                            } else {
+                                onLoadSample()
+                            }
                         },
                         onOpenHandbook = { showGlossaryDialog = true },
                         onScanDocument = handleHomeScanRequest,
@@ -919,9 +941,13 @@ fun HomeScreen(
                         showHomePrintStation = true
                     },
                     onDirectPrintDoublePress = {
-                        if (recents.isNotEmpty()) onPrintRecentWithFilter(recents.first(), SheetExportFilter.ALL)
-                        else if (drafts.isNotEmpty()) onPrintDraftWithFilter(drafts.first(), SheetExportFilter.ALL)
-                        else onLoadSample()
+                        if (recents.isNotEmpty()) {
+                            runHomePrintWithWifiCheck { onPrintRecentWithFilter(recents.first(), SheetExportFilter.ALL) }
+                        } else if (drafts.isNotEmpty()) {
+                            runHomePrintWithWifiCheck { onPrintDraftWithFilter(drafts.first(), SheetExportFilter.ALL) }
+                        } else {
+                            onLoadSample()
+                        }
                     },
                     onOpenHandbook = { showGlossaryDialog = true },
                     onScanDocument = handleHomeScanRequest,
@@ -1764,6 +1790,29 @@ fun HomeScreen(
             PrepressGlossaryDialog(
                 initialCategory = GlossaryCategory.ALL,
                 onDismiss = { showGlossaryDialog = false }
+            )
+        }
+
+        if (showHomeWifiPrompt) {
+            WifiRequiredPromptDialog(
+                purpose = WifiPromptPurpose.PRINT,
+                secondaryActionLabel = com.example.util.tr("Save as PDF / Continue"),
+                onSecondaryAction = {
+                    val action = pendingWifiPrintAction
+                    showHomeWifiPrompt = false
+                    pendingWifiPrintAction = null
+                    action?.invoke()
+                },
+                onWifiEnabled = {
+                    val action = pendingWifiPrintAction
+                    showHomeWifiPrompt = false
+                    pendingWifiPrintAction = null
+                    action?.invoke()
+                },
+                onDismiss = {
+                    showHomeWifiPrompt = false
+                    pendingWifiPrintAction = null
+                }
             )
         }
     }

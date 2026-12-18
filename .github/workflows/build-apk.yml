@@ -13,6 +13,9 @@ on:
         required: false
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -21,7 +24,7 @@ jobs:
   build:
     name: Build & Verify Single APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
@@ -34,48 +37,87 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Ensure Android SDK Platform 36 & Licenses
+      - name: Ensure Android SDK Platform 36 & Build-Tools 36.0.0
+        shell: bash
         run: |
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           if [ -z "$SDK_DIR" ]; then
-            echo "ERROR: ANDROID_HOME / ANDROID_SDK_ROOT is not set on runner."
+            echo "::error::ANDROID_HOME / ANDROID_SDK_ROOT is not set on runner."
             exit 1
           fi
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$SDKMANAGER" ]; then
+
+          PLATFORM_DIR="$SDK_DIR/platforms/android-36"
+          BUILD_TOOLS_DIR="$SDK_DIR/build-tools/36.0.0"
+
+          if [ ! -d "$PLATFORM_DIR" ] || [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+            SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+              echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools and required SDK packages are missing."
+              exit 1
+            fi
+            set +o pipefail
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || true
+            set -o pipefail
+            "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+          fi
+
+          if [ ! -d "$PLATFORM_DIR" ] || [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+            echo "::error::Failed to provision platforms;android-36 or build-tools;36.0.0."
+            exit 1
           fi
 
       - name: Grant Execute Permission for Gradle Wrapper
+        shell: bash
         run: chmod +x gradlew
 
       - name: Run Unit Tests
+        shell: bash
         run: ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
 
       - name: Build Single Unified Release APK
+        shell: bash
         run: ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
 
       - name: Sign & Package Single APK Artifact
+        shell: bash
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          VERIFY_RELEASE_SIGNING: ${{ github.event.inputs.verify_release_signing == true }}
+          VERIFY_RELEASE_SIGNING: ${{ inputs.verify_release_signing }}
         run: |
-          trap 'rm -f /tmp/release-signing.jks' EXIT
+          set -euo pipefail
+          KEYSTORE_TMP="${RUNNER_TEMP:-/tmp}/release-signing.jks"
+          ALIGNED_TMP="${RUNNER_TEMP:-/tmp}/aligned-release.apk"
+          trap 'rm -f "$KEYSTORE_TMP" "$ALIGNED_TMP"' EXIT
+
           mkdir -p release-artifacts
           VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
-          SAFE_VERSION=$(printf '%s' "${VERSION_NAME:-0.96}" | tr ' ' '-')
-          APK_IN="app/build/outputs/apk/release/app-release.apk"
-          APK_OUT="release-artifacts/ImposePrint-v${SAFE_VERSION}.apk"
-          if [ ! -f "$APK_IN" ]; then
-            echo "ERROR: Expected release APK not found at $APK_IN"
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not read versionName from app/build.gradle.kts."
             exit 1
           fi
+          SAFE_VERSION=$(printf '%s' "$VERSION_NAME" | tr '[:space:]' '-' | tr -cd 'A-Za-z0-9._+-' | sed 's/^-*//; s/-*$//')
+          if [ -z "$SAFE_VERSION" ]; then
+            echo "::error::Sanitized versionName is empty (raw: '$VERSION_NAME')."
+            exit 1
+          fi
+
+          APK_IN="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -s "$APK_IN" ] && [ -s "app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            APK_IN="app/build/outputs/apk/release/app-release-unsigned.apk"
+          fi
+          if [ ! -s "$APK_IN" ]; then
+            echo "::error::Expected release APK not found or empty at $APK_IN"
+            exit 1
+          fi
+
+          APK_FILE_NAME="ImposePrint-v${SAFE_VERSION}.apk"
+          APK_OUT="release-artifacts/${APK_FILE_NAME}"
 
           MISSING_SECRETS=""
           [ -z "$RELEASE_KEYSTORE_BASE64" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_BASE64"
@@ -84,40 +126,71 @@ jobs:
           [ -z "$RELEASE_KEY_PASSWORD" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEY_PASSWORD"
 
           if [ "$VERIFY_RELEASE_SIGNING" = "true" ] && [ -n "$MISSING_SECRETS" ]; then
-            echo "ERROR: Release signing verification failed; missing secret(s):$MISSING_SECRETS"
+            echo "::error::Release signing verification failed; missing secret(s):$MISSING_SECRETS"
             exit 1
           fi
 
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEYSTORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ]; then
-            if ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > /tmp/release-signing.jks 2>/dev/null || [ ! -s /tmp/release-signing.jks ]; then
-              echo "ERROR: RELEASE_KEYSTORE_BASE64 could not be decoded as a non-empty keystore."
+          if [ -z "$MISSING_SECRETS" ]; then
+            if ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_TMP" 2>/dev/null || [ ! -s "$KEYSTORE_TMP" ]; then
+              echo "::error::RELEASE_KEYSTORE_BASE64 could not be decoded as a non-empty keystore."
               exit 1
             fi
-            chmod 600 /tmp/release-signing.jks
+            chmod 600 "$KEYSTORE_TMP"
+
             SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-            APKSIGNER=$(find "$SDK_DIR/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+            APKSIGNER="$SDK_DIR/build-tools/36.0.0/apksigner"
+            if [ ! -x "$APKSIGNER" ]; then
+              APKSIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+            fi
             if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
-              echo "ERROR: apksigner not found under $SDK_DIR/build-tools"
+              echo "::error::apksigner not found under $SDK_DIR/build-tools."
               exit 1
             fi
-            export EFFECTIVE_KEY_PASS="${RELEASE_KEY_PASSWORD:-$RELEASE_KEYSTORE_PASSWORD}"
+
+            ZIPALIGN="$(dirname "$APKSIGNER")/zipalign"
+            SIGN_SRC="$APK_IN"
+            if [ -x "$ZIPALIGN" ]; then
+              if ! "$ZIPALIGN" -c -p 4 "$APK_IN" > /dev/null 2>&1; then
+                "$ZIPALIGN" -f -p 4 "$APK_IN" "$ALIGNED_TMP"
+                SIGN_SRC="$ALIGNED_TMP"
+              fi
+            fi
+
             "$APKSIGNER" sign \
               --min-sdk-version 26 \
-              --ks /tmp/release-signing.jks \
+              --ks "$KEYSTORE_TMP" \
               --ks-pass env:RELEASE_KEYSTORE_PASSWORD \
               --ks-key-alias "$RELEASE_KEY_ALIAS" \
-              --key-pass env:EFFECTIVE_KEY_PASS \
+              --key-pass env:RELEASE_KEY_PASSWORD \
               --out "$APK_OUT" \
-              "$APK_IN"
+              "$SIGN_SRC"
+
             "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
-            echo "### Android Signing Status" >> "$GITHUB_STEP_SUMMARY"
-            echo "Signed \`ImposePrint-v${SAFE_VERSION}.apk\` using repository release signing secrets." >> "$GITHUB_STEP_SUMMARY"
+            if [ -x "$ZIPALIGN" ]; then
+              "$ZIPALIGN" -c -p 4 "$APK_OUT"
+            fi
+            SIGNING_STATUS="Release keystore signed (\`${APK_FILE_NAME}\`)"
           else
             cp "$APK_IN" "$APK_OUT"
-            echo "WARNING: Release signing secrets are incomplete ($MISSING_SECRETS); packaged debug-signed fallback APK."
-            echo "### Android Signing Status" >> "$GITHUB_STEP_SUMMARY"
-            echo "Debug fallback signing used (missing secret(s):$MISSING_SECRETS). Not suitable for public release." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Release signing secrets incomplete (missing:$MISSING_SECRETS); packaged debug-signed fallback APK."
+            SIGNING_STATUS="Debug fallback signing used (missing secret(s):$MISSING_SECRETS). Not suitable for public release."
           fi
+
+          if [ ! -s "$APK_OUT" ]; then
+            echo "::error::Packaged APK is missing or empty at $APK_OUT"
+            exit 1
+          fi
+
+          APK_SHA256=$(sha256sum "$APK_OUT" | awk '{print $1}')
+          APK_SIZE_BYTES=$(wc -c < "$APK_OUT" | tr -d '[:space:]')
+          {
+            echo "### Android Build & Signing Summary"
+            echo "- **APK:** \`${APK_FILE_NAME}\`"
+            echo "- **Size:** ${APK_SIZE_BYTES} bytes"
+            echo "- **SHA-256:** \`${APK_SHA256}\`"
+            echo "- **Signing:** ${SIGNING_STATUS}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           echo "APK_ARTIFACT_NAME=ImposePrint-v${SAFE_VERSION}" >> "$GITHUB_ENV"
           echo "APK_ARTIFACT_PATH=${APK_OUT}" >> "$GITHUB_ENV"
 
@@ -126,4 +199,5 @@ jobs:
         with:
           name: ${{ env.APK_ARTIFACT_NAME }}
           path: ${{ env.APK_ARTIFACT_PATH }}
+          if-no-files-found: error
           retention-days: 14

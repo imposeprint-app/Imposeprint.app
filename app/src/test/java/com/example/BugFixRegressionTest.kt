@@ -45,6 +45,7 @@ import com.example.util.RawPdfSpan
 import com.example.util.SheetExportFilter
 import com.example.util.UserPreferencesManager
 import com.example.util.VectorPdfWriter
+import com.example.util.WifiTurnOnHelper
 import com.example.util.WorkspaceBitmapBufferResolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -1822,6 +1823,29 @@ class BugFixRegressionTest {
         } finally {
             PerformanceGovernor.setActiveTier(previousTier)
         }
+    }
+
+    @Test
+    fun wifiTurnOnHelper_resolvesAvailabilityAndSettingsPanelBySdk() {
+        assertTrue(WifiTurnOnHelper.resolveWifiAvailability(wifiManagerEnabled = true, hasWifiTransport = false))
+        assertTrue(WifiTurnOnHelper.resolveWifiAvailability(wifiManagerEnabled = true, hasWifiTransport = true))
+        assertFalse(WifiTurnOnHelper.resolveWifiAvailability(wifiManagerEnabled = false, hasWifiTransport = false))
+        assertFalse(WifiTurnOnHelper.resolveWifiAvailability(wifiManagerEnabled = false, hasWifiTransport = true))
+        assertTrue(WifiTurnOnHelper.resolveWifiAvailability(wifiManagerEnabled = null, hasWifiTransport = true))
+        assertFalse(WifiTurnOnHelper.resolveWifiAvailability(wifiManagerEnabled = null, hasWifiTransport = false))
+
+        assertEquals(
+            android.provider.Settings.Panel.ACTION_WIFI,
+            WifiTurnOnHelper.resolveWifiSettingsAction(Build.VERSION_CODES.Q)
+        )
+        assertEquals(
+            android.provider.Settings.Panel.ACTION_WIFI,
+            WifiTurnOnHelper.resolveWifiSettingsAction(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        )
+        assertEquals(
+            android.provider.Settings.ACTION_WIFI_SETTINGS,
+            WifiTurnOnHelper.resolveWifiSettingsAction(Build.VERSION_CODES.P)
+        )
     }
 }
 
