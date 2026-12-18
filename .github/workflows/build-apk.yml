@@ -119,6 +119,11 @@ jobs:
           APK_FILE_NAME="ImposePrint-v${SAFE_VERSION}.apk"
           APK_OUT="release-artifacts/${APK_FILE_NAME}"
 
+          RELEASE_KEYSTORE_PASSWORD=$(printf '%s' "$RELEASE_KEYSTORE_PASSWORD" | tr -d '\r\n')
+          RELEASE_KEY_PASSWORD=$(printf '%s' "$RELEASE_KEY_PASSWORD" | tr -d '\r\n')
+          RELEASE_KEY_ALIAS=$(printf '%s' "$RELEASE_KEY_ALIAS" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+          export RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_PASSWORD RELEASE_KEY_ALIAS
+
           MISSING_SECRETS=""
           [ -z "$RELEASE_KEYSTORE_BASE64" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_BASE64"
           [ -z "$RELEASE_KEYSTORE_PASSWORD" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_PASSWORD"
