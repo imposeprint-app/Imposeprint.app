@@ -879,16 +879,18 @@ fun Modifier.liquidGlassBackdrop(
         )
     }
 
+    val windowBlurReady = LocalWindowBlurReady.current
+    val disableHeavyShaders = LocalDisableHeavyShaders.current
     val realBlurDp = remember(effectiveBlur, isButton) {
-        val baseDp = ((effectiveBlur / 75f) * 26f).coerceIn(10f, 44f)
-        (if (isButton) baseDp * 1.18f else baseDp).dp
+        val baseDp = ((effectiveBlur / 75f) * 26f).coerceIn(10f, 28f)
+        (if (isButton) baseDp * 1.12f else baseDp).coerceAtMost(28f).dp
     }
-    val realBlurStyle = remember(realBlurDp, shadeOverlay, isLight) {
+    val realBlurStyle = remember(realBlurDp, shadeOverlay) {
         HazeStyle(
             backgroundColor = Color.Transparent,
             tint = HazeTint(Color.Transparent),
             blurRadius = realBlurDp,
-            noiseFactor = if (isLight) 0.08f else 0.10f,
+            noiseFactor = 0f,
             fallbackTint = HazeTint(shadeOverlay)
         )
     }
@@ -898,7 +900,7 @@ fun Modifier.liquidGlassBackdrop(
         Modifier
             .clip(shape)
             .then(
-                if (hazeState != null) {
+                if (hazeState != null && windowBlurReady && !disableHeavyShaders) {
                     Modifier.hazeEffect(
                         state = hazeState,
                         style = realBlurStyle
@@ -2698,26 +2700,39 @@ fun Modifier.android16BackdropBlur(
     blurRadius: Dp? = null,
     tintColor: Color = Color.Transparent,
     fallbackColor: Color = themedCardContainerColor(),
-    noiseFactor: Float = 0.09f,
+    noiseFactor: Float = 0f,
     isButton: Boolean = false
 ): Modifier {
     val isLiquid = LocalIsLiquidTheme.current
     val isBlurActive = isLiquid || LocalMaterialBlurEnabled.current
     if (!isBlurActive || hazeState == null) return this
 
+    val windowBlurReady = LocalWindowBlurReady.current
+    val disableHeavyShaders = LocalDisableHeavyShaders.current
+    if (!windowBlurReady || disableHeavyShaders) {
+        val fastSurfaceColor = if (tintColor != Color.Transparent) {
+            tintColor.copy(alpha = (tintColor.alpha + 0.14f).coerceAtMost(0.90f))
+        } else {
+            fallbackColor
+        }
+        return this
+            .clip(shape)
+            .background(fastSurfaceColor)
+    }
+
     val liveLiquidBlur = LocalLiquidBlurRadius.current
     val liveMaterialBlur = LocalMaterialBlurRadius.current.coerceIn(8f, 48f)
     val resolvedBlurDp = if (isLiquid) {
-        blurRadius ?: run {
-            val baseDp = ((liveLiquidBlur / 75f) * 26f).coerceIn(10f, 44f)
-            (if (isButton) baseDp * 1.18f else baseDp).dp
+        blurRadius?.coerceAtMost(28.dp) ?: run {
+            val baseDp = ((liveLiquidBlur / 75f) * 26f).coerceIn(10f, 28f)
+            (if (isButton) baseDp * 1.12f else baseDp).coerceAtMost(28f).dp
         }
     } else {
         if (blurRadius != null) {
-            val scale = (liveMaterialBlur / 28f).coerceIn(0.28f, 1.85f)
-            (blurRadius.value * scale).coerceIn(6f, 52f).dp
+            val scale = (liveMaterialBlur / 28f).coerceIn(0.28f, 1.50f)
+            (blurRadius.value * scale).coerceIn(6f, 28f).dp
         } else {
-            (if (isButton) (liveMaterialBlur * 0.85f).coerceIn(6f, 44f) else liveMaterialBlur).dp
+            (if (isButton) (liveMaterialBlur * 0.85f).coerceIn(6f, 26f) else liveMaterialBlur.coerceAtMost(28f)).dp
         }
     }
 
@@ -2772,10 +2787,10 @@ fun Material3ExpressiveBlurBackdrop(
                 shape = shape,
                 useBackgroundOnly = useBackgroundOnly,
                 hazeState = hazeState,
-                blurRadius = blurRadius,
+                blurRadius = blurRadius.coerceAtMost(26.dp),
                 tintColor = if (isDark) Color(0xFF1F2631).copy(alpha = 0.08f) else accentColor.copy(alpha = 0.04f),
                 fallbackColor = baseColor.copy(alpha = (materialTintAlpha + 0.04f).coerceIn(0.24f, 0.90f)),
-                noiseFactor = 0.09f
+                noiseFactor = 0f
             )
             .drawBehind {
                 // Subtle top-down Android 16 specular frost sheen over the blurred backdrop

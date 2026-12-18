@@ -188,15 +188,17 @@ fun OnboardingTutorialDialog(
             val belowHazeState = LocalBackgroundHazeState.current
             val isLightTone = LocalIsLiquidLightTone.current
             val materialBlurEnabled = LocalMaterialBlurEnabled.current
-            val isBlurActive = (isLiquid || materialBlurEnabled) && belowHazeState != null
+            val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+            val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
+            val isBlurActive = (isLiquid || materialBlurEnabled) && belowHazeState != null && windowBlurReady && !disableHeavyShaders
             val isDarkSurface = MaterialTheme.colorScheme.background.luminance() <= 0.5f
             val materialBlurRadius = LocalMaterialBlurRadius.current.coerceIn(8f, 48f)
             val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
             val liquidBlurRadius = LocalLiquidBlurRadius.current
             val blurDp = if (isLiquid) {
-                ((liquidBlurRadius / 75f) * 32f).coerceIn(12f, 44f).dp
+                ((liquidBlurRadius / 75f) * 26f).coerceIn(12f, 28f).dp
             } else {
-                materialBlurRadius.dp
+                materialBlurRadius.coerceAtMost(28f).dp
             }
             val veilColor = when {
                 isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.14f) else Color(0xFF060B16).copy(alpha = 0.16f)
@@ -209,7 +211,7 @@ fun OnboardingTutorialDialog(
                     backgroundColor = Color.Transparent,
                     tints = listOf(HazeTint(veilColor)),
                     blurRadius = blurDp,
-                    noiseFactor = 0.08f,
+                    noiseFactor = 0f,
                     fallbackTint = HazeTint(veilColor.copy(alpha = (veilColor.alpha + 0.30f).coerceAtMost(0.92f)))
                 )
             }
@@ -217,7 +219,13 @@ fun OnboardingTutorialDialog(
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(0f)
-                    .hazeSource(onboardingBgHazeState, zIndex = 0f)
+                    .then(
+                        if (windowBlurReady && !disableHeavyShaders && (isLiquid || materialBlurEnabled)) {
+                            Modifier.hazeSource(onboardingBgHazeState, zIndex = 0f)
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 if (isBlurActive && belowHazeState != null) {
                     Box(

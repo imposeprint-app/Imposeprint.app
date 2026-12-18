@@ -423,12 +423,23 @@ fun HomeScreen(
 
         val homeBgHazeState = rememberHazeState()
         val homeContentHazeState = rememberHazeState()
+        val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+        val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
+        val homeBlurCaptureActive = (isLiquidNow || com.example.ui.theme.LocalMaterialBlurEnabled.current) &&
+            windowBlurReady && !disableHeavyShaders
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(homeBgHazeState, zIndex = 0f)
-                .hazeSource(homeContentHazeState, zIndex = 0f)
+                .then(
+                    if (homeBlurCaptureActive) {
+                        Modifier
+                            .hazeSource(homeBgHazeState, zIndex = 0f)
+                            .hazeSource(homeContentHazeState, zIndex = 0f)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             if (isLiquidNow) {
                 com.example.ui.theme.LiveLiquidMeshBackground(
@@ -605,7 +616,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .weight(if (isCompactLandscapeHeight) 0.92f else 0.86f)
                                     .fillMaxHeight()
-                                    .hazeSource(homeContentHazeState, zIndex = 1f)
+                                    .then(if (homeBlurCaptureActive) Modifier.hazeSource(homeContentHazeState, zIndex = 1f) else Modifier)
                                     .verticalScroll(rememberScrollState())
                                     .padding(top = 4.dp, bottom = if (isCompactLandscapeHeight) 10.dp else 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(if (isCompactLandscapeHeight) 8.dp else 12.dp)
@@ -654,7 +665,7 @@ fun HomeScreen(
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .hazeSource(homeContentHazeState, zIndex = 1f),
+                                    .then(if (homeBlurCaptureActive) Modifier.hazeSource(homeContentHazeState, zIndex = 1f) else Modifier),
                                 contentPadding = PaddingValues(top = 4.dp, bottom = if (isCompactLandscapeHeight) 10.dp else 22.dp),
                                 verticalArrangement = Arrangement.spacedBy(if (isCompactLandscapeHeight) 8.dp else 12.dp)
                             ) {
@@ -965,7 +976,7 @@ fun HomeScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .hazeSource(homeContentHazeState, zIndex = 1f),
+                            .then(if (homeBlurCaptureActive) Modifier.hazeSource(homeContentHazeState, zIndex = 1f) else Modifier),
                         contentPadding = PaddingValues(
                             start = 20.dp,
                             end = 20.dp,

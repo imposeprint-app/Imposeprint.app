@@ -1802,6 +1802,27 @@ class BugFixRegressionTest {
         assertTrue("Pure Text estimate must be smaller than Smart Hybrid", pureText.estimatedBytes < hybrid.estimatedBytes)
         assertTrue("Smart Hybrid estimate must be much smaller than Visual Snapshot", hybrid.estimatedBytes < snapshot.estimatedBytes)
     }
+
+    @Test
+    fun performanceGovernor_currentProfileNonBlocking_tracksActiveTierAndShaderPolicy() {
+        val previousTier = PerformanceGovernor.getActiveTier()
+        try {
+            PerformanceGovernor.setActiveTier(DevicePerformanceTier.ALL_CORE_FAST)
+            val fastProfile = PerformanceGovernor.currentProfileNonBlocking()
+            assertEquals(DevicePerformanceTier.ALL_CORE_FAST, fastProfile.selectedTier)
+            assertTrue(fastProfile.cpuWorkerCount >= 1)
+            assertTrue(fastProfile.recommendedMemoryCacheKb >= 6 * 1024)
+            assertTrue(fastProfile.recommendedDiskCacheBytes >= 6L * 1024L * 1024L)
+
+            PerformanceGovernor.setActiveTier(DevicePerformanceTier.LITE_ECO)
+            val liteProfile = PerformanceGovernor.currentProfileNonBlocking()
+            assertEquals(DevicePerformanceTier.LITE_ECO, liteProfile.selectedTier)
+            assertTrue(liteProfile.disableHeavyShaders)
+            assertTrue(liteProfile.useRgb565Previews)
+        } finally {
+            PerformanceGovernor.setActiveTier(previousTier)
+        }
+    }
 }
 
 

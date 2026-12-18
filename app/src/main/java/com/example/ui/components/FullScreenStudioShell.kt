@@ -172,10 +172,12 @@ fun StudioOverlaySlot(
                 val studioBgHazeState = rememberHazeState()
                 val liveMotionProgress = (dialogMotion.alpha.value.coerceIn(0f, 1f) *
                     (1f - predictiveBackState.visualProgress * 0.45f)).coerceIn(0f, 1f)
+                val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+                val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
                 val studioBlurDp = if (isLiquid) {
-                    (((liquidBlurRadius / 75f) * 32f).coerceIn(12f, 44f) * liveMotionProgress).coerceAtLeast(1f).dp
+                    (((liquidBlurRadius / 75f) * 26f).coerceIn(12f, 28f) * liveMotionProgress).coerceAtLeast(1f).dp
                 } else {
-                    (materialBlurRadius * liveMotionProgress).coerceAtLeast(1f).dp
+                    (materialBlurRadius.coerceAtMost(28f) * liveMotionProgress).coerceAtLeast(1f).dp
                 }
                 val veilColor = when {
                     isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.14f) else Color(0xFF060B16).copy(alpha = 0.16f)
@@ -188,7 +190,7 @@ fun StudioOverlaySlot(
                         backgroundColor = Color.Transparent,
                         tints = listOf(HazeTint(veilColor)),
                         blurRadius = studioBlurDp,
-                        noiseFactor = 0.08f,
+                        noiseFactor = 0f,
                         fallbackTint = HazeTint(veilColor.copy(alpha = (veilColor.alpha + 0.30f).coerceAtMost(0.92f)))
                     )
                 }
@@ -198,9 +200,15 @@ fun StudioOverlaySlot(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(0f)
-                        .hazeSource(studioBgHazeState, zIndex = 0f)
+                        .then(
+                            if (isBlurActive && windowBlurReady && !disableHeavyShaders) {
+                                Modifier.hazeSource(studioBgHazeState, zIndex = 0f)
+                            } else {
+                                Modifier
+                            }
+                        )
                 ) {
-                    if (isBlurActive) {
+                    if (isBlurActive && windowBlurReady && !disableHeavyShaders) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -260,10 +268,12 @@ fun StudioOverlaySlot(
             }
         }
     } else {
+        val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+        val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
         val scrimProgress = (dialogMotion.alpha.value.coerceIn(0f, 1f) *
             PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
             .coerceIn(0f, 1f)
-        val modalBlurDp = ((if (isLiquid) ((liquidBlurRadius / 75f) * 28f).coerceIn(10f, 40f) else materialBlurRadius) *
+        val modalBlurDp = ((if (isLiquid) ((liquidBlurRadius / 75f) * 26f).coerceIn(10f, 28f) else materialBlurRadius.coerceAtMost(28f)) *
             0.85f * scrimProgress).coerceAtLeast(1f).dp
         val modalScrimColor = Color.Black.copy(alpha = (if (isBlurActive) 0.24f else 0.44f) * scrimProgress)
         val modalBlurStyle = remember(modalBlurDp, modalScrimColor) {
@@ -271,7 +281,7 @@ fun StudioOverlaySlot(
                 backgroundColor = Color.Transparent,
                 tints = listOf(HazeTint(modalScrimColor)),
                 blurRadius = modalBlurDp,
-                noiseFactor = 0.06f,
+                noiseFactor = 0f,
                 fallbackTint = HazeTint(modalScrimColor)
             )
         }
@@ -279,9 +289,15 @@ fun StudioOverlaySlot(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(entry.layerHazeState, zIndex = 0f)
+                .then(
+                    if (isBlurActive && windowBlurReady && !disableHeavyShaders) {
+                        Modifier.hazeSource(entry.layerHazeState, zIndex = 0f)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
-            if (isBlurActive && scrimProgress > 0.01f) {
+            if (isBlurActive && windowBlurReady && !disableHeavyShaders && scrimProgress > 0.01f) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

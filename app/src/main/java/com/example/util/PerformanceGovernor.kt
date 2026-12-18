@@ -217,6 +217,28 @@ object PerformanceGovernor {
         return proportionalMb.coerceIn(6L, tierCapMb) * MB
     }
 
+    /**
+     * Zero-IPC / zero-disk-syscall profile accessor safe for Main-thread initialization and
+     * Compose composition. Returns the cached hardware profile once warmed on IO, or computes
+     * an immediate in-memory heap/CPU profile without touching ActivityManager, StatFs, or PowerManager.
+     */
+    fun currentProfileNonBlocking(): HardwarePerformanceProfile {
+        cachedProfile?.let { if (it.selectedTier == activeTier) return it }
+        val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+        val maxHeap = Runtime.getRuntime().maxMemory()
+        val estTotalRamMb = (maxHeap / MB) * 4L
+        return resolveHardwareProfile(
+            selectedTier = activeTier,
+            cpuCores = cores,
+            totalRamMb = estTotalRamMb,
+            availableRamMb = estTotalRamMb / 2L,
+            isLowRamDevice = false,
+            freeStorageMb = 2048L,
+            thermalThrottled = false,
+            maxHeapBytes = maxHeap
+        )
+    }
+
     fun currentProfile(context: Context? = null, forceRefresh: Boolean = false): HardwarePerformanceProfile {
         if (!forceRefresh) {
             cachedProfile?.let { if (it.selectedTier == activeTier) return it }

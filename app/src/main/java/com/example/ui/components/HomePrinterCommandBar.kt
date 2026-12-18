@@ -85,6 +85,8 @@ fun HomePrinterCommandBar(
     val isScanning by PrintStationManager.isScanning.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
         PrintStationManager.startDiscovery(context)
     }
     DisposableEffect(Unit) {

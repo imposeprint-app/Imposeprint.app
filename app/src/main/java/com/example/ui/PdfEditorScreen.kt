@@ -674,6 +674,10 @@ fun PdfEditorScreen(
 
         val editorBgHazeState = rememberHazeState()
         val editorBackdropHazeState = rememberHazeState()
+        val editorWindowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+        val editorDisableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
+        val editorBlurCaptureActive = (com.example.ui.theme.LocalIsLiquidTheme.current || com.example.ui.theme.LocalMaterialBlurEnabled.current) &&
+            editorWindowBlurReady && !editorDisableHeavyShaders
         val editorInfographicTelemetry = remember(pages.size, composedSheets.size) {
             val totalPages = pages.size
             val totalSheets = composedSheets.size
@@ -693,8 +697,15 @@ fun PdfEditorScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(editorBgHazeState, zIndex = 0f)
-                .hazeSource(editorBackdropHazeState, zIndex = 0f)
+                .then(
+                    if (editorBlurCaptureActive) {
+                        Modifier
+                            .hazeSource(editorBgHazeState, zIndex = 0f)
+                            .hazeSource(editorBackdropHazeState, zIndex = 0f)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             if (com.example.ui.theme.LocalIsLiquidTheme.current) {
                 com.example.ui.theme.LiveLiquidMeshBackground(
@@ -1169,7 +1180,11 @@ fun PdfEditorScreen(
                             isSectionMorphBlocked = !expressiveMorphConfig.enabled || expressiveMorphConfig.isSectionBlocked(ExpressiveMorphUiSection.PAGES_STRIP),
                             onToggleSectionMorphBlock = { onToggleSectionMorphBlock(ExpressiveMorphUiSection.PAGES_STRIP) }
                         ) {
-                            Box(modifier = Modifier.hazeSource(editorBackdropHazeState, zIndex = 1f)) {
+                            Box(
+                                modifier = Modifier.then(
+                                    if (editorBlurCaptureActive) Modifier.hazeSource(editorBackdropHazeState, zIndex = 1f) else Modifier
+                                )
+                            ) {
                                 OriginalPageStrip(
                                     pages = pages,
                                     selectedPageId = selectedPageId,
@@ -1217,7 +1232,7 @@ fun PdfEditorScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .hazeSource(editorBackdropHazeState, zIndex = 1f)
+                                .then(if (editorBlurCaptureActive) Modifier.hazeSource(editorBackdropHazeState, zIndex = 1f) else Modifier)
                         ) {
                             SheetCanvasView(
                                 sheets = composedSheets,
@@ -1539,7 +1554,7 @@ fun PdfEditorScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .hazeSource(editorBackdropHazeState, zIndex = 1f)
+                                                .then(if (editorBlurCaptureActive) Modifier.hazeSource(editorBackdropHazeState, zIndex = 1f) else Modifier)
                                                 .padding(horizontal = 8.dp)
                                         ) {
                                             SheetCanvasView(

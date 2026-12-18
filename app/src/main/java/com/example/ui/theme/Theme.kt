@@ -521,6 +521,8 @@ val LocalIsCustomTheme = staticCompositionLocalOf { false }
 val LocalMaterialBlurEnabled = staticCompositionLocalOf { true }
 val LocalMaterialBlurRadius = compositionLocalOf { 28f }
 val LocalMaterialBlurTintAlpha = compositionLocalOf { 0.58f }
+val LocalWindowBlurReady = compositionLocalOf { true }
+val LocalDisableHeavyShaders = staticCompositionLocalOf { false }
 val LocalBackgroundHazeState = compositionLocalOf<HazeState?> { null }
 val LocalBackdropHazeState = compositionLocalOf<HazeState?> { null }
 val LocalThemeButtonContainer = staticCompositionLocalOf { Color.Unspecified }
@@ -1172,6 +1174,21 @@ fun AppTheme(
     val resolvedBorderOutline = colorScheme.outline
     val resolvedBorderSubtle = colorScheme.outlineVariant
 
+    val disableHeavyShaders = com.example.util.PerformanceGovernor.currentProfileNonBlocking().disableHeavyShaders
+    val windowBlurReadyState = androidx.compose.runtime.remember(disableHeavyShaders) {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    androidx.compose.runtime.LaunchedEffect(disableHeavyShaders) {
+        if (disableHeavyShaders) {
+            windowBlurReadyState.value = false
+        } else if (!windowBlurReadyState.value) {
+            // Let Frame #0 & initial SurfaceSyncGroup commit cleanly before activating multi-pass backdrop blur.
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+            windowBlurReadyState.value = true
+        }
+    }
+
     val isRtlLocale = selectedLangTag.equals("ar", ignoreCase = true)
     CompositionLocalProvider(
         com.example.util.LocalAppLanguageTag provides selectedLangTag,
@@ -1182,6 +1199,8 @@ fun AppTheme(
         LocalMaterialBlurEnabled provides materialBlurEnabled,
         LocalMaterialBlurRadius provides materialBlurRadius.coerceIn(8f, 48f),
         LocalMaterialBlurTintAlpha provides materialBlurTintAlpha.coerceIn(0.20f, 0.90f),
+        LocalWindowBlurReady provides windowBlurReadyState.value,
+        LocalDisableHeavyShaders provides disableHeavyShaders,
         LocalThemeButtonContainer provides resolvedBtnContainer,
         LocalThemeCardContainer provides resolvedCardContainer,
         LocalThemeIconAccent provides resolvedIconAccent,

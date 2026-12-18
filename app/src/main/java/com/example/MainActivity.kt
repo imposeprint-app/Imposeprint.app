@@ -14,8 +14,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -181,14 +184,15 @@ private fun SystemBarsAppearanceSync() {
     val isLightSystemBars = LocalIsLightSystemBars.current
     val view = LocalView.current
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window
-            if (window != null) {
-                runCatching {
-                    val controller = WindowCompat.getInsetsController(window, view)
-                    controller.isAppearanceLightStatusBars = isLightSystemBars
-                    controller.isAppearanceLightNavigationBars = isLightSystemBars
-                }
+        var lastAppliedLightBars by remember(view) { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(isLightSystemBars, view) {
+            if (lastAppliedLightBars == isLightSystemBars) return@LaunchedEffect
+            lastAppliedLightBars = isLightSystemBars
+            val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
+            runCatching {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = isLightSystemBars
+                controller.isAppearanceLightNavigationBars = isLightSystemBars
             }
         }
     }

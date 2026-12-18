@@ -595,17 +595,19 @@ fun SignatureWeaveDialog(
         val motionProgress = dialogController.alpha.value.coerceIn(0f, 1f)
         val scrimAlpha = ((if (isBlurActive) 0.24f else 0.38f) * motionProgress).coerceIn(0f, 0.44f)
         val scrimTint = Color.Black.copy(alpha = scrimAlpha)
+        val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+        val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
         val blurDp = if (isLiquid) {
-            (((LocalLiquidBlurRadius.current / 75f) * 26f).coerceIn(10f, 38f) * motionProgress).coerceAtLeast(1f).dp
+            (((LocalLiquidBlurRadius.current / 75f) * 26f).coerceIn(10f, 28f) * motionProgress).coerceAtLeast(1f).dp
         } else {
-            (LocalMaterialBlurRadius.current.coerceIn(8f, 44f) * 0.85f * motionProgress).coerceAtLeast(1f).dp
+            (LocalMaterialBlurRadius.current.coerceIn(8f, 28f) * 0.85f * motionProgress).coerceAtLeast(1f).dp
         }
         val scrimBlurStyle = remember(blurDp, scrimTint) {
             HazeStyle(
                 backgroundColor = Color.Transparent,
                 tints = listOf(HazeTint(scrimTint)),
                 blurRadius = blurDp,
-                noiseFactor = 0.06f,
+                noiseFactor = 0f,
                 fallbackTint = HazeTint(scrimTint)
             )
         }
@@ -614,7 +616,7 @@ fun SignatureWeaveDialog(
                 .fillMaxSize()
                 .zIndex(140f)
                 .then(
-                    if (isBlurActive && belowHaze != null && motionProgress > 0.01f) {
+                    if (isBlurActive && windowBlurReady && !disableHeavyShaders && belowHaze != null && motionProgress > 0.01f) {
                         Modifier.hazeEffect(state = belowHaze, style = scrimBlurStyle) {
                             this.blurEnabled = true
                         }

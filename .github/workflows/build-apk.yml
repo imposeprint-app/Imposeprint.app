@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      verify_release_signing:
+        description: 'Require all 4 release signing secrets and fail if any is missing'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -58,6 +64,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          VERIFY_RELEASE_SIGNING: ${{ github.event.inputs.verify_release_signing == true }}
         run: |
           trap 'rm -f /tmp/release-signing.jks' EXIT
           mkdir -p release-artifacts
@@ -69,8 +76,24 @@ jobs:
             echo "ERROR: Expected release APK not found at $APK_IN"
             exit 1
           fi
+
+          MISSING_SECRETS=""
+          [ -z "$RELEASE_KEYSTORE_BASE64" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_BASE64"
+          [ -z "$RELEASE_KEYSTORE_PASSWORD" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEYSTORE_PASSWORD"
+          [ -z "$RELEASE_KEY_ALIAS" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEY_ALIAS"
+          [ -z "$RELEASE_KEY_PASSWORD" ] && MISSING_SECRETS="$MISSING_SECRETS RELEASE_KEY_PASSWORD"
+
+          if [ "$VERIFY_RELEASE_SIGNING" = "true" ] && [ -n "$MISSING_SECRETS" ]; then
+            echo "ERROR: Release signing verification failed; missing secret(s):$MISSING_SECRETS"
+            exit 1
+          fi
+
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEYSTORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ]; then
-            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > /tmp/release-signing.jks
+            if ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > /tmp/release-signing.jks 2>/dev/null || [ ! -s /tmp/release-signing.jks ]; then
+              echo "ERROR: RELEASE_KEYSTORE_BASE64 could not be decoded as a non-empty keystore."
+              exit 1
+            fi
+            chmod 600 /tmp/release-signing.jks
             SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
             APKSIGNER=$(find "$SDK_DIR/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
             if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
@@ -79,15 +102,21 @@ jobs:
             fi
             export EFFECTIVE_KEY_PASS="${RELEASE_KEY_PASSWORD:-$RELEASE_KEYSTORE_PASSWORD}"
             "$APKSIGNER" sign \
+              --min-sdk-version 26 \
               --ks /tmp/release-signing.jks \
               --ks-pass env:RELEASE_KEYSTORE_PASSWORD \
               --ks-key-alias "$RELEASE_KEY_ALIAS" \
               --key-pass env:EFFECTIVE_KEY_PASS \
               --out "$APK_OUT" \
               "$APK_IN"
-            "$APKSIGNER" verify --print-certs "$APK_OUT"
+            "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
+            echo "### Android Signing Status" >> "$GITHUB_STEP_SUMMARY"
+            echo "Signed \`ImposePrint-v${SAFE_VERSION}.apk\` using repository release signing secrets." >> "$GITHUB_STEP_SUMMARY"
           else
             cp "$APK_IN" "$APK_OUT"
+            echo "WARNING: Release signing secrets are incomplete ($MISSING_SECRETS); packaged debug-signed fallback APK."
+            echo "### Android Signing Status" >> "$GITHUB_STEP_SUMMARY"
+            echo "Debug fallback signing used (missing secret(s):$MISSING_SECRETS). Not suitable for public release." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "APK_ARTIFACT_NAME=ImposePrint-v${SAFE_VERSION}" >> "$GITHUB_ENV"
           echo "APK_ARTIFACT_PATH=${APK_OUT}" >> "$GITHUB_ENV"

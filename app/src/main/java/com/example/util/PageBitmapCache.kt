@@ -61,14 +61,14 @@ class PageBitmapCache private constructor(context: Context) {
         File(appContext.cacheDir, "page_bitmap_lru").apply { if (!exists()) mkdirs() }
     }
 
-    private val initialProfile = PerformanceGovernor.currentProfile(appContext)
+    private val initialProfile = PerformanceGovernor.currentProfileNonBlocking()
     private val memoryCacheKb: Int = BitmapCacheMath.computeMemoryCacheKb(
         maxMemoryBytes = Runtime.getRuntime().maxMemory(),
         fractionDenominator = if (initialProfile.isLowRamDevice) 12 else 8,
         minKb = if (initialProfile.isLowRamDevice) 4 * 1024 else 8 * 1024,
         maxKb = if (initialProfile.isLowRamDevice) 24 * 1024 else 64 * 1024
     )
-    private fun currentMaxDiskBytes(): Long = PerformanceGovernor.currentProfile(appContext).recommendedDiskCacheBytes
+    private fun currentMaxDiskBytes(): Long = PerformanceGovernor.currentProfileNonBlocking().recommendedDiskCacheBytes
 
     private val memoryCache = object : LruCache<String, Bitmap>(memoryCacheKb) {
         override fun sizeOf(key: String, bitmap: Bitmap): Int {

@@ -1322,17 +1322,6 @@ private fun StudioIntentTile(
                 liquidHighlightAlpha = 0.14f
             )
             .clip(tileShape)
-            .then(
-                if (!isHero && (isLiquid || isM3BlurActive)) {
-                    Modifier.android16BackdropBlur(
-                        cornerRadius = 16.dp,
-                        shape = tileShape,
-                        useBackgroundOnly = true
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .background(bgColor, tileShape)
             .then(
                 when {

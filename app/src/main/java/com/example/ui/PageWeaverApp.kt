@@ -328,6 +328,8 @@ fun PageWeaverApp(
     }
 
     LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
         try {
             focusRequester.requestFocus()
         } catch (_: Exception) { }
@@ -428,6 +430,13 @@ fun PageWeaverApp(
         val overlayHost = com.example.ui.theme.rememberStudioOverlayHost()
         val appRootHazeState = rememberHazeState()
         val appTopMostHazeState = rememberHazeState()
+        val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+        val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
+        val appBlurAllowed = windowBlurReady && !disableHeavyShaders &&
+            (com.example.ui.theme.LocalIsLiquidTheme.current || com.example.ui.theme.LocalMaterialBlurEnabled.current)
+        val needsTopMostHaze = appBlurAllowed &&
+            (isLoading || showFirstBootTutorial || isStagingIncomingShare || incomingStagedFiles.isNotEmpty())
+        val needsRootOverlayHaze = appBlurAllowed && overlayHost.entries.isNotEmpty()
 
         CompositionLocalProvider(
             com.example.ui.theme.LocalStudioOverlayHost provides overlayHost
@@ -435,12 +444,12 @@ fun PageWeaverApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(appTopMostHazeState)
+                .then(if (needsTopMostHaze) Modifier.hazeSource(appTopMostHazeState) else Modifier)
         ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(appRootHazeState)
+                .then(if (needsRootOverlayHaze) Modifier.hazeSource(appRootHazeState) else Modifier)
         ) {
         NavHost(
             navController = navController,
