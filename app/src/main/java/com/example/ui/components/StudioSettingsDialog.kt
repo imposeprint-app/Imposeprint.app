@@ -255,7 +255,7 @@ private enum class SettingsSubpart(
     SOFTWARE_UPDATES(
         id = 15,
         title = "Software Updates",
-        subtitle = "Check Stable or Nightly releases & update channel",
+        subtitle = "Check Stable Build or Beta / Pre-release updates",
         groupTitle = "Updates & About",
         icon = Icons.Default.SystemUpdate,
         accentGroupIndex = 4
@@ -1282,14 +1282,14 @@ fun StudioSettingsDialog(
                         StudioSettingsCategorySummary(
                             index = SettingsSubpart.SOFTWARE_UPDATES.id,
                             title = SettingsSubpart.SOFTWARE_UPDATES.title,
-                            currentSummary = "${InAppUpdaterManager.CURRENT_APP_VERSION_DISPLAY} • Stable & Nightly",
+                            currentSummary = "${InAppUpdaterManager.CURRENT_APP_VERSION_DISPLAY} • Stable & Beta",
                             subtitle = SettingsSubpart.SOFTWARE_UPDATES.subtitle,
                             icon = SettingsSubpart.SOFTWARE_UPDATES.icon,
                             accent = Color(0xFF34D399),
                             secondaryAccent = Color(0xFF059669),
                             groupId = "about",
                             groupTitle = "About & Updates",
-                            searchKeywords = "update software version nightly stable release github apk download"
+                            searchKeywords = "update software version beta pre-release stable release github apk download"
                         ),
                         StudioSettingsCategorySummary(
                             index = SettingsSubpart.GUIDES_AND_ABOUT.id,
@@ -4971,13 +4971,13 @@ private fun AboutAndShortcutsContent(
                                 color = liquidTextColor
                             )
                             Text(
-                                text = if (activeChannel == UpdateChannel.NIGHTLY) {
-                                    com.example.util.tr("Active Channel: Nightly Build (Preferred Default)")
+                                text = if (activeChannel == UpdateChannel.BETA) {
+                                    com.example.util.tr("Active Channel: Beta / Pre-release")
                                 } else {
-                                    com.example.util.tr("Active Channel: Stable Build")
+                                    com.example.util.tr("Active Channel: Stable Build (Default)")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colorful.emerald,
+                                color = if (activeChannel == UpdateChannel.BETA) colorful.amber else colorful.emerald,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }

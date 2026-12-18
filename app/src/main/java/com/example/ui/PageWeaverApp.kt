@@ -120,6 +120,7 @@ fun PageWeaverApp(
     var showBarCustomizerSheet by rememberSaveable { mutableStateOf(false) }
     var barCustomizerInitialScope by rememberSaveable { mutableStateOf(BarCustomizerScope.HOME) }
     var showAutoUpdateDialog by rememberSaveable { mutableStateOf(false) }
+    var startupAvailableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
     var showSmartCopyStudio by rememberSaveable { mutableStateOf(false) }
     var smartCopyCameraUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val focusRequester = remember { FocusRequester() }
@@ -330,6 +331,15 @@ fun PageWeaverApp(
         try {
             focusRequester.requestFocus()
         } catch (_: Exception) { }
+    }
+
+    LaunchedEffect(showFirstBootTutorial) {
+        if (!showFirstBootTutorial && !showAutoUpdateDialog) {
+            val available = InAppUpdaterManager.checkForStartupUpdateNotification(context)
+            if (available != null) {
+                startupAvailableUpdate = available
+            }
+        }
     }
 
     CompositionLocalProvider(
@@ -760,6 +770,45 @@ fun PageWeaverApp(
                     )
                 },
                 onDismissRequest = { showBarCustomizerSheet = false }
+            )
+        }
+
+        startupAvailableUpdate?.let { available ->
+            val release = available.latestRelease
+            val channel = available.channel
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { startupAvailableUpdate = null },
+                title = {
+                    androidx.compose.material3.Text(
+                        text = com.example.util.tr("Update Available") + " • ${release.tagName}"
+                    )
+                },
+                text = {
+                    androidx.compose.material3.Text(
+                        text = if (channel == com.example.util.UpdateChannel.STABLE) {
+                            "${com.example.util.tr("A new Stable Build release is available")}: ${release.releaseTitle}"
+                        } else {
+                            "${com.example.util.tr("A new Beta / Pre-release build is available (may be unstable)")}: ${release.releaseTitle}"
+                        }
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            startupAvailableUpdate = null
+                            showAutoUpdateDialog = true
+                        }
+                    ) {
+                        androidx.compose.material3.Text(com.example.util.tr("View & Install"))
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(
+                        onClick = { startupAvailableUpdate = null }
+                    ) {
+                        androidx.compose.material3.Text(com.example.util.tr("Later"))
+                    }
+                }
             )
         }
 

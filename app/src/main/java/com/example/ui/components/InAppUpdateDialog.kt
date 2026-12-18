@@ -1,17 +1,14 @@
 package com.example.ui.components
 
-import com.example.ui.theme.liquidFrostedPanel
-
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -24,11 +21,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,10 +48,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -86,7 +79,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.ui.theme.LocalIsCustomTheme
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -94,12 +86,12 @@ import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.themedButtonBorder
 import com.example.ui.theme.themedButtonColors
 import com.example.ui.theme.themedCardContainerColor
-import com.example.ui.theme.themedDialogContainerColor
 import com.example.ui.theme.themedOutlinedButtonBorder
 import com.example.ui.theme.themedOutlinedButtonColors
 import com.example.util.ApkConflictReason
 import com.example.util.ApkDownloadState
 import com.example.util.GitCommitEntry
+import com.example.util.GitHubRepositoryConfig
 import com.example.util.InAppUpdaterManager
 import com.example.util.UpdateChannel
 import com.example.util.UpdateCheckResult
@@ -109,11 +101,12 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Simplified In-App Software Updater Center.
- * Places the unified Download -> Verify -> Install progress bar inline right where the user taps,
- * handles Android 11+/MIUI permission and installer intents cleanly, and recovers from package conflicts.
+ * In-App Software Updater Center for ImposePrint.
+ * Supports separated Stable Build (default) and Beta / Pre-release channels on
+ * imposeprint-app/Imposeprint.app with inline Download -> Verify -> Install progress,
+ * SHA-256 verification, and Android package/signature conflict recovery.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun InAppUpdateDialog(
     currentVersion: String = InAppUpdaterManager.CURRENT_APP_VERSION,
@@ -138,9 +131,14 @@ fun InAppUpdateDialog(
     var lastRequestedUrl by remember { mutableStateOf<String?>(null) }
     var lastRequestedTag by remember { mutableStateOf<String?>(null) }
     var lastRequestedSize by remember { mutableStateOf(0L) }
+    var lastRequestedSha256 by remember { mutableStateOf<String?>(null) }
+    var lastRequestedChannel by remember { mutableStateOf(selectedChannel) }
 
     val unknownSourcesSettingsErr = tr("Unable to open Install Unknown Apps settings on this device.")
     val uninstallSettingsErr = tr("Unable to open app uninstall settings on this device.")
+    val browserOpenErr = tr("Unable to open release page in browser on this device.")
+    val savedToLabel = tr("Saved to")
+    val installManuallyLabel = tr("Install manually from Files or enable unknown app installs.")
 
     fun safeStartActivity(intent: android.content.Intent, fallbackError: String) {
         runCatching { context.startActivity(intent) }
@@ -149,7 +147,7 @@ fun InAppUpdateDialog(
             }
     }
 
-    fun checkUpdates(channel: UpdateChannel = selectedChannel) {
+    fun checkUpdates(channel: UpdateChannel = selectedChannel, forceRefresh: Boolean = true) {
         activeDownloadJob?.cancel()
         activeDownloadJob = null
         activeCheckJob?.cancel()
@@ -159,7 +157,8 @@ fun InAppUpdateDialog(
             val result = InAppUpdaterManager.checkForUpdates(
                 context = context,
                 currentVersion = currentVersion,
-                channel = channel
+                channel = channel,
+                forceRefresh = forceRefresh
             )
             if (channel == selectedChannel) {
                 updateResult = result
@@ -168,7 +167,13 @@ fun InAppUpdateDialog(
         }
     }
 
-    fun startOneTapUpdate(downloadUrl: String, versionTag: String, apkSizeBytes: Long = 0L) {
+    fun startOneTapUpdate(
+        downloadUrl: String,
+        versionTag: String,
+        apkSizeBytes: Long = 0L,
+        expectedSha256: String? = null,
+        channel: UpdateChannel = selectedChannel
+    ) {
         if (downloadState is ApkDownloadState.Downloading ||
             downloadState is ApkDownloadState.Verifying ||
             downloadState is ApkDownloadState.Installing
@@ -178,6 +183,8 @@ fun InAppUpdateDialog(
         lastRequestedUrl = downloadUrl
         lastRequestedTag = versionTag
         lastRequestedSize = apkSizeBytes
+        lastRequestedSha256 = expectedSha256
+        lastRequestedChannel = channel
         activeDownloadJob?.cancel()
         downloadState = ApkDownloadState.Downloading(0, 0L, apkSizeBytes)
         activeDownloadJob = coroutineScope.launch {
@@ -186,6 +193,8 @@ fun InAppUpdateDialog(
                 downloadUrl = downloadUrl,
                 versionTag = versionTag,
                 expectedSizeBytes = apkSizeBytes,
+                expectedSha256 = expectedSha256,
+                channel = channel,
                 autoInstall = true,
                 onStateChange = { state ->
                     downloadState = state
@@ -212,7 +221,6 @@ fun InAppUpdateDialog(
     val latestTriggerInstall by rememberUpdatedState(::triggerInstall)
 
     // Auto-resume installation when returning from Android "Install unknown apps" Settings
-    // Keyed strictly on lifecycleOwner so download progress updates never re-register the observer.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -233,7 +241,7 @@ fun InAppUpdateDialog(
     }
 
     LaunchedEffect(selectedChannel) {
-        checkUpdates(selectedChannel)
+        checkUpdates(selectedChannel, forceRefresh = false)
     }
 
     val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
@@ -251,7 +259,6 @@ fun InAppUpdateDialog(
         modifier = Modifier.testTag("in_app_update_dialog")
     ) { dismissAnimated ->
         Column(modifier = Modifier.fillMaxSize()) {
-            // Unified Pinned Floating Studio Header
             FullScreenStudioTopBar(
                 title = tr("App Updater"),
                 subtitle = "${tr("Installed")}: v$currentVersion • ${tr(selectedChannel.title)}",
@@ -267,7 +274,7 @@ fun InAppUpdateDialog(
                         contentDescription = tr("Refresh Updates"),
                         enabled = !isChecking && downloadState !is ApkDownloadState.Downloading,
                         tint = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
-                        onClick = { checkUpdates(selectedChannel) }
+                        onClick = { checkUpdates(selectedChannel, forceRefresh = true) }
                     )
                 }
             )
@@ -292,26 +299,26 @@ fun InAppUpdateDialog(
                         ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Channel Selector (Nightly vs Stable — stacks vertically on large text for clean breathing room)
+                    // Two-card Channel Selector (Stable Build vs Beta / Pre-release)
                     val channelTile: @Composable (UpdateChannel, Modifier) -> Unit = { channel, tileModifier ->
                         val isSelected = selectedChannel == channel
-                        val chColor = if (channel == UpdateChannel.NIGHTLY) colorful.amber else colorful.emerald
+                        val chColor = if (channel == UpdateChannel.BETA) colorful.amber else colorful.emerald
                         val isM3BlurUpdate = !isLiquid && LocalMaterialBlurEnabled.current
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = when {
-                                isLiquid && isSelected -> chColor.copy(alpha = if (isLightTone) 0.18f else 0.26f)
+                                isLiquid && isSelected -> chColor.copy(alpha = if (isLightTone) 0.20f else 0.28f)
                                 isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.12f)
-                                isSelected && isPureWhite && !isM3BlurUpdate -> chColor.copy(alpha = 0.14f)
+                                isSelected && isPureWhite && !isM3BlurUpdate -> chColor.copy(alpha = 0.15f)
                                 isSelected -> MaterialTheme.colorScheme.primaryContainer
                                 else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                             },
                             border = BorderStroke(
-                                width = if (isSelected) 1.5.dp else 1.dp,
+                                width = if (isSelected) 2.dp else 1.dp,
                                 color = if (isSelected) chColor else if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.20f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                             ),
                             modifier = tileModifier
-                                .defaultMinSize(minHeight = 52.dp)
+                                .defaultMinSize(minHeight = 64.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .then(
                                     if (!isSelected && (isLiquid || isM3BlurUpdate)) {
@@ -335,32 +342,55 @@ fun InAppUpdateDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (channel == UpdateChannel.NIGHTLY) Icons.Default.Bolt else Icons.Default.Verified,
+                                    imageVector = if (channel == UpdateChannel.BETA) Icons.Default.Bolt else Icons.Default.Verified,
                                     contentDescription = null,
                                     tint = if (isSelected && isLiquid && !isLightTone) Color.White else chColor,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Text(
-                                    text = tr(channel.title),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when {
-                                        isLiquid && !isLightTone -> Color.White
-                                        isSelected && isPureWhite -> chColor
-                                        isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer
-                                        else -> titleColor
-                                    },
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = tr("Selected"),
-                                        tint = if (isLiquid && !isLightTone) Color.White else chColor,
-                                        modifier = Modifier.size(16.dp)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = tr(channel.title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                        color = when {
+                                            isLiquid && !isLightTone -> Color.White
+                                            isSelected && isPureWhite -> chColor
+                                            isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            else -> titleColor
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    Text(
+                                        text = tr(channel.subtitle),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = when {
+                                            isLiquid && !isLightTone -> Color.White.copy(alpha = 0.78f)
+                                            isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f)
+                                            else -> subColor
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (isSelected) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = chColor.copy(alpha = if (isLiquid && !isLightTone) 0.34f else 0.18f),
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = tr("Selected"),
+                                                tint = if (isLiquid && !isLightTone) Color.White else chColor,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -388,6 +418,10 @@ fun InAppUpdateDialog(
 
                     // Main Update & Progress Card
                     if (isChecking) {
+                        val checkingMessage = when (selectedChannel) {
+                            UpdateChannel.STABLE -> tr("Checking Stable Build for updates...")
+                            UpdateChannel.BETA -> tr("Checking Beta / Pre-release for updates...")
+                        }
                         StudioGlassCard(
                             cornerRadius = 22.dp,
                             accentBorder = colorful.cyan,
@@ -401,12 +435,17 @@ fun InAppUpdateDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp, color = colorful.cyan)
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.5.dp,
+                                        color = colorful.cyan
+                                    )
                                     Text(
-                                        text = "${tr("Checking")} ${tr(selectedChannel.title)} ${tr("for updates…")}",
+                                        text = checkingMessage,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = titleColor
+                                        color = titleColor,
+                                        modifier = Modifier.testTag("updater_checking_status_text")
                                     )
                                 }
                                 LinearProgressIndicator(
@@ -418,286 +457,412 @@ fun InAppUpdateDialog(
                             }
                         }
                     } else {
-                    when (val result = updateResult) {
-                        is UpdateCheckResult.UpdateAvailable -> {
-                            val release = result.latestRelease
-                            UpdateSummaryCard(
-                                title = "${tr("Update Ready")}: ${release.tagName}",
-                                subtitle = release.releaseTitle,
-                                notes = release.body,
-                                commits = release.recentCommits,
-                                highlight = true,
-                                downloadState = downloadState,
-                                actionLabel = if (release.apkDownloadUrl != null) {
-                                    "${tr("Download & Install")} ${release.tagName}" +
-                                        if (release.apkSize > 0) " (${formatMb(release.apkSize)})" else ""
-                                } else null,
-                                onActionClick = {
-                                    val url = release.apkDownloadUrl
-                                    if (url != null) {
-                                        startOneTapUpdate(url, release.tagName, release.apkSize)
-                                    }
-                                },
-                                onRetryClick = {
-                                    val url = lastRequestedUrl ?: release.apkDownloadUrl
-                                    if (url != null) {
-                                        startOneTapUpdate(url, lastRequestedTag ?: release.tagName, release.apkSize)
-                                    }
-                                },
-                                onInstallClick = { apk -> triggerInstall(apk, release.tagName) },
-                                onGrantPermission = {
-                                    safeStartActivity(
-                                        InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
-                                        unknownSourcesSettingsErr
-                                    )
-                                },
-                                onResolveConflict = { conflict ->
-                                    coroutineScope.launch {
-                                        val savedPath = conflict.savedDownloadLocation
-                                            ?: InAppUpdaterManager.exportApkToDownloads(context, conflict.apkFile)
-                                        if (savedPath != null) {
-                                            downloadState = conflict.copy(savedDownloadLocation = savedPath)
+                        when (val result = updateResult) {
+                            is UpdateCheckResult.UpdateAvailable -> {
+                                val release = result.latestRelease
+                                val formattedDate = formatReleaseDate(release.publishedAt)
+                                UpdateSummaryCard(
+                                    title = "${tr("Update Ready")}: ${release.tagName}",
+                                    subtitle = release.releaseTitle,
+                                    publishedDate = formattedDate,
+                                    channel = result.channel,
+                                    isUnstableWarning = result.channel == UpdateChannel.BETA || release.isPrerelease,
+                                    checksumVerifiedBadge = release.expectedSha256 != null,
+                                    metadataWarning = release.metadataWarning,
+                                    missingAssetNotice = if (!release.hasValidApkAsset) {
+                                        tr("This release does not include a downloadable APK asset.")
+                                    } else null,
+                                    releaseHtmlUrl = release.htmlUrl,
+                                    notes = release.body,
+                                    commits = release.recentCommits,
+                                    highlight = true,
+                                    downloadState = downloadState,
+                                    actionLabel = if (release.apkDownloadUrl != null) {
+                                        "${tr("Download & Install")} ${release.tagName}" +
+                                            if (release.apkSize > 0) " (${formatMb(release.apkSize)})" else ""
+                                    } else null,
+                                    onActionClick = {
+                                        val url = release.apkDownloadUrl
+                                        if (url != null) {
+                                            startOneTapUpdate(
+                                                downloadUrl = url,
+                                                versionTag = release.tagName,
+                                                apkSizeBytes = release.apkSize,
+                                                expectedSha256 = release.expectedSha256,
+                                                channel = result.channel
+                                            )
                                         }
+                                    },
+                                    onOpenReleasePage = { url ->
                                         safeStartActivity(
-                                            InAppUpdaterManager.createUninstallCurrentAppIntent(context),
-                                            uninstallSettingsErr
+                                            InAppUpdaterManager.createOpenReleasePageIntent(url),
+                                            browserOpenErr
                                         )
-                                    }
-                                }
-                            )
-                        }
-                        is UpdateCheckResult.UpToDate -> {
-                            val latest = result.latestRelease
-                            UpdateSummaryCard(
-                                title = "${tr("Up to date")} (v$currentVersion)",
-                                subtitle = latest?.let { "${tr("Latest")} ${tr(result.channel.title)}: ${it.tagName}" }
-                                    ?: "${tr("No newer build available on")} ${tr(result.channel.title)}.",
-                                notes = latest?.body.orEmpty(),
-                                commits = latest?.recentCommits.orEmpty(),
-                                highlight = false,
-                                downloadState = downloadState,
-                                actionLabel = if (latest?.apkDownloadUrl != null) {
-                                    "${tr("Re-Download & Install")} (${latest.tagName})"
-                                } else null,
-                                onActionClick = {
-                                    val url = latest?.apkDownloadUrl
-                                    if (url != null) {
-                                        startOneTapUpdate(url, latest.tagName, latest.apkSize)
-                                    }
-                                },
-                                onRetryClick = {
-                                    val url = lastRequestedUrl ?: latest?.apkDownloadUrl
-                                    if (url != null && latest != null) {
-                                        startOneTapUpdate(url, lastRequestedTag ?: latest.tagName, latest.apkSize)
-                                    }
-                                },
-                                onInstallClick = { apk -> triggerInstall(apk, latest?.tagName ?: "v$currentVersion") },
-                                onGrantPermission = {
-                                    safeStartActivity(
-                                        InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
-                                        unknownSourcesSettingsErr
-                                    )
-                                },
-                                onResolveConflict = { conflict ->
-                                    coroutineScope.launch {
-                                        val savedPath = conflict.savedDownloadLocation
-                                            ?: InAppUpdaterManager.exportApkToDownloads(context, conflict.apkFile)
-                                        if (savedPath != null) {
-                                            downloadState = conflict.copy(savedDownloadLocation = savedPath)
+                                    },
+                                    onRetryClick = {
+                                        val url = lastRequestedUrl ?: release.apkDownloadUrl
+                                        if (url != null) {
+                                            startOneTapUpdate(
+                                                downloadUrl = url,
+                                                versionTag = lastRequestedTag ?: release.tagName,
+                                                apkSizeBytes = if (lastRequestedSize > 0L) lastRequestedSize else release.apkSize,
+                                                expectedSha256 = lastRequestedSha256 ?: release.expectedSha256,
+                                                channel = lastRequestedChannel
+                                            )
                                         }
+                                    },
+                                    onInstallClick = { apk -> triggerInstall(apk, release.tagName) },
+                                    onGrantPermission = {
                                         safeStartActivity(
-                                            InAppUpdaterManager.createUninstallCurrentAppIntent(context),
-                                            uninstallSettingsErr
+                                            InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
+                                            unknownSourcesSettingsErr
                                         )
-                                    }
-                                }
-                            )
-                        }
-                        is UpdateCheckResult.NoReleasesYet -> {
-                            UpdateSummaryCard(
-                                title = "${tr(result.channel.title)} ${tr("Status")}",
-                                subtitle = result.message,
-                                notes = "",
-                                commits = result.latestCommits,
-                                highlight = false,
-                                downloadState = downloadState,
-                                actionLabel = if (result.fallbackApkUrl != null) tr("Download & Install Build APK") else null,
-                                onActionClick = {
-                                    val url = result.fallbackApkUrl
-                                    if (url != null) {
-                                        startOneTapUpdate(url, "v$currentVersion-${result.channel.id}", 0L)
-                                    }
-                                },
-                                onRetryClick = {
-                                    val url = lastRequestedUrl ?: result.fallbackApkUrl
-                                    if (url != null) {
-                                        startOneTapUpdate(url, lastRequestedTag ?: "v$currentVersion-${result.channel.id}", 0L)
-                                    }
-                                },
-                                onInstallClick = { apk -> triggerInstall(apk, "v$currentVersion") },
-                                onGrantPermission = {
-                                    safeStartActivity(
-                                        InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
-                                        unknownSourcesSettingsErr
-                                    )
-                                },
-                                onResolveConflict = { conflict ->
-                                    coroutineScope.launch {
-                                        val savedPath = conflict.savedDownloadLocation
-                                            ?: InAppUpdaterManager.exportApkToDownloads(context, conflict.apkFile)
-                                        if (savedPath != null) {
-                                            downloadState = conflict.copy(savedDownloadLocation = savedPath)
+                                    },
+                                    onSaveApkAndOpenBrowser = { apkFile ->
+                                        coroutineScope.launch {
+                                            val savedPath = InAppUpdaterManager.exportApkToDownloads(context, apkFile)
+                                            if (savedPath != null && downloadState is ApkDownloadState.PermissionRequired) {
+                                                downloadState = ApkDownloadState.Error(
+                                                    "$savedToLabel $savedPath. $installManuallyLabel"
+                                                )
+                                            }
+                                            release.htmlUrl?.let { url ->
+                                                safeStartActivity(
+                                                    InAppUpdaterManager.createOpenReleasePageIntent(url),
+                                                    browserOpenErr
+                                                )
+                                            }
                                         }
-                                        safeStartActivity(
-                                            InAppUpdaterManager.createUninstallCurrentAppIntent(context),
-                                            uninstallSettingsErr
-                                        )
+                                    },
+                                    onResolveConflict = { conflict ->
+                                        coroutineScope.launch {
+                                            val savedPath = conflict.savedDownloadLocation
+                                                ?: InAppUpdaterManager.exportApkToDownloads(context, conflict.apkFile)
+                                            if (savedPath != null) {
+                                                downloadState = conflict.copy(savedDownloadLocation = savedPath)
+                                            }
+                                            safeStartActivity(
+                                                InAppUpdaterManager.createUninstallCurrentAppIntent(context),
+                                                uninstallSettingsErr
+                                            )
+                                        }
                                     }
-                                }
-                            )
-                        }
-                        is UpdateCheckResult.Error -> {
-                            StudioGlassCard(
-                                cornerRadius = 22.dp,
-                                accentBorder = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                )
+                            }
+                            is UpdateCheckResult.UpToDate -> {
+                                val latest = result.latestRelease
+                                val formattedDate = latest?.let { formatReleaseDate(it.publishedAt) }.orEmpty()
+                                UpdateSummaryCard(
+                                    title = "${tr("Up to date")} (v$currentVersion)",
+                                    subtitle = latest?.let { "${tr("Latest")} ${tr(result.channel.title)}: ${it.tagName}" }
+                                        ?: "${tr("No newer build available on")} ${tr(result.channel.title)}.",
+                                    publishedDate = formattedDate,
+                                    channel = result.channel,
+                                    isUnstableWarning = result.channel == UpdateChannel.BETA || (latest?.isPrerelease == true),
+                                    checksumVerifiedBadge = latest?.expectedSha256 != null,
+                                    metadataWarning = latest?.metadataWarning,
+                                    missingAssetNotice = if (latest != null && !latest.hasValidApkAsset) {
+                                        tr("This release does not include a downloadable APK asset.")
+                                    } else null,
+                                    releaseHtmlUrl = latest?.htmlUrl,
+                                    notes = latest?.body.orEmpty(),
+                                    commits = latest?.recentCommits.orEmpty(),
+                                    highlight = false,
+                                    downloadState = downloadState,
+                                    actionLabel = if (latest?.apkDownloadUrl != null) {
+                                        "${tr("Re-Download & Install")} (${latest.tagName})" +
+                                            if (latest.apkSize > 0) " (${formatMb(latest.apkSize)})" else ""
+                                    } else null,
+                                    onActionClick = {
+                                        val url = latest?.apkDownloadUrl
+                                        if (url != null) {
+                                            startOneTapUpdate(
+                                                downloadUrl = url,
+                                                versionTag = latest.tagName,
+                                                apkSizeBytes = latest.apkSize,
+                                                expectedSha256 = latest.expectedSha256,
+                                                channel = result.channel
+                                            )
+                                        }
+                                    },
+                                    onOpenReleasePage = { url ->
+                                        safeStartActivity(
+                                            InAppUpdaterManager.createOpenReleasePageIntent(url),
+                                            browserOpenErr
+                                        )
+                                    },
+                                    onRetryClick = {
+                                        val url = lastRequestedUrl ?: latest?.apkDownloadUrl
+                                        if (url != null && latest != null) {
+                                            startOneTapUpdate(
+                                                downloadUrl = url,
+                                                versionTag = lastRequestedTag ?: latest.tagName,
+                                                apkSizeBytes = if (lastRequestedSize > 0L) lastRequestedSize else latest.apkSize,
+                                                expectedSha256 = lastRequestedSha256 ?: latest.expectedSha256,
+                                                channel = lastRequestedChannel
+                                            )
+                                        }
+                                    },
+                                    onInstallClick = { apk -> triggerInstall(apk, latest?.tagName ?: "v$currentVersion") },
+                                    onGrantPermission = {
+                                        safeStartActivity(
+                                            InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
+                                            unknownSourcesSettingsErr
+                                        )
+                                    },
+                                    onSaveApkAndOpenBrowser = { apkFile ->
+                                        coroutineScope.launch {
+                                            val savedPath = InAppUpdaterManager.exportApkToDownloads(context, apkFile)
+                                            if (savedPath != null) {
+                                                downloadState = ApkDownloadState.Error(
+                                                    "$savedToLabel $savedPath. $installManuallyLabel"
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onResolveConflict = { conflict ->
+                                        coroutineScope.launch {
+                                            val savedPath = conflict.savedDownloadLocation
+                                                ?: InAppUpdaterManager.exportApkToDownloads(context, conflict.apkFile)
+                                            if (savedPath != null) {
+                                                downloadState = conflict.copy(savedDownloadLocation = savedPath)
+                                            }
+                                            safeStartActivity(
+                                                InAppUpdaterManager.createUninstallCurrentAppIntent(context),
+                                                uninstallSettingsErr
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                            is UpdateCheckResult.NoReleasesYet -> {
+                                UpdateSummaryCard(
+                                    title = "${tr(result.channel.title)} ${tr("Status")}",
+                                    subtitle = result.message,
+                                    publishedDate = "",
+                                    channel = result.channel,
+                                    isUnstableWarning = result.channel == UpdateChannel.BETA,
+                                    checksumVerifiedBadge = false,
+                                    metadataWarning = result.diagnostics.skippedReasonSamples.firstOrNull(),
+                                    missingAssetNotice = null,
+                                    releaseHtmlUrl = result.repoHtmlUrl,
+                                    notes = "",
+                                    commits = result.latestCommits,
+                                    highlight = false,
+                                    downloadState = downloadState,
+                                    actionLabel = null,
+                                    onActionClick = {},
+                                    onOpenReleasePage = { url ->
+                                        safeStartActivity(
+                                            InAppUpdaterManager.createOpenReleasePageIntent(url),
+                                            browserOpenErr
+                                        )
+                                    },
+                                    onRetryClick = {},
+                                    onInstallClick = {},
+                                    onGrantPermission = {},
+                                    onSaveApkAndOpenBrowser = {},
+                                    onResolveConflict = {}
+                                )
+                            }
+                            is UpdateCheckResult.Error -> {
+                                StudioGlassCard(
+                                    cornerRadius = 22.dp,
+                                    accentBorder = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                        Text(
-                                            text = result.message,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = titleColor
-                                        )
-                                    }
-                                    OutlinedButton(
-                                        onClick = { checkUpdates(selectedChannel) },
-                                        colors = themedOutlinedButtonColors(),
-                                        border = themedOutlinedButtonBorder(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = 52.dp),
-                                        shape = RoundedCornerShape(14.dp)
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Icon(Icons.Default.Refresh, contentDescription = null, tint = colorful.cyan, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                             Text(
-                                                text = tr("Retry Check"),
-                                                fontWeight = FontWeight.Bold,
-                                                textAlign = TextAlign.Center,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
+                                                text = result.message,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = titleColor
                                             )
+                                        }
+                                        OutlinedButton(
+                                            onClick = { checkUpdates(selectedChannel, forceRefresh = true) },
+                                            colors = themedOutlinedButtonColors(),
+                                            border = themedOutlinedButtonBorder(),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .defaultMinSize(minHeight = 52.dp),
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                                            ) {
+                                                Icon(Icons.Default.Refresh, contentDescription = null, tint = colorful.cyan, modifier = Modifier.size(18.dp))
+                                                Text(
+                                                    text = tr("Retry Check"),
+                                                    fontWeight = FontWeight.Bold,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
+                            null -> {}
                         }
-                        null -> {}
                     }
-                }
 
-                // Auto-check setting row
-                StudioGlassCard(
-                    cornerRadius = 20.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    // Repository Source Info Pill
+                    StudioGlassCard(
+                        cornerRadius = 16.dp,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = tr("Auto-check on startup"),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = titleColor
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = colorful.cyan,
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "${tr("Notify when a newer build is available")} (${tr(selectedChannel.title)})",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = subColor
+                                text = "${tr("Official Repository")}: ${GitHubRepositoryConfig.SLUG}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = subColor,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Switch(
-                            checked = autoCheckOnLaunch,
-                            onCheckedChange = {
-                                autoCheckOnLaunch = it
-                                InAppUpdaterManager.setAutoCheckEnabled(context, it)
-                            },
-                            modifier = Modifier.testTag("switch_auto_check_updates")
-                        )
+                    }
+
+                    // Auto-check setting row
+                    StudioGlassCard(
+                        cornerRadius = 20.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = tr("Auto-check on startup"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = titleColor
+                                )
+                                Text(
+                                    text = if (selectedChannel == UpdateChannel.STABLE) {
+                                        tr("Notify on launch when a newer Stable Build is available")
+                                    } else {
+                                        tr("Notify on launch when a newer Beta / Pre-release is available (may be unstable)")
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = subColor
+                                )
+                            }
+                            Switch(
+                                checked = autoCheckOnLaunch,
+                                onCheckedChange = {
+                                    autoCheckOnLaunch = it
+                                    InAppUpdaterManager.setAutoCheckEnabled(context, it)
+                                },
+                                modifier = Modifier.testTag("switch_auto_check_updates")
+                            )
+                        }
                     }
                 }
             }
         }
-        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UpdateSummaryCard(
     title: String,
     subtitle: String,
+    publishedDate: String,
+    channel: UpdateChannel,
+    isUnstableWarning: Boolean,
+    checksumVerifiedBadge: Boolean,
+    metadataWarning: String?,
+    missingAssetNotice: String?,
+    releaseHtmlUrl: String?,
     notes: String,
     commits: List<GitCommitEntry>,
     highlight: Boolean,
     downloadState: ApkDownloadState,
     actionLabel: String?,
     onActionClick: () -> Unit,
+    onOpenReleasePage: (String) -> Unit,
     onRetryClick: () -> Unit,
     onInstallClick: (java.io.File) -> Unit,
     onGrantPermission: () -> Unit,
+    onSaveApkAndOpenBrowser: (java.io.File) -> Unit,
     onResolveConflict: (ApkDownloadState.PackageConflict) -> Unit
 ) {
     val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
     val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val cardTitleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
     val cardSubColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
 
     StudioGlassCard(
         cornerRadius = 24.dp,
-        accentBorder = if (highlight) colorful.cyan else null,
+        accentBorder = when {
+            isUnstableWarning && highlight -> colorful.amber
+            highlight -> colorful.cyan
+            else -> null
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                val badgeAccent = when {
+                    isUnstableWarning -> colorful.amber
+                    highlight -> colorful.cyan
+                    else -> colorful.emerald
+                }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = (if (highlight) colorful.cyan else colorful.emerald).copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
-                    border = BorderStroke(1.dp, (if (highlight) colorful.cyan else colorful.emerald).copy(alpha = 0.50f)),
+                    color = badgeAccent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                    border = BorderStroke(1.dp, badgeAccent.copy(alpha = 0.50f)),
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (highlight) Icons.Default.NewReleases else Icons.Default.CheckCircle,
+                            imageVector = when {
+                                isUnstableWarning -> Icons.Default.Bolt
+                                highlight -> Icons.Default.NewReleases
+                                else -> Icons.Default.CheckCircle
+                            },
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else (if (highlight) colorful.cyan else colorful.emerald),
+                            tint = if (isLiquid && !isLightTone) Color.White else badgeAccent,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -722,6 +887,114 @@ private fun UpdateSummaryCard(
                 }
             }
 
+            // Channel, Publication Date, Beta Stability & SHA-256 Metadata Chips
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val chipColor = if (channel == UpdateChannel.BETA) colorful.amber else colorful.emerald
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = chipColor.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.13f),
+                    border = BorderStroke(1.dp, chipColor.copy(alpha = 0.45f))
+                ) {
+                    Text(
+                        text = if (isUnstableWarning) {
+                            "${tr(channel.title)} • ${tr("May be unstable")}"
+                        } else {
+                            tr(channel.title)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isLiquid && !isLightTone) Color.White else chipColor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                if (publishedDate.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = com.example.ui.theme.themedSettingsSubCardColor(),
+                        border = com.example.ui.theme.themedSettingsBorder()
+                    ) {
+                        Text(
+                            text = "${tr("Published")}: $publishedDate",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cardSubColor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                if (checksumVerifiedBadge) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = colorful.cyan.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.12f),
+                        border = BorderStroke(1.dp, colorful.cyan.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = tr("SHA-256 Verified"),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            if (!metadataWarning.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorful.amber.copy(alpha = if (isLiquid && !isLightTone) 0.20f else 0.10f),
+                    border = BorderStroke(1.dp, colorful.amber.copy(alpha = 0.40f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WarningAmber,
+                            contentDescription = null,
+                            tint = colorful.amber,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = metadataWarning,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cardTitleColor
+                        )
+                    }
+                }
+            }
+
+            if (!missingAssetNotice.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = com.example.ui.theme.themedSettingsSubCardColor(),
+                    border = com.example.ui.theme.themedSettingsBorder(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = colorful.amber,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = missingAssetNotice,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cardTitleColor
+                        )
+                    }
+                }
+            }
+
             if (notes.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -730,10 +1003,10 @@ private fun UpdateSummaryCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = notes.trim().take(280) + if (notes.length > 280) "…" else "",
+                        text = notes.trim().take(360) + if (notes.length > 360) "…" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = cardSubColor,
-                        maxLines = 6,
+                        maxLines = 7,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(12.dp)
                     )
@@ -744,9 +1017,10 @@ private fun UpdateSummaryCard(
                 RecentCommitsSection(commits = commits)
             }
 
-            HorizontalDivider(color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+            HorizontalDivider(
+                color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+            )
 
-            // Inline Download -> Verify -> Install Progress & Action Area (always visible right here)
             when (downloadState) {
                 ApkDownloadState.Idle -> {
                     if (actionLabel != null) {
@@ -780,6 +1054,23 @@ private fun UpdateSummaryCard(
                                 )
                             }
                         }
+                    } else if (!releaseHtmlUrl.isNullOrBlank()) {
+                        OutlinedButton(
+                            onClick = { onOpenReleasePage(releaseHtmlUrl) },
+                            colors = themedOutlinedButtonColors(),
+                            border = themedOutlinedButtonBorder(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 52.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = tr("Open Release on GitHub"),
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
                 is ApkDownloadState.Downloading -> {
@@ -787,8 +1078,9 @@ private fun UpdateSummaryCard(
                     val combinedFraction = if (hasTotal) {
                         ((downloadState.progressPercent / 100f) * 0.85f).coerceIn(0.02f, 0.85f)
                     } else null
+                    val resumeHint = if (downloadState.resumedFromBytes > 0L) " • ${tr("Resumed")}" else ""
                     PipelineProgressBlock(
-                        stepTitle = tr("1/3 • Downloading APK…"),
+                        stepTitle = "${tr("1/3 • Downloading APK…")}$resumeHint",
                         detail = if (hasTotal) {
                             "${downloadState.progressPercent}% (${formatMb(downloadState.downloadedBytes)} / ${formatMb(downloadState.totalBytes)})"
                         } else {
@@ -821,7 +1113,7 @@ private fun UpdateSummaryCard(
                         Text(
                             text = tr("Enable \"Allow from this source\" in Settings — installation will resume automatically when you return."),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = cardSubColor
                         )
                         Button(
                             onClick = onGrantPermission,
@@ -846,6 +1138,22 @@ private fun UpdateSummaryCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
+                        OutlinedButton(
+                            onClick = { onSaveApkAndOpenBrowser(downloadState.apkFile) },
+                            colors = themedOutlinedButtonColors(),
+                            border = themedOutlinedButtonBorder(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = tr("Save APK to Downloads"),
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -872,14 +1180,14 @@ private fun UpdateSummaryCard(
                         Text(
                             text = downloadState.message,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = cardTitleColor
                         )
                         if (downloadState.installedCertPrefix != null && downloadState.incomingCertPrefix != null) {
                             Text(
                                 text = "${tr("Installed key")}: ${downloadState.installedCertPrefix}…\n${tr("Release key")}: ${downloadState.incomingCertPrefix}…",
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = cardSubColor
                             )
                         }
                         if (downloadState.savedDownloadLocation != null) {
@@ -895,7 +1203,10 @@ private fun UpdateSummaryCard(
                         ) {
                             Button(
                                 onClick = { onResolveConflict(downloadState) },
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                ),
                                 border = null,
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                                 modifier = Modifier
@@ -971,28 +1282,30 @@ private fun UpdateSummaryCard(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        OutlinedButton(
-                            onClick = onRetryClick,
-                            colors = themedOutlinedButtonColors(),
-                            border = themedOutlinedButtonBorder(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 52.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        if (onRetryClick != {}) {
+                            OutlinedButton(
+                                onClick = onRetryClick,
+                                colors = themedOutlinedButtonColors(),
+                                border = themedOutlinedButtonBorder(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 52.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, tint = colorful.cyan, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = tr("Retry Download & Install"),
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null, tint = colorful.cyan, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = tr("Retry Download & Install"),
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -1174,6 +1487,11 @@ private fun RecentCommitsSection(commits: List<GitCommitEntry>) {
             }
         }
     }
+}
+
+private fun formatReleaseDate(publishedAt: String): String {
+    if (publishedAt.isBlank()) return ""
+    return publishedAt.trim().take(10)
 }
 
 private fun formatMb(bytes: Long): String {

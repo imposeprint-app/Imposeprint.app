@@ -31,7 +31,7 @@ Ownership and licensing of Google's AI models, AI-generated outputs, and externa
 - **True-Vector PDF Engine & Imposition Suite**: PDFBox Form XObject vector imposition (`VectorPdfWriter`) preserving fonts, vector paths, and shared streams across Saddle-Stitch booklets (creep compensation), 4/8-page Mini-Zines, `1-Up`–`16-Up` grids, `N×M` custom matrices, Cut-Stack, Step & Repeat, Poster Tiling, full-screen rule studios, **PDF Metadata Settings**, and Print Impact calculations.
 - **Material 3 Expressive, Adaptive Palettes, Blur & Live Tonal Glow**: Edge-to-edge UI supporting built-in and custom palettes (independent Light/Dark variants and WCAG 2.2 adaptive foreground contrast), optional live blur, customizable Background Infographics with live Tonal Glow, small-screen & tablet landscape layouts, interactive Quick Guide, and 10 in-app languages (with Arabic RTL).
 - **Hybrid OCR, Organiser & Crop Studio**: Native projection-profile deskewing + Otsu/Bradley adaptive binarization, hybrid PDFBox + HD tile OCR, synchronized rotation across previews/Crop Studio/export, disk-backed LRU thumbnail caching, and Room/SQLite + DataStore persistence.
-- **In-App GitHub Updater & Release Ledger**: Nightly (default) & Stable channels with semver comparison, inline Download → Verify → Install progress, pre-install package/certificate verification, conflict recovery, and release history.
+- **In-App GitHub Updater & Release Ledger**: Separated **Stable Build** (default) and **Beta / Pre-release** channels on `imposeprint-app/Imposeprint.app` with semver comparison, startup update notification, resumable APK download → SHA-256 & signature verification → install flow, conflict recovery, and release history.
 
 ## Build
 ```bash

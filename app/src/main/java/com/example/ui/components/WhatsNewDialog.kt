@@ -442,7 +442,7 @@ val RELEASE_HISTORY = listOf(
             ),
             ReleaseFeature(
                 title = "Hotfix-Aware In-App Updater",
-                description = "Enhanced version comparison in Software Update Center to parse fix/hotfix/patch revisions (e.g. v0.10-fix-1 > 0.10) cleanly across Nightly and Stable channels.",
+                description = "Enhanced version comparison in Software Update Center to parse fix/hotfix/patch revisions (e.g. v0.10-fix-1 > 0.10) cleanly across Stable Build and Beta / Pre-release channels.",
                 icon = Icons.Default.SystemUpdate,
                 isNew = true
             )
@@ -966,7 +966,7 @@ val RELEASE_HISTORY = listOf(
         features = listOf(
             ReleaseFeature(
                 title = "Automatic In-App GitHub Release Downloader & Installer",
-                description = "Fetches the latest release and commit history from the active GitHub channel (Nightly default or Stable), streams the APK in-app with a live progress bar, verifies the archive header, and automatically launches the Android package installer.",
+                description = "Fetches the latest release and commit history from the active GitHub channel (Stable Build default or Beta / Pre-release), streams the APK in-app with a live progress bar, verifies the archive header, and automatically launches the Android package installer.",
                 icon = Icons.Default.Download,
                 isNew = true
             ),
@@ -1005,7 +1005,7 @@ val RELEASE_HISTORY = listOf(
             ReleaseCommit(
                 hash = "c01e402",
                 scope = "channels",
-                message = "feat(updater): configure internal Nightly (default) and Stable GitHub release channels"
+                message = "feat(updater): configure Stable Build (default) and Beta / Pre-release GitHub release channels"
             ),
             ReleaseCommit(
                 hash = "c01d319",
@@ -1043,8 +1043,8 @@ val RELEASE_HISTORY = listOf(
                 isNew = false
             ),
             ReleaseFeature(
-                title = "Dual Internal Update Channels (Nightly Default & Stable)",
-                description = "Pre-configured internal routing for Nightly Build (preferred default) and Stable production releases.",
+                title = "Dual Update Channels (Stable Default & Beta / Pre-release)",
+                description = "Separated GitHub release channels for Stable Build (default) and Beta / Pre-release testing builds.",
                 icon = Icons.Default.SystemUpdate,
                 isNew = false
             ),

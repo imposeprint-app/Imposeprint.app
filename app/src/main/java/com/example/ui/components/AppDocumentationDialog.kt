@@ -431,7 +431,7 @@ private fun LegalAndSecurityTabContent() {
                     lineHeight = 18.sp
                 )
                 Text(
-                    text = "GitHub: https://github.com/adhirajsingh779-pixel/Page-Weaver",
+                    text = "GitHub: ${com.example.util.GitHubRepositoryConfig.HTML_URL}",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     color = if (isLiquid && !isLightTone) Color.White else colorful.emerald

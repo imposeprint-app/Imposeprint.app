@@ -100,14 +100,17 @@ jobs:
             --out "$APK_OUT" \
             "$APK_IN"
           "$APKSIGNER" verify --print-certs "$APK_OUT"
+          (cd release-assets && sha256sum "ImposePrint-${SAFE_TAG}.apk" > "ImposePrint-${SAFE_TAG}.apk.sha256")
+          APK_SHA256=$(cut -d' ' -f1 "release-assets/ImposePrint-${SAFE_TAG}.apk.sha256")
 
           LOWER_TAG=$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]')
           IS_PRE="${{ github.event.inputs.is_prerelease == true }}"
           case "$LOWER_TAG" in
-            *pre-release*|*prerelease*|*-pre*|*beta*|*alpha*|*rc*|*nightly*) IS_PRE="true" ;;
+            *pre-release*|*prerelease*|*-pre*|*beta*|*alpha*|*rc*|*dev*|*preview*|*canary*) IS_PRE="true" ;;
           esac
           echo "RELEASE_TAG=$SAFE_TAG" >> "$GITHUB_ENV"
           echo "SAFE_TAG=$SAFE_TAG" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$APK_SHA256" >> "$GITHUB_ENV"
           echo "IS_PRERELEASE=$IS_PRE" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
@@ -131,8 +134,12 @@ jobs:
             - `c960b20` — `perf(render)`: cache palette schemes & theme lookups, reuse `RadialGradient` shaders & `Path` grids, hoist PDF `Paint` objects, and use row-buffered ink sampling
             - `c960a10` — `refactor(cleanup)`: replace manual executors with `lifecycleScope`, add `rememberSaveable` state restoration, clean up temp print PDFs, and enforce `48.dp` touch targets
 
+            > **APK SHA-256:** `${{ env.APK_SHA256 }}`
+            >
             > **AI-Generated Software Notice:** Created using AI-generated code via Google AI Studio from human-provided prompts and requirements. See `DISCLAIMER.md`, `SECURITY.md`, and `docs/THIRD_PARTY_LICENSES.md`. Independent APK antivirus scanning and source inspection are welcome.
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}
-          files: release-assets/ImposePrint-${{ env.SAFE_TAG }}.apk
+          files: |
+            release-assets/ImposePrint-${{ env.SAFE_TAG }}.apk
+            release-assets/ImposePrint-${{ env.SAFE_TAG }}.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

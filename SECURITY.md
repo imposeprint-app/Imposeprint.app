@@ -22,6 +22,6 @@ Users, security researchers, and reviewers are explicitly welcome to inspect thi
 
 If anything suspicious, potentially malicious, or unexpected is discovered in the source code, build artifacts, permissions, or runtime behaviour, please report it directly to the project initiator through the official GitHub repository:
 
-- Open an issue or report in the official GitHub repository: `https://github.com/adhirajsingh779-pixel/Page-Weaver` (or the active ImposePrint repository from which you obtained the release).
+- Open an issue or report in the official GitHub repository: `https://github.com/imposeprint-app/Imposeprint.app` (the active official ImposePrint repository).
 
 All legitimate reports should be investigated and addressed by guiding follow-up fixes or updates as appropriate.

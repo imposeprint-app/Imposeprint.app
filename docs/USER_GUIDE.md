@@ -13,6 +13,6 @@
 6. **Compact Vector PDF & Multi-Format Export**: Tap **Export** to save compact true-vector PDFs (preserving original fonts & vector paths without bloated file sizes) or choose **JPG, PNG, WebP, DOCX, PPTX, or TXT** with zero-permission **Quick Save** (`Pictures/ImposePrint` for images, `Downloads/ImposePrint` for documents), duplex pass filtering, X/Y back-side alignment, or optional 128-bit AES password protection, and review savings in **Print Impact**.
 
 ## In-App Updates & Release Notes (`Studio Settings → About & Updates`)
-- **Channels**: Switch between **Nightly Build** (default, includes pre-releases) and **Stable Build** inside the **Software Update Center** (`Check Updates`).
+- **Channels**: Switch between **Stable Build** (default, verified production releases) and **Beta / Pre-release** (early testing builds, may be unstable) inside the **Software Update Center** (`Check Updates`).
 - **Release History**: Open **What's New** to inspect per-version release summaries, recent commit logs, and feature highlights.
 - **Conflict Handling**: If an installed build uses a different signing key, tap **Save APK & Uninstall Old Build** to keep the release APK in `Downloads/ImposePrint/` before clean install.
