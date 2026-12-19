@@ -12,7 +12,7 @@ materialIconsCore = "1.7.8"
 mlkitTextRecognition = "16.0.1"
 mlkitDocumentScanner = "16.0.0"
 pdfboxAndroid = "2.0.27.0"
-haze = "1.7.2"
+haze = "2.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
