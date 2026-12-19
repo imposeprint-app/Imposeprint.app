@@ -707,6 +707,7 @@ fun WorkspaceEditableModuleSlot(
     onDropPayload: (WorkspaceDragPayload, WorkspaceDropZoneId) -> Unit,
     isSectionMorphBlocked: Boolean = false,
     onToggleSectionMorphBlock: (() -> Unit)? = null,
+    fillContentWidth: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -771,10 +772,10 @@ fun WorkspaceEditableModuleSlot(
             .testTag("workspace_module_${moduleId.id}")
     ) {
         Box(
-            modifier = if (moduleId == WorkspaceModuleId.SHEET_CANVAS) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier.fillMaxWidth()
+            modifier = when {
+                moduleId == WorkspaceModuleId.SHEET_CANVAS -> Modifier.fillMaxSize()
+                fillContentWidth -> Modifier.fillMaxWidth()
+                else -> Modifier
             }
         ) {
             content()

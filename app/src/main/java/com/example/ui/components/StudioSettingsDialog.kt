@@ -708,6 +708,7 @@ fun StudioSettingsDialog(
                                     prefs = updated
                                     onSavePreferences(updated, false, false)
                                 },
+                                hasCurrentProject = hasCurrentProject,
                                 onOpenBarCustomizer = onOpenBarCustomizer,
                                 onUpdateExpressiveMorphConfig = { nextMorph ->
                                     val updated = prefs.copy(expressiveMorphConfig = nextMorph)
@@ -798,6 +799,7 @@ fun StudioSettingsDialog(
                                         onSavePreferences(newPrefs, false, false)
                                     }
                                 },
+                                hasCurrentProject = hasCurrentProject,
                                 onOpenBarCustomizer = onOpenBarCustomizer,
                                 onResetCustomBars = {
                                     val updated = prefs.copy(
@@ -1820,6 +1822,7 @@ private fun CustomisationHubContent(
     prefs: UserPreferences,
     onUpdateFontScale: (Float) -> Unit,
     onResetCustomBars: () -> Unit,
+    hasCurrentProject: Boolean = false,
     onOpenBarCustomizer: (BarCustomizerScope) -> Unit,
     onUpdateExpressiveMorphConfig: (com.example.model.ExpressiveMorphConfig) -> Unit = {},
     onOpenShapeMorphControls: () -> Unit = {},
@@ -2372,39 +2375,48 @@ private fun CustomisationHubContent(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = com.example.util.tr("Workspace (Editor) Bars"),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = liquidTextColor
-                                )
-                                Text(
-                                    text = "${prefs.workspaceTopBarActions.size} ${com.example.util.tr("top bar actions")} • ${prefs.workspaceBottomBarActions.size} ${com.example.util.tr("bottom dock tools")}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontSize = 11.sp,
-                                    color = liquidSubTextColor
-                                )
-                            }
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onOpenBarCustomizer(BarCustomizerScope.WORKSPACE)
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                border = com.example.ui.theme.themedButtonBorder(colorful.violet),
-                                colors = com.example.ui.theme.themedButtonColors(colorful.violet)
+                        if (hasCurrentProject) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(com.example.util.tr("Editor Bars"), fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = com.example.util.tr("Workspace (Editor) Layout"),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = liquidTextColor
+                                    )
+                                    Text(
+                                        text = com.example.util.tr("Customize bars & panels directly on the editor canvas"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontSize = 11.sp,
+                                        color = liquidSubTextColor
+                                    )
+                                }
+                                Button(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onOpenBarCustomizer(BarCustomizerScope.WORKSPACE)
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    border = com.example.ui.theme.themedButtonBorder(colorful.violet),
+                                    colors = com.example.ui.theme.themedButtonColors(colorful.violet)
+                                ) {
+                                    Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(com.example.util.tr("Edit Canvas"), fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                }
                             }
+                        } else {
+                            Text(
+                                text = com.example.util.tr("Open a project to customize Main Editor bars & panels directly on the canvas."),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
+                                color = liquidSubTextColor
+                            )
                         }
 
                         OutlinedButton(
@@ -3150,6 +3162,7 @@ private fun AppSettingsContent(
     onRestoreFromFile: () -> Unit,
     onOpenMetadataSettings: () -> Unit,
     onUpdatePrefs: (UserPreferences) -> Unit,
+    hasCurrentProject: Boolean = false,
     onOpenBarCustomizer: (BarCustomizerScope) -> Unit,
     onResetCustomBars: () -> Unit,
     onSave: () -> Unit,
@@ -3361,16 +3374,18 @@ private fun AppSettingsContent(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("${com.example.util.tr("Home Bars")} (${prefs.homeTopBarActions.size + prefs.homeBottomBarActions.size})", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
-                            OutlinedButton(
-                                onClick = { onOpenBarCustomizer(BarCustomizerScope.WORKSPACE) },
-                                shape = RoundedCornerShape(10.dp),
-                                border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet),
-                                colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("${com.example.util.tr("Editor Bars")} (${prefs.workspaceTopBarActions.size + prefs.workspaceBottomBarActions.size})", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            if (hasCurrentProject) {
+                                OutlinedButton(
+                                    onClick = { onOpenBarCustomizer(BarCustomizerScope.WORKSPACE) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet),
+                                    colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(com.example.util.tr("Edit Canvas"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
 

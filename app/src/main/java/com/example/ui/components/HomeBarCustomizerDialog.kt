@@ -1,9 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,23 +21,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -47,26 +44,18 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,10 +68,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,19 +80,31 @@ import androidx.compose.ui.zIndex
 import com.example.model.BarCustomizerScope
 import com.example.model.HomeBarItem
 import com.example.model.UserPreferences
-import com.example.model.WorkspaceBarItem
 import com.example.ui.theme.ExpressiveMorphSurface
+import com.example.ui.theme.LocalIsLiquidLightTone
+import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
+import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberUnifiedSpecularRim
+import com.example.ui.theme.themedButtonBorder
+import com.example.ui.theme.themedButtonColors
+import com.example.ui.theme.themedCardContainerColor
+import com.example.ui.theme.themedFilterChipBorder
+import com.example.ui.theme.themedFilterChipColors
+import com.example.ui.theme.themedOutlinedButtonBorder
+import com.example.ui.theme.themedOutlinedButtonColors
 import com.example.ui.theme.themedSettingsSubCardColor
+import com.example.util.LocaleHelper
+import com.example.util.LocalAppLanguageTag
+import com.example.util.tr
 
 private enum class CustomizerTab(val label: String) {
     TOP_BAR("Top Bar"),
     BOTTOM_BAR("Bottom Bar"),
-    ALL_OPTIONS("All Available Options")
+    ALL_OPTIONS("Catalog")
 }
 
 data class CustomizableBarItemInfo(
@@ -116,20 +118,20 @@ data class CustomizableBarItemInfo(
 )
 
 /**
- * Interactive Dialog to customize what stays in the top bar and bottom bar
- * separately for both the Home Screen and the Main Workspace.
+ * Home Screen Top Bar & Bottom Navigation customizer, styled to match the
+ * tactile capsule aesthetic of the Main Editor's on-canvas layout customizer.
+ * Main Workspace customization is handled exclusively via the on-canvas editor mode.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeBarCustomizerDialog(
     userPreferences: UserPreferences,
+    @Suppress("UNUSED_PARAMETER")
     initialScope: BarCustomizerScope = BarCustomizerScope.HOME,
     onSavePreferences: (UserPreferences) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-
-    var currentScope by remember(initialScope) { mutableStateOf(initialScope) }
 
     var currentHomeTopBar by remember(userPreferences.homeTopBarActions) {
         mutableStateOf(userPreferences.homeTopBarActions)
@@ -137,19 +139,13 @@ fun HomeBarCustomizerDialog(
     var currentHomeBottomBar by remember(userPreferences.homeBottomBarActions) {
         mutableStateOf(userPreferences.homeBottomBarActions)
     }
-    var currentWorkspaceTopBar by remember(userPreferences.workspaceTopBarActions) {
-        mutableStateOf(userPreferences.workspaceTopBarActions)
-    }
-    var currentWorkspaceBottomBar by remember(userPreferences.workspaceBottomBarActions) {
-        mutableStateOf(userPreferences.workspaceBottomBarActions)
-    }
 
     var selectedTab by remember { mutableStateOf(CustomizerTab.TOP_BAR) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryFilter by remember { mutableStateOf<String?>(null) }
 
     val homeItems = remember {
-        HomeBarItem.values().map {
+        HomeBarItem.entries.map {
             CustomizableBarItemInfo(
                 id = it.id,
                 title = it.title,
@@ -162,333 +158,116 @@ fun HomeBarCustomizerDialog(
         }
     }
 
-    val workspaceItems = remember {
-        WorkspaceBarItem.values().map {
-            CustomizableBarItemInfo(
-                id = it.id,
-                title = it.title,
-                subtitle = it.subtitle,
-                category = it.category.label,
-                icon = it.getIcon(),
-                isTopAllowed = it.isTopBarAllowed,
-                isBottomAllowed = it.isBottomBarAllowed
-            )
-        }
-    }
-
-    val availableItems = if (currentScope == BarCustomizerScope.HOME) homeItems else workspaceItems
-    val currentTopBar = if (currentScope == BarCustomizerScope.HOME) currentHomeTopBar else currentWorkspaceTopBar
-    val currentBottomBar = if (currentScope == BarCustomizerScope.HOME) currentHomeBottomBar else currentWorkspaceBottomBar
-
-    val onUpdateTopBar: (List<String>) -> Unit = { updated ->
-        if (currentScope == BarCustomizerScope.HOME) {
-            currentHomeTopBar = updated
-        } else {
-            currentWorkspaceTopBar = updated
-        }
-    }
-
-    val onUpdateBottomBar: (List<String>) -> Unit = { updated ->
-        if (currentScope == BarCustomizerScope.HOME) {
-            currentHomeBottomBar = updated
-        } else {
-            currentWorkspaceBottomBar = updated
-        }
-    }
-
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
-    val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
+    val isLiquid = LocalIsLiquidTheme.current
+    val isLightTone = LocalIsLiquidLightTone.current
+    val isPureWhite = LocalIsPureWhiteTheme.current
+    val isM3BlurCustomizer = !isLiquid && LocalMaterialBlurEnabled.current
+    val colorful = LocalThemeColorfulPalette.current
     val accentColor = if (isLiquid) {
         if (isLightTone) Color(0xFF0284C7) else Color(0xFF38BDF8)
     } else {
-        colorful.primary
+        MaterialTheme.colorScheme.primary
+    }
+    val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
+
+    val applyDefaultHome = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        currentHomeTopBar = HomeBarItem.DEFAULT_TOP_BAR
+        currentHomeBottomBar = HomeBarItem.DEFAULT_BOTTOM_BAR
+    }
+    val applyMinimalHome = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        currentHomeTopBar = listOf(HomeBarItem.SEARCH.id, HomeBarItem.SETTINGS.id)
+        currentHomeBottomBar = listOf(
+            HomeBarItem.TAB_RECENTS.id,
+            HomeBarItem.NEW_PROJECT_FAB.id,
+            HomeBarItem.TAB_DRAFTS.id
+        )
+    }
+    val applyPowerHome = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        currentHomeTopBar = listOf(
+            HomeBarItem.SEARCH.id,
+            HomeBarItem.DIRECT_PRINT.id,
+            HomeBarItem.SCAN_PAGES.id,
+            HomeBarItem.HANDBOOK.id,
+            HomeBarItem.STORAGE.id,
+            HomeBarItem.SETTINGS.id
+        )
+        currentHomeBottomBar = listOf(
+            HomeBarItem.TAB_RECENTS.id,
+            HomeBarItem.NEW_PROJECT_FAB.id,
+            HomeBarItem.TAB_DRAFTS.id,
+            HomeBarItem.IMPORT_PDF.id
+        )
+    }
+
+    val saveHomeBars: () -> Unit = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        val updated = userPreferences.copy(
+            homeTopBarActions = currentHomeTopBar.ifEmpty { HomeBarItem.DEFAULT_TOP_BAR },
+            homeBottomBarActions = currentHomeBottomBar.ifEmpty { HomeBarItem.DEFAULT_BOTTOM_BAR }
+        )
+        onSavePreferences(updated)
+        onDismissRequest()
     }
 
     FullScreenStudioDialog(
         onDismissRequest = onDismissRequest
     ) { _ ->
-        val liquidTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-        val liquidSubTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.70f) else MaterialTheme.colorScheme.onSurfaceVariant
+        val textColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+        val subTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
 
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
         ) {
             val isLandscapeStudio = maxWidth > maxHeight && maxWidth >= 560.dp
 
-            val isM3BlurCustomizer = !isLiquid && LocalMaterialBlurEnabled.current
-            val scopeSelectorSection: @Composable () -> Unit = {
-                val scopeShape = RoundedCornerShape(18.dp)
-                val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
-                // PRIMARY SCOPE SELECTOR: HOME SCREEN vs MAIN WORKSPACE
-                Surface(
-                    shape = scopeShape,
-                    color = when {
-                        isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.12f)
-                        isM3BlurCustomizer -> themedSettingsSubCardColor()
-                        isPureWhite -> Color(0xFFF8FAFC)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (isLiquid || isM3BlurCustomizer) {
-                            specularRim
-                        } else {
-                            androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                        }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(scopeShape)
-                        .then(
-                            if (isLiquid || isM3BlurCustomizer) {
-                                Modifier.android16BackdropBlur(
-                                    cornerRadius = 18.dp,
-                                    shape = scopeShape,
-                                    useBackgroundOnly = true
-                                )
-                            } else Modifier
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            val presetChipsSection: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = tr("Presets"),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = subTextColor
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        BarCustomizerScope.values().forEach { scope ->
-                            val isSelected = currentScope == scope
-                            ExpressiveMorphSurface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    currentScope = scope
-                                    selectedTab = CustomizerTab.TOP_BAR
-                                    selectedCategoryFilter = null
-                                },
-                                isSelected = isSelected,
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) {
-                                    if (isLiquid) (if (isLightTone) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.18f)) else MaterialTheme.colorScheme.surface
-                                } else Color.Transparent,
-                                contentColor = if (isSelected) accentColor else liquidSubTextColor,
-                                border = if (isSelected) BorderStroke(1.5.dp, accentColor.copy(alpha = 0.5f)) else null,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 44.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (scope == BarCustomizerScope.HOME) Icons.Default.Dashboard else Icons.Default.Edit,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = com.example.util.tr(scope.title),
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            val presetButtonsSection: @Composable (Boolean) -> Unit = { isVerticalCompact ->
-                val applyDefaultHome = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    currentHomeTopBar = HomeBarItem.DEFAULT_TOP_BAR
-                    currentHomeBottomBar = HomeBarItem.DEFAULT_BOTTOM_BAR
-                }
-                val applyMinimalHome = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    currentHomeTopBar = listOf(HomeBarItem.SEARCH.id, HomeBarItem.SETTINGS.id)
-                    currentHomeBottomBar = listOf(HomeBarItem.TAB_RECENTS.id, HomeBarItem.NEW_PROJECT_FAB.id, HomeBarItem.TAB_DRAFTS.id)
-                }
-                val applyPowerHome = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    currentHomeTopBar = listOf(
-                        HomeBarItem.SEARCH.id,
-                        HomeBarItem.DIRECT_PRINT.id,
-                        HomeBarItem.SCAN_PAGES.id,
-                        HomeBarItem.HANDBOOK.id,
-                        HomeBarItem.STORAGE.id,
-                        HomeBarItem.SETTINGS.id
-                    )
-                    currentHomeBottomBar = listOf(
-                        HomeBarItem.TAB_RECENTS.id,
-                        HomeBarItem.NEW_PROJECT_FAB.id,
-                        HomeBarItem.TAB_DRAFTS.id,
-                        HomeBarItem.IMPORT_PDF.id
-                    )
-                }
-                val applyDefaultStudio = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    currentWorkspaceTopBar = WorkspaceBarItem.DEFAULT_TOP_BAR
-                    currentWorkspaceBottomBar = WorkspaceBarItem.DEFAULT_BOTTOM_BAR
-                }
-                val applyMinimalStudio = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    currentWorkspaceTopBar = listOf(
-                        WorkspaceBarItem.SETTINGS.id,
-                        WorkspaceBarItem.FOCUS_MODE.id,
-                        WorkspaceBarItem.UNDO_REDO.id,
-                        WorkspaceBarItem.EXPORT.id
-                    )
-                    currentWorkspaceBottomBar = listOf(
-                        WorkspaceBarItem.LAYOUT_SHORTCUTS.id,
-                        WorkspaceBarItem.ROTATE.id,
-                        WorkspaceBarItem.DELETE.id
-                    )
-                }
-                val applyCompleteStudio = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    currentWorkspaceTopBar = listOf(
-                        WorkspaceBarItem.SETTINGS.id,
-                        WorkspaceBarItem.FOCUS_MODE.id,
-                        WorkspaceBarItem.DIRECT_PRINT.id,
-                        WorkspaceBarItem.UNDO_REDO.id,
-                        WorkspaceBarItem.EXPORT.id,
-                        WorkspaceBarItem.LANGUAGE.id,
-                        WorkspaceBarItem.REORDER.id,
-                        WorkspaceBarItem.SCAN_PAGES.id,
-                        WorkspaceBarItem.SAVINGS.id,
-                        WorkspaceBarItem.BLEED_MARKS.id
-                    )
-                    currentWorkspaceBottomBar = listOf(
-                        WorkspaceBarItem.LAYOUT_SHORTCUTS.id,
-                        WorkspaceBarItem.PAPER_PICKER.id,
-                        WorkspaceBarItem.ORIENTATION.id,
-                        WorkspaceBarItem.ROTATE.id,
-                        WorkspaceBarItem.CROP.id,
-                        WorkspaceBarItem.REORDER.id,
-                        WorkspaceBarItem.DUPLICATE.id,
-                        WorkspaceBarItem.INSERT_BLANK.id,
-                        WorkspaceBarItem.DELETE.id,
-                        WorkspaceBarItem.CUSTOM_GRID.id
-                    )
-                }
-
-                if (isVerticalCompact) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = com.example.util.tr("Presets:"),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = liquidSubTextColor
+                        PresetPillChip(
+                            label = tr("Default Home"),
+                            accent = colorful.primary,
+                            isActive = currentHomeTopBar == HomeBarItem.DEFAULT_TOP_BAR &&
+                                currentHomeBottomBar == HomeBarItem.DEFAULT_BOTTOM_BAR,
+                            onClick = applyDefaultHome,
+                            testTag = "home_preset_default"
                         )
-                        if (currentScope == BarCustomizerScope.HOME) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(
-                                    onClick = applyDefaultHome,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.primary),
-                                    border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.primary),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 38.dp)
-                                ) {
-                                    Text(com.example.util.tr("Default Home"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                OutlinedButton(
-                                    onClick = applyMinimalHome,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.emerald),
-                                    border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.emerald),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 38.dp)
-                                ) {
-                                    Text(com.example.util.tr("Minimalist"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            OutlinedButton(
-                                onClick = applyPowerHome,
-                                shape = RoundedCornerShape(10.dp),
-                                colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet),
-                                border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 38.dp)
-                            ) {
-                                Text(com.example.util.tr("Power Prepress"), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(
-                                    onClick = applyDefaultStudio,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.primary),
-                                    border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.primary),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 38.dp)
-                                ) {
-                                    Text(com.example.util.tr("Default Studio"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                OutlinedButton(
-                                    onClick = applyMinimalStudio,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.emerald),
-                                    border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.emerald),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 38.dp)
-                                ) {
-                                    Text(com.example.util.tr("Minimalist Focus"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            OutlinedButton(
-                                onClick = applyCompleteStudio,
-                                shape = RoundedCornerShape(10.dp),
-                                colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet),
-                                border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 38.dp)
-                            ) {
-                                Text(com.example.util.tr("Complete Studio"), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = com.example.util.tr("Presets:"),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = liquidSubTextColor
+                        PresetPillChip(
+                            label = tr("Minimalist"),
+                            accent = colorful.emerald,
+                            isActive = currentHomeTopBar == listOf(HomeBarItem.SEARCH.id, HomeBarItem.SETTINGS.id) &&
+                                currentHomeBottomBar == listOf(
+                                    HomeBarItem.TAB_RECENTS.id,
+                                    HomeBarItem.NEW_PROJECT_FAB.id,
+                                    HomeBarItem.TAB_DRAFTS.id
+                                ),
+                            onClick = applyMinimalHome,
+                            testTag = "home_preset_minimal"
                         )
-                        if (currentScope == BarCustomizerScope.HOME) {
-                            OutlinedButton(onClick = applyDefaultHome, shape = RoundedCornerShape(12.dp), colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.primary), border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.primary), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), modifier = Modifier.defaultMinSize(minHeight = 38.dp)) {
-                                Text(com.example.util.tr("Default Home"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            OutlinedButton(onClick = applyMinimalHome, shape = RoundedCornerShape(12.dp), colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.emerald), border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.emerald), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), modifier = Modifier.defaultMinSize(minHeight = 38.dp)) {
-                                Text(com.example.util.tr("Minimalist"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            OutlinedButton(onClick = applyPowerHome, shape = RoundedCornerShape(12.dp), colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet), border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), modifier = Modifier.defaultMinSize(minHeight = 38.dp)) {
-                                Text(com.example.util.tr("Power Prepress"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        } else {
-                            OutlinedButton(onClick = applyDefaultStudio, shape = RoundedCornerShape(12.dp), colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.primary), border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.primary), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), modifier = Modifier.defaultMinSize(minHeight = 38.dp)) {
-                                Text(com.example.util.tr("Default Studio"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            OutlinedButton(onClick = applyMinimalStudio, shape = RoundedCornerShape(12.dp), colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.emerald), border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.emerald), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), modifier = Modifier.defaultMinSize(minHeight = 38.dp)) {
-                                Text(com.example.util.tr("Minimalist Focus"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            OutlinedButton(onClick = applyCompleteStudio, shape = RoundedCornerShape(12.dp), colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet), border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), modifier = Modifier.defaultMinSize(minHeight = 38.dp)) {
-                                Text(com.example.util.tr("Complete Studio"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
+                        PresetPillChip(
+                            label = tr("Power Prepress"),
+                            accent = colorful.violet,
+                            isActive = currentHomeTopBar.contains(HomeBarItem.DIRECT_PRINT.id) &&
+                                currentHomeTopBar.contains(HomeBarItem.HANDBOOK.id) &&
+                                currentHomeBottomBar.contains(HomeBarItem.IMPORT_PDF.id),
+                            onClick = applyPowerHome,
+                            testTag = "home_preset_power"
+                        )
                     }
                 }
             }
@@ -496,54 +275,53 @@ fun HomeBarCustomizerDialog(
             val mainTabContent: @Composable () -> Unit = {
                 when (selectedTab) {
                     CustomizerTab.TOP_BAR -> {
-                        BarItemsManagerSection(
-                            title = com.example.util.tr(if (currentScope == BarCustomizerScope.HOME) "Pinned Home Top Bar Shortcuts" else "Pinned Editor Top Bar Tools"),
-                            previewTitle = com.example.util.tr(if (currentScope == BarCustomizerScope.HOME) "Live Home Top Bar Preview" else "Live Editor Top Bar Preview"),
+                        HomeBarItemsManagerSection(
+                            title = tr("Pinned Home Top Bar Shortcuts"),
+                            previewTitle = tr("Live Home Top Bar Preview"),
                             isTopBar = true,
-                            scope = currentScope,
-                            itemsList = currentTopBar,
-                            allItems = availableItems,
-                            onReorder = onUpdateTopBar,
-                            onRemove = { id -> onUpdateTopBar(currentTopBar.filter { it != id }) },
+                            itemsList = currentHomeTopBar,
+                            allItems = homeItems,
+                            onReorder = { currentHomeTopBar = it },
+                            onRemove = { id -> currentHomeTopBar = currentHomeTopBar.filter { it != id } },
                             onSwitchToCatalog = { selectedTab = CustomizerTab.ALL_OPTIONS },
                             accentColor = accentColor
                         )
                     }
                     CustomizerTab.BOTTOM_BAR -> {
-                        BarItemsManagerSection(
-                            title = com.example.util.tr(if (currentScope == BarCustomizerScope.HOME) "Pinned Home Bottom Navigation Items" else "Pinned Bottom Imposition Dock Tools"),
-                            previewTitle = com.example.util.tr(if (currentScope == BarCustomizerScope.HOME) "Live Home Bottom Bar Preview" else "Live Imposition Dock Preview"),
+                        HomeBarItemsManagerSection(
+                            title = tr("Pinned Home Bottom Navigation Items"),
+                            previewTitle = tr("Live Home Bottom Bar Preview"),
                             isTopBar = false,
-                            scope = currentScope,
-                            itemsList = currentBottomBar,
-                            allItems = availableItems,
-                            onReorder = onUpdateBottomBar,
-                            onRemove = { id -> onUpdateBottomBar(currentBottomBar.filter { it != id }) },
+                            itemsList = currentHomeBottomBar,
+                            allItems = homeItems,
+                            onReorder = { currentHomeBottomBar = it },
+                            onRemove = { id -> currentHomeBottomBar = currentHomeBottomBar.filter { it != id } },
                             onSwitchToCatalog = { selectedTab = CustomizerTab.ALL_OPTIONS },
                             accentColor = accentColor
                         )
                     }
                     CustomizerTab.ALL_OPTIONS -> {
-                        UniversalCatalogSection(
-                            scope = currentScope,
+                        HomeUniversalCatalogSection(
                             searchQuery = searchQuery,
                             onSearchChange = { searchQuery = it },
                             selectedCategory = selectedCategoryFilter,
                             onSelectCategory = { selectedCategoryFilter = it },
-                            availableItems = availableItems,
-                            currentTopBar = currentTopBar,
-                            currentBottomBar = currentBottomBar,
+                            availableItems = homeItems,
+                            currentTopBar = currentHomeTopBar,
+                            currentBottomBar = currentHomeBottomBar,
                             onToggleTopBar = { id ->
-                                onUpdateTopBar(
-                                    if (currentTopBar.contains(id)) currentTopBar.filter { it != id }
-                                    else currentTopBar + id
-                                )
+                                currentHomeTopBar = if (currentHomeTopBar.contains(id)) {
+                                    currentHomeTopBar.filter { it != id }
+                                } else {
+                                    currentHomeTopBar + id
+                                }
                             },
                             onToggleBottomBar = { id ->
-                                onUpdateBottomBar(
-                                    if (currentBottomBar.contains(id)) currentBottomBar.filter { it != id }
-                                    else currentBottomBar + id
-                                )
+                                currentHomeBottomBar = if (currentHomeBottomBar.contains(id)) {
+                                    currentHomeBottomBar.filter { it != id }
+                                } else {
+                                    currentHomeBottomBar + id
+                                }
                             },
                             accentColor = accentColor
                         )
@@ -557,162 +335,219 @@ fun HomeBarCustomizerDialog(
                         .fillMaxSize()
                         .zIndex(1f)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // LEFT CONTROLS RAIL
-                    Column(
+                    // LEFT CONTROLS RAIL (matches new on-canvas tactile capsule style)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = when {
+                            isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.56f) else Color.White.copy(alpha = 0.10f)
+                            isM3BlurCustomizer -> themedSettingsSubCardColor()
+                            isPureWhite -> Color(0xFFF8FAFC)
+                            else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
+                        },
+                        border = BorderStroke(
+                            1.25.dp,
+                            if (isLiquid || isM3BlurCustomizer) specularRim
+                            else SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                        ),
                         modifier = Modifier
-                            .width(284.dp)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .width(278.dp)
+                            .fillMaxHeight()
+                            .then(
+                                if (isLiquid || isM3BlurCustomizer) {
+                                    Modifier.android16BackdropBlur(
+                                        cornerRadius = 24.dp,
+                                        shape = RoundedCornerShape(24.dp),
+                                        useBackgroundOnly = true
+                                    )
+                                } else Modifier
+                            )
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = accentColor.copy(alpha = 0.14f),
-                                modifier = Modifier.size(38.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = accentColor.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.32f)),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Dashboard,
+                                            contentDescription = null,
+                                            tint = accentColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = tr("Customize Home Bars"),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = textColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = tr("Home Screen Top & Bottom Bars"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = subTextColor,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onDismissRequest,
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(
-                                        imageVector = if (currentScope == BarCustomizerScope.HOME) Icons.Default.Dashboard else Icons.Default.Edit,
-                                        contentDescription = null,
-                                        tint = accentColor,
+                                        Icons.Default.Close,
+                                        contentDescription = tr("Close"),
+                                        tint = subTextColor,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = com.example.util.tr(if (currentScope == BarCustomizerScope.HOME) "Customize Home Bars" else "Customize Workspace Bars"),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = liquidTextColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = com.example.util.tr(currentScope.subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = liquidSubTextColor,
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            IconButton(onClick = onDismissRequest, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = com.example.util.tr("Close"), tint = liquidSubTextColor, modifier = Modifier.size(20.dp))
-                            }
-                        }
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            scopeSelectorSection()
-
-                            // Vertical Sub-tabs
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                CustomizerTab.values().forEach { tab ->
-                                    val isSelected = selectedTab == tab
-                                    val tabCount = when (tab) {
-                                        CustomizerTab.TOP_BAR -> currentTopBar.size
-                                        CustomizerTab.BOTTOM_BAR -> currentBottomBar.size
-                                        CustomizerTab.ALL_OPTIONS -> availableItems.size
-                                    }
-                                    val tabLabel = com.example.util.tr(
-                                        when (tab) {
-                                            CustomizerTab.TOP_BAR -> "Top Bar"
-                                            CustomizerTab.BOTTOM_BAR -> "Bottom Bar"
-                                            CustomizerTab.ALL_OPTIONS -> "Catalog"
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                // Pill Tab Switcher
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    CustomizerTab.entries.forEach { tab ->
+                                        val isSelected = selectedTab == tab
+                                        val tabCount = when (tab) {
+                                            CustomizerTab.TOP_BAR -> currentHomeTopBar.size
+                                            CustomizerTab.BOTTOM_BAR -> currentHomeBottomBar.size
+                                            CustomizerTab.ALL_OPTIONS -> homeItems.size
                                         }
-                                    )
-                                    ExpressiveMorphSurface(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            selectedTab = tab
-                                        },
-                                        isSelected = isSelected,
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = if (isSelected) {
-                                            when {
-                                                isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.15f)
-                                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                            }
-                                        } else Color.Transparent,
-                                        contentColor = if (isSelected) accentColor else liquidSubTextColor,
-                                        border = BorderStroke(1.dp, if (isSelected) accentColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 46.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ExpressiveMorphSurface(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                selectedTab = tab
+                                            },
+                                            isSelected = isSelected,
+                                            shape = CircleShape,
+                                            color = if (isSelected) {
+                                                if (isLiquid) (if (isLightTone) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.18f))
+                                                else MaterialTheme.colorScheme.primaryContainer
+                                            } else Color.Transparent,
+                                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else subTextColor,
+                                            border = BorderStroke(
+                                                if (isSelected) 1.25.dp else 1.dp,
+                                                if (isSelected) accentColor.copy(alpha = 0.55f)
+                                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .defaultMinSize(minHeight = 46.dp)
                                         ) {
-                                            Text(text = tabLabel, fontSize = 12.5.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold)
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = if (isSelected) accentColor.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Text(
-                                                    text = "$tabCount",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isSelected) accentColor else liquidSubTextColor,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    text = tr(tab.label),
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = if (isSelected) accentColor.copy(alpha = 0.18f)
+                                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                                ) {
+                                                    Text(
+                                                        text = "$tabCount",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isSelected) accentColor else subTextColor,
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
+
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
+                                presetChipsSection()
                             }
 
-                            presetButtonsSection(true)
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = onDismissRequest,
-                                colors = com.example.ui.theme.themedOutlinedButtonColors(MaterialTheme.colorScheme.onSurfaceVariant),
-                                border = com.example.ui.theme.themedOutlinedButtonBorder(MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.weight(0.9f).defaultMinSize(minHeight = 48.dp),
-                                shape = RoundedCornerShape(14.dp)
+                            // Floating capsule actions matching Main Editor edit toolbar
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.55f else 0.12f)
+                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                                shadowElevation = 3.dp,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(com.example.util.tr("Cancel"), fontSize = 12.sp)
-                            }
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val updated = userPreferences.copy(
-                                        homeTopBarActions = if (currentHomeTopBar.isEmpty()) HomeBarItem.DEFAULT_TOP_BAR else currentHomeTopBar,
-                                        homeBottomBarActions = if (currentHomeBottomBar.isEmpty()) HomeBarItem.DEFAULT_BOTTOM_BAR else currentHomeBottomBar,
-                                        workspaceTopBarActions = if (currentWorkspaceTopBar.isEmpty()) WorkspaceBarItem.DEFAULT_TOP_BAR else currentWorkspaceTopBar,
-                                        workspaceBottomBarActions = if (currentWorkspaceBottomBar.isEmpty()) WorkspaceBarItem.DEFAULT_BOTTOM_BAR else currentWorkspaceBottomBar
-                                    )
-                                    onSavePreferences(updated)
-                                    onDismissRequest()
-                                },
-                                colors = com.example.ui.theme.themedButtonColors(accentColor),
-                                border = com.example.ui.theme.themedButtonBorder(accentColor),
-                                modifier = Modifier.weight(1.3f).defaultMinSize(minHeight = 48.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(com.example.util.tr("Apply & Save Bars"), fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onDismissRequest,
+                                        colors = themedOutlinedButtonColors(MaterialTheme.colorScheme.onSurfaceVariant),
+                                        border = themedOutlinedButtonBorder(MaterialTheme.colorScheme.outline),
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 10.dp),
+                                        modifier = Modifier
+                                            .weight(0.85f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                    ) {
+                                        Text(tr("Cancel"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Button(
+                                        onClick = saveHomeBars,
+                                        colors = themedButtonColors(accentColor),
+                                        border = themedButtonBorder(accentColor),
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp),
+                                        modifier = Modifier
+                                            .weight(1.25f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("home_bars_apply_button")
+                                    ) {
+                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Text(
+                                            tr("Apply"),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
-                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
 
                     // RIGHT PREVIEW & CATALOG PANE
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -720,474 +555,300 @@ fun HomeBarCustomizerDialog(
                     }
                 }
             } else {
+                // PORTRAIT LAYOUT
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(1f)
-                        .padding(horizontal = 20.dp)
+                        .padding(horizontal = 16.dp)
                 ) {
-                // Header Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                    // Header Bar
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = CircleShape,
                             color = accentColor.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.32f)),
                             modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = if (currentScope == BarCustomizerScope.HOME) Icons.Default.Dashboard else Icons.Default.Edit,
+                                    imageVector = Icons.Default.Dashboard,
                                     contentDescription = null,
                                     tint = accentColor,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = com.example.util.tr(if (currentScope == BarCustomizerScope.HOME) "Customize Home Bars" else "Customize Workspace Bars"),
+                                text = tr("Customize Home Bars"),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = liquidTextColor,
-                                maxLines = 2,
+                                color = textColor,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = com.example.util.tr(currentScope.subtitle),
+                                text = tr("Home Screen Top Bar & Bottom Navigation"),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = liquidSubTextColor,
-                                maxLines = 2,
+                                color = subTextColor,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        IconButton(
+                            onClick = onDismissRequest,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = tr("Close"),
+                                tint = subTextColor
+                            )
+                        }
                     }
 
-                    IconButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = com.example.util.tr("Close"),
-                            tint = liquidSubTextColor
-                        )
-                    }
-                }
-
-                // PRIMARY SCOPE SELECTOR: HOME SCREEN vs MAIN WORKSPACE
-                ProvideClampedFontScale(maxScale = 1.20f) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = when {
-                        isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.08f)
-                        isPureWhite -> Color(0xFFF8FAFC)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                    border = BorderStroke(1.dp, if (isLiquid) Color.White.copy(alpha = 0.15f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        BarCustomizerScope.values().forEach { scope ->
-                            val isSelected = currentScope == scope
-                            ExpressiveMorphSurface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    currentScope = scope
-                                    selectedTab = CustomizerTab.TOP_BAR
-                                    selectedCategoryFilter = null
-                                },
-                                isSelected = isSelected,
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) {
-                                    if (isLiquid) (if (isLightTone) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.18f)) else MaterialTheme.colorScheme.surface
-                                } else Color.Transparent,
-                                contentColor = if (isSelected) accentColor else liquidSubTextColor,
-                                border = if (isSelected) BorderStroke(1.5.dp, accentColor.copy(alpha = 0.5f)) else null,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 44.dp)
+                    // Capsule Segmented Sub-tabs: Top Bar | Bottom Bar | Catalog
+                    ProvideClampedFontScale(maxScale = 1.20f) {
+                        Surface(
+                            shape = CircleShape,
+                            color = when {
+                                isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.08f)
+                                isPureWhite -> Color(0xFFF8FAFC)
+                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (scope == BarCustomizerScope.HOME) Icons.Default.Dashboard else Icons.Default.Edit,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = com.example.util.tr(scope.title),
-                                        fontSize = 12.5.sp,
-                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
-                                    )
+                                CustomizerTab.entries.forEach { tab ->
+                                    val isSelected = selectedTab == tab
+                                    val tabCount = when (tab) {
+                                        CustomizerTab.TOP_BAR -> currentHomeTopBar.size
+                                        CustomizerTab.BOTTOM_BAR -> currentHomeBottomBar.size
+                                        CustomizerTab.ALL_OPTIONS -> homeItems.size
+                                    }
+                                    ExpressiveMorphSurface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedTab = tab
+                                        },
+                                        isSelected = isSelected,
+                                        shape = CircleShape,
+                                        color = if (isSelected) {
+                                            if (isLiquid) (if (isLightTone) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.18f))
+                                            else MaterialTheme.colorScheme.primaryContainer
+                                        } else Color.Transparent,
+                                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else subTextColor,
+                                        border = if (isSelected) BorderStroke(1.25.dp, accentColor.copy(alpha = 0.50f)) else null,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 46.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                text = tr(tab.label),
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.width(5.dp))
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = if (isSelected) accentColor.copy(alpha = 0.18f)
+                                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                            ) {
+                                                Text(
+                                                    text = "$tabCount",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isSelected) accentColor else subTextColor,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // Sub-tabs: Top Bar, Bottom Bar, Catalog
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = when {
-                        isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.06f)
-                        isPureWhite -> Color(0xFFF8FAFC)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    border = if (isPureWhite) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    // Wrapping Presets Row (no horizontal clipping!)
+                    presetChipsSection()
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
+                    )
+
+                    // Main Content Area by Selected Tab
+                    Box(modifier = Modifier.weight(1f)) {
+                        mainTabContent()
+                    }
+
+                    // Floating Capsule Bottom Action Controls
+                    val stackFooterActions = LocalDensity.current.fontScale >= 1.28f
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        tonalElevation = if (isPureWhite) 0.dp else 4.dp,
+                        shadowElevation = if (isPureWhite) 0.dp else 5.dp,
+                        color = when {
+                            isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.12f)
+                            isPureWhite -> Color.White
+                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp)
                     ) {
-                        CustomizerTab.values().forEach { tab ->
-                            val isSelected = selectedTab == tab
-                            val tabCount = when (tab) {
-                                CustomizerTab.TOP_BAR -> currentTopBar.size
-                                CustomizerTab.BOTTOM_BAR -> currentBottomBar.size
-                                CustomizerTab.ALL_OPTIONS -> availableItems.size
-                            }
-                            val tabLabel = com.example.util.tr(
-                                when (tab) {
-                                    CustomizerTab.TOP_BAR -> "Top Bar"
-                                    CustomizerTab.BOTTOM_BAR -> "Bottom Bar"
-                                    CustomizerTab.ALL_OPTIONS -> "Catalog"
-                                }
-                            )
-                            ExpressiveMorphSurface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    selectedTab = tab
-                                },
-                                isSelected = isSelected,
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) {
-                                    when {
-                                        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.15f)
-                                        else -> MaterialTheme.colorScheme.surface
-                                    }
-                                } else Color.Transparent,
-                                contentColor = if (isSelected) accentColor else liquidSubTextColor,
-                                border = if (isSelected) BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)) else null,
+                        if (stackFooterActions) {
+                            Column(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 46.dp)
+                                    .fillMaxWidth()
+                                    .padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                                Button(
+                                    onClick = saveHomeBars,
+                                    colors = themedButtonColors(accentColor),
+                                    border = themedButtonBorder(accentColor),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("home_bars_apply_button"),
+                                    shape = CircleShape
                                 ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(tr("Apply Home Bars"), fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = onDismissRequest,
+                                    colors = themedOutlinedButtonColors(MaterialTheme.colorScheme.onSurfaceVariant),
+                                    border = themedOutlinedButtonBorder(MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp),
+                                    shape = CircleShape
+                                ) {
+                                    Text(tr("Cancel"))
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedButton(
+                                    onClick = onDismissRequest,
+                                    colors = themedOutlinedButtonColors(MaterialTheme.colorScheme.onSurfaceVariant),
+                                    border = themedOutlinedButtonBorder(MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp),
+                                    shape = CircleShape
+                                ) {
+                                    Text(tr("Cancel"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Button(
+                                    onClick = saveHomeBars,
+                                    colors = themedButtonColors(accentColor),
+                                    border = themedButtonBorder(accentColor),
+                                    modifier = Modifier
+                                        .weight(1.5f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("home_bars_apply_button"),
+                                    shape = CircleShape
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = tabLabel,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        tr("Apply Home Bars"),
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = if (isSelected) accentColor.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                    ) {
-                                        Text(
-                                            text = "$tabCount",
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isSelected) accentColor else liquidSubTextColor,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
                                 }
                             }
                         }
                     }
                 }
-                }
-
-                // Quick Preset Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = com.example.util.tr("Presets:"),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = liquidSubTextColor
-                    )
-
-                    if (currentScope == BarCustomizerScope.HOME) {
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentHomeTopBar = HomeBarItem.DEFAULT_TOP_BAR
-                                currentHomeBottomBar = HomeBarItem.DEFAULT_BOTTOM_BAR
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.primary),
-                            border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.primary),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 38.dp)
-                        ) {
-                            Text(com.example.util.tr("Default Home"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentHomeTopBar = listOf(HomeBarItem.SEARCH.id, HomeBarItem.SETTINGS.id)
-                                currentHomeBottomBar = listOf(HomeBarItem.TAB_RECENTS.id, HomeBarItem.NEW_PROJECT_FAB.id, HomeBarItem.TAB_DRAFTS.id)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.emerald),
-                            border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.emerald),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 38.dp)
-                        ) {
-                            Text(com.example.util.tr("Minimalist"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentHomeTopBar = listOf(
-                                    HomeBarItem.SEARCH.id,
-                                    HomeBarItem.DIRECT_PRINT.id,
-                                    HomeBarItem.SCAN_PAGES.id,
-                                    HomeBarItem.HANDBOOK.id,
-                                    HomeBarItem.STORAGE.id,
-                                    HomeBarItem.SETTINGS.id
-                                )
-                                currentHomeBottomBar = listOf(
-                                    HomeBarItem.TAB_RECENTS.id,
-                                    HomeBarItem.NEW_PROJECT_FAB.id,
-                                    HomeBarItem.TAB_DRAFTS.id,
-                                    HomeBarItem.IMPORT_PDF.id
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet),
-                            border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 38.dp)
-                        ) {
-                            Text(com.example.util.tr("Power Prepress"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentWorkspaceTopBar = WorkspaceBarItem.DEFAULT_TOP_BAR
-                                currentWorkspaceBottomBar = WorkspaceBarItem.DEFAULT_BOTTOM_BAR
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.primary),
-                            border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.primary),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 38.dp)
-                        ) {
-                            Text(com.example.util.tr("Default Studio"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentWorkspaceTopBar = listOf(
-                                    WorkspaceBarItem.SETTINGS.id,
-                                    WorkspaceBarItem.FOCUS_MODE.id,
-                                    WorkspaceBarItem.UNDO_REDO.id,
-                                    WorkspaceBarItem.EXPORT.id
-                                )
-                                currentWorkspaceBottomBar = listOf(
-                                    WorkspaceBarItem.LAYOUT_SHORTCUTS.id,
-                                    WorkspaceBarItem.ROTATE.id,
-                                    WorkspaceBarItem.DELETE.id
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.emerald),
-                            border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.emerald),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 38.dp)
-                        ) {
-                            Text(com.example.util.tr("Minimalist Focus"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                currentWorkspaceTopBar = listOf(
-                                    WorkspaceBarItem.SETTINGS.id,
-                                    WorkspaceBarItem.FOCUS_MODE.id,
-                                    WorkspaceBarItem.DIRECT_PRINT.id,
-                                    WorkspaceBarItem.UNDO_REDO.id,
-                                    WorkspaceBarItem.EXPORT.id,
-                                    WorkspaceBarItem.LANGUAGE.id,
-                                    WorkspaceBarItem.REORDER.id,
-                                    WorkspaceBarItem.SCAN_PAGES.id,
-                                    WorkspaceBarItem.SAVINGS.id,
-                                    WorkspaceBarItem.BLEED_MARKS.id
-                                )
-                                currentWorkspaceBottomBar = listOf(
-                                    WorkspaceBarItem.LAYOUT_SHORTCUTS.id,
-                                    WorkspaceBarItem.PAPER_PICKER.id,
-                                    WorkspaceBarItem.ORIENTATION.id,
-                                    WorkspaceBarItem.ROTATE.id,
-                                    WorkspaceBarItem.CROP.id,
-                                    WorkspaceBarItem.REORDER.id,
-                                    WorkspaceBarItem.DUPLICATE.id,
-                                    WorkspaceBarItem.INSERT_BLANK.id,
-                                    WorkspaceBarItem.DELETE.id,
-                                    WorkspaceBarItem.CUSTOM_GRID.id
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.violet),
-                            border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.violet),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 38.dp)
-                        ) {
-                            Text(com.example.util.tr("Complete Studio"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 6.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                )
-
-                // Main Content Area by Selected Tab
-                Box(modifier = Modifier.weight(1f)) {
-                    mainTabContent()
-                }
-
-                // Bottom Action Controls: Save & Apply
-                val stackFooterActions = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.28f
-                val saveAction: () -> Unit = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val updated = userPreferences.copy(
-                        homeTopBarActions = if (currentHomeTopBar.isEmpty()) HomeBarItem.DEFAULT_TOP_BAR else currentHomeTopBar,
-                        homeBottomBarActions = if (currentHomeBottomBar.isEmpty()) HomeBarItem.DEFAULT_BOTTOM_BAR else currentHomeBottomBar,
-                        workspaceTopBarActions = if (currentWorkspaceTopBar.isEmpty()) WorkspaceBarItem.DEFAULT_TOP_BAR else currentWorkspaceTopBar,
-                        workspaceBottomBarActions = if (currentWorkspaceBottomBar.isEmpty()) WorkspaceBarItem.DEFAULT_BOTTOM_BAR else currentWorkspaceBottomBar
-                    )
-                    onSavePreferences(updated)
-                    onDismissRequest()
-                }
-                Surface(
-                    tonalElevation = if (isPureWhite) 0.dp else 8.dp,
-                    color = when {
-                        isLiquid -> Color.Transparent
-                        isPureWhite -> Color.White
-                        else -> MaterialTheme.colorScheme.surface
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                ) {
-                    if (stackFooterActions) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = saveAction,
-                                colors = com.example.ui.theme.themedButtonColors(accentColor),
-                                border = com.example.ui.theme.themedButtonBorder(accentColor),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(com.example.util.tr("Apply & Save Bars"), fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = onDismissRequest,
-                                colors = com.example.ui.theme.themedOutlinedButtonColors(MaterialTheme.colorScheme.onSurfaceVariant),
-                                border = com.example.ui.theme.themedOutlinedButtonBorder(MaterialTheme.colorScheme.outline),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Text(com.example.util.tr("Cancel"))
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = onDismissRequest,
-                                colors = com.example.ui.theme.themedOutlinedButtonColors(MaterialTheme.colorScheme.onSurfaceVariant),
-                                border = com.example.ui.theme.themedOutlinedButtonBorder(MaterialTheme.colorScheme.outline),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Text(com.example.util.tr("Cancel"), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-
-                            Button(
-                                onClick = saveAction,
-                                colors = com.example.ui.theme.themedButtonColors(accentColor),
-                                border = com.example.ui.theme.themedButtonBorder(accentColor),
-                                modifier = Modifier
-                                    .weight(1.5f)
-                                    .defaultMinSize(minHeight = 48.dp),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(com.example.util.tr("Apply & Save Bars"), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
             }
         }
     }
 }
 
 @Composable
-private fun BarItemsManagerSection(
+private fun PresetPillChip(
+    label: String,
+    accent: Color,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (isActive) accent.copy(alpha = 0.16f) else themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(
+            if (isActive) 1.35.dp else 1.dp,
+            if (isActive) accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        ),
+        modifier = Modifier
+            .defaultMinSize(minHeight = 40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (isActive) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isActive) accent else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeBarItemsManagerSection(
     title: String,
     previewTitle: String,
     isTopBar: Boolean,
-    scope: BarCustomizerScope,
     itemsList: List<String>,
     allItems: List<CustomizableBarItemInfo>,
     onReorder: (List<String>) -> Unit,
@@ -1196,24 +857,24 @@ private fun BarItemsManagerSection(
     accentColor: Color
 ) {
     val haptic = LocalHapticFeedback.current
-    val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
+    val colorful = LocalThemeColorfulPalette.current
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Live Preview Banner
+        // Live Preview Capsule matching new on-canvas module slot border
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            shape = RoundedCornerShape(24.dp),
+            color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            border = BorderStroke(1.25.dp, accentColor.copy(alpha = 0.35f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp)
+                .padding(vertical = 4.dp)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = previewTitle,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = accentColor
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
@@ -1225,23 +886,23 @@ private fun BarItemsManagerSection(
                 ) {
                     if (isTopBar) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = accentColor.copy(alpha = 0.12f),
-                            modifier = Modifier.padding(end = 4.dp)
+                            shape = CircleShape,
+                            color = accentColor.copy(alpha = 0.14f),
+                            modifier = Modifier.padding(end = 2.dp)
                         ) {
                             Text(
-                                text = com.example.util.tr(if (scope == BarCustomizerScope.HOME) "ImposePrint" else "Document.pdf"),
+                                text = tr("ImposePrint"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 color = accentColor,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
 
                     if (itemsList.isEmpty()) {
                         Text(
-                            text = com.example.util.tr("(No items pinned)"),
+                            text = tr("(No items pinned)"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1249,23 +910,23 @@ private fun BarItemsManagerSection(
                         itemsList.forEach { id ->
                             val item = allItems.find { it.id == id } ?: return@forEach
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Icon(
                                         imageVector = item.icon,
-                                        contentDescription = com.example.util.tr(item.title),
+                                        contentDescription = tr(item.title),
                                         tint = accentColor,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = com.example.util.tr(item.title),
+                                        text = tr(item.title),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
@@ -1282,14 +943,14 @@ private fun BarItemsManagerSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 6.dp),
+                .padding(top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = "$title (${itemsList.size})",
                 style = MaterialTheme.typography.titleSmall,
-                fontSize = 14.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
@@ -1300,22 +961,23 @@ private fun BarItemsManagerSection(
             Spacer(modifier = Modifier.width(8.dp))
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 38.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .defaultMinSize(minHeight = 40.dp)
+                    .clip(CircleShape)
                     .clickable { onSwitchToCatalog() }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(
-                        text = com.example.util.tr("Add More"),
+                        text = tr("Add"),
                         style = MaterialTheme.typography.labelLarge,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
@@ -1328,18 +990,18 @@ private fun BarItemsManagerSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 36.dp),
+                    .padding(vertical = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = com.example.util.tr("No tools pinned"),
+                        text = tr("No tools pinned"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = com.example.util.tr("Tap '+ Add More' to pin tools from the Catalog."),
+                        text = tr("Tap '+ Add' to pin shortcuts from the Catalog."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1348,54 +1010,54 @@ private fun BarItemsManagerSection(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 items(itemsList, key = { it }) { id ->
                     val index = itemsList.indexOf(id)
                     val item = allItems.find { it.id == id } ?: return@items
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(20.dp),
+                        color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = CircleShape,
                                     color = accentColor.copy(alpha = 0.14f),
-                                    modifier = Modifier.size(42.dp)
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(item.icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(22.dp))
+                                        Icon(item.icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
                                     }
                                 }
 
-                                Column(modifier = Modifier.padding(end = 6.dp)) {
+                                Column(modifier = Modifier.padding(end = 4.dp)) {
                                     Text(
-                                        text = com.example.util.tr(item.title),
+                                        text = tr(item.title),
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontSize = 14.5.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = com.example.util.tr(item.subtitle),
+                                        text = tr(item.subtitle),
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.5.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
@@ -1404,8 +1066,7 @@ private fun BarItemsManagerSection(
                             }
 
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(
                                     onClick = {
@@ -1418,12 +1079,12 @@ private fun BarItemsManagerSection(
                                         }
                                     },
                                     enabled = index > 0,
-                                    modifier = Modifier.size(38.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.Default.ArrowUpward,
-                                        contentDescription = com.example.util.tr("Move Earlier"),
-                                        tint = if (index > 0) colorful.cyan else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                        contentDescription = tr("Move Earlier"),
+                                        tint = if (index > 0) colorful.cyan else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1438,12 +1099,12 @@ private fun BarItemsManagerSection(
                                         }
                                     },
                                     enabled = index < itemsList.size - 1,
-                                    modifier = Modifier.size(38.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.Default.ArrowDownward,
-                                        contentDescription = com.example.util.tr("Move Later"),
-                                        tint = if (index < itemsList.size - 1) colorful.emerald else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                        contentDescription = tr("Move Later"),
+                                        tint = if (index < itemsList.size - 1) colorful.emerald else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1452,19 +1113,19 @@ private fun BarItemsManagerSection(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onRemove(id)
                                     },
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.errorContainer,
                                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(30.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 Icons.Default.Close,
-                                                contentDescription = com.example.util.tr("Remove"),
-                                                modifier = Modifier.size(18.dp)
+                                                contentDescription = tr("Remove"),
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
@@ -1479,8 +1140,7 @@ private fun BarItemsManagerSection(
 }
 
 @Composable
-private fun UniversalCatalogSection(
-    scope: BarCustomizerScope,
+private fun HomeUniversalCatalogSection(
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     selectedCategory: String?,
@@ -1493,8 +1153,8 @@ private fun UniversalCatalogSection(
     accentColor: Color
 ) {
     val haptic = LocalHapticFeedback.current
-    val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val langTag = com.example.util.LocalAppLanguageTag.current
+    val colorful = LocalThemeColorfulPalette.current
+    val langTag = LocalAppLanguageTag.current
 
     val categories = remember(availableItems) {
         availableItems.map { it.category }.distinct()
@@ -1503,26 +1163,26 @@ private fun UniversalCatalogSection(
     val filteredItems = remember(searchQuery, selectedCategory, availableItems, langTag) {
         availableItems.filter { item ->
             val matchesCategory = selectedCategory == null || item.category == selectedCategory
-            val translatedTitle = com.example.util.LocaleHelper.translate(item.title, langTag)
-            val translatedSubtitle = com.example.util.LocaleHelper.translate(item.subtitle, langTag)
-            val translatedCategory = com.example.util.LocaleHelper.translate(item.category, langTag)
+            val translatedTitle = LocaleHelper.translate(item.title, langTag)
+            val translatedSubtitle = LocaleHelper.translate(item.subtitle, langTag)
+            val translatedCategory = LocaleHelper.translate(item.category, langTag)
             val matchesSearch = searchQuery.isBlank() ||
-                    item.title.contains(searchQuery, ignoreCase = true) ||
-                    item.subtitle.contains(searchQuery, ignoreCase = true) ||
-                    item.category.contains(searchQuery, ignoreCase = true) ||
-                    translatedTitle.contains(searchQuery, ignoreCase = true) ||
-                    translatedSubtitle.contains(searchQuery, ignoreCase = true) ||
-                    translatedCategory.contains(searchQuery, ignoreCase = true)
+                item.title.contains(searchQuery, ignoreCase = true) ||
+                item.subtitle.contains(searchQuery, ignoreCase = true) ||
+                item.category.contains(searchQuery, ignoreCase = true) ||
+                translatedTitle.contains(searchQuery, ignoreCase = true) ||
+                translatedSubtitle.contains(searchQuery, ignoreCase = true) ||
+                translatedCategory.contains(searchQuery, ignoreCase = true)
             matchesCategory && matchesSearch
         }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Search & Filter Box
+        // Capsule Search Field
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            shape = CircleShape,
+            color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
@@ -1530,13 +1190,13 @@ private fun UniversalCatalogSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = colorful.cyan,
+                    tint = accentColor,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1551,28 +1211,33 @@ private fun UniversalCatalogSection(
                     ),
                     cursorBrush = SolidColor(accentColor),
                     decorationBox = { innerTextField ->
-                        if (searchQuery.isEmpty()) {
-                            Text(
-                                text = com.example.util.tr("Search available shortcuts & tools…"),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                fontSize = 13.5.sp
-                            )
+                        Box(
+                            modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = tr("Search Home shortcuts…"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                    fontSize = 13.5.sp
+                                )
+                            }
+                            innerTextField()
                         }
-                        innerTextField()
                     },
                     modifier = Modifier.weight(1f)
                 )
                 if (searchQuery.isNotEmpty()) {
                     IconButton(
                         onClick = { onSearchChange("") },
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Clear,
-                            contentDescription = com.example.util.tr("Clear search"),
+                            contentDescription = tr("Clear search"),
                             tint = colorful.coral,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -1584,7 +1249,7 @@ private fun UniversalCatalogSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(vertical = 4.dp),
+                .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             FilterChip(
@@ -1593,12 +1258,11 @@ private fun UniversalCatalogSection(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onSelectCategory(null)
                 },
-                label = { Text("${com.example.util.tr("All")} (${availableItems.size})", fontSize = 11.5.sp) },
-                shape = RoundedCornerShape(12.dp),
-                colors = com.example.ui.theme.themedFilterChipColors(accentColor),
-                border = com.example.ui.theme.themedFilterChipBorder(selectedCategory == null, accentColor)
+                label = { Text("${tr("All")} (${availableItems.size})", fontSize = 11.5.sp) },
+                shape = CircleShape,
+                colors = themedFilterChipColors(accentColor),
+                border = themedFilterChipBorder(selectedCategory == null, accentColor)
             )
-
             categories.forEach { cat ->
                 val count = availableItems.count { it.category == cat }
                 val isSelected = selectedCategory == cat
@@ -1608,15 +1272,15 @@ private fun UniversalCatalogSection(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSelectCategory(if (isSelected) null else cat)
                     },
-                    label = { Text("${com.example.util.tr(cat)} ($count)", fontSize = 11.5.sp) },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = com.example.ui.theme.themedFilterChipColors(accentColor),
-                    border = com.example.ui.theme.themedFilterChipBorder(isSelected, accentColor)
+                    label = { Text("${tr(cat)} ($count)", fontSize = 11.5.sp) },
+                    shape = CircleShape,
+                    colors = themedFilterChipColors(accentColor),
+                    border = themedFilterChipBorder(isSelected, accentColor)
                 )
             }
         }
 
-        // Catalog List
+        // Catalog Cards
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1627,138 +1291,137 @@ private fun UniversalCatalogSection(
                 val isPinnedBottom = currentBottomBar.contains(item.id)
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(20.dp),
+                    color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
                     border = BorderStroke(
-                        1.dp,
-                        if (isPinnedTop || isPinnedBottom) accentColor.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                        if (isPinnedTop || isPinnedBottom) 1.25.dp else 1.dp,
+                        if (isPinnedTop || isPinnedBottom) accentColor.copy(alpha = 0.50f)
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
+                            Surface(
+                                shape = CircleShape,
+                                color = accentColor.copy(alpha = 0.14f),
+                                modifier = Modifier.size(40.dp)
                             ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = null,
+                                        tint = accentColor,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = tr(item.title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = accentColor.copy(alpha = 0.14f),
-                                        modifier = Modifier.size(42.dp)
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = item.icon,
-                                                contentDescription = null,
-                                                tint = accentColor,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                    }
-                                    Column {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                text = com.example.util.tr(item.title),
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontSize = 14.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerHighest
-                                            ) {
-                                                Text(
-                                                    text = com.example.util.tr(item.category),
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
                                         Text(
-                                            text = com.example.util.tr(item.subtitle),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontSize = 12.sp,
+                                            text = tr(item.category),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            lineHeight = 16.sp
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                         )
                                     }
+                                }
+                                Text(
+                                    text = tr(item.subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (item.isTopAllowed) {
+                                val topAccent = if (isPinnedTop) colorful.coral else accentColor
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onToggleTopBar(item.id)
+                                    },
+                                    shape = CircleShape,
+                                    colors = themedOutlinedButtonColors(topAccent),
+                                    border = themedOutlinedButtonBorder(topAccent),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPinnedTop) Icons.Default.Close else Icons.Default.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = tr(if (isPinnedTop) "Remove Top" else "Add Top"),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Toggle Buttons for Top Bar and Bottom Bar
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                if (item.isTopAllowed) {
-                                    val topAccent = if (isPinnedTop) colorful.coral else colorful.primary
-                                    OutlinedButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onToggleTopBar(item.id)
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = com.example.ui.theme.themedOutlinedButtonColors(topAccent),
-                                        border = com.example.ui.theme.themedOutlinedButtonBorder(topAccent),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .defaultMinSize(minHeight = 42.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPinnedTop) Icons.Default.Close else Icons.Default.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = com.example.util.tr(if (isPinnedTop) "Remove Top" else "+ Add Top"),
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-
-                                if (item.isBottomAllowed) {
-                                    val bottomAccent = if (isPinnedBottom) colorful.amber else colorful.emerald
-                                    OutlinedButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onToggleBottomBar(item.id)
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = com.example.ui.theme.themedOutlinedButtonColors(bottomAccent),
-                                        border = com.example.ui.theme.themedOutlinedButtonBorder(bottomAccent),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .defaultMinSize(minHeight = 42.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPinnedBottom) Icons.Default.Close else Icons.Default.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = com.example.util.tr(if (isPinnedBottom) "Remove Dock" else "+ Add Dock"),
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
+                            if (item.isBottomAllowed) {
+                                val bottomAccent = if (isPinnedBottom) colorful.amber else colorful.emerald
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onToggleBottomBar(item.id)
+                                    },
+                                    shape = CircleShape,
+                                    colors = themedOutlinedButtonColors(bottomAccent),
+                                    border = themedOutlinedButtonBorder(bottomAccent),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPinnedBottom) Icons.Default.Close else Icons.Default.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = tr(if (isPinnedBottom) "Remove Dock" else "Add Dock"),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
+                        }
                     }
                 }
             }

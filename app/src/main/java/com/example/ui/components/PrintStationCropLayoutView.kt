@@ -291,11 +291,202 @@ internal fun PrintOnlyCropLayoutView(
     val isLightTone = LocalIsLiquidLightTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
 
+    var showDragCropFrame by remember { mutableStateOf(sourcePageForDragCrop != null) }
+    val uncroppedSingleConfig = remember(baseConfig, isMonochrome) {
+        baseConfig.copy(
+            layoutMode = LayoutMode.ONE_IN_ONE,
+            impositionOrder = ImpositionOrder.SEQUENTIAL,
+            drawMargins = false,
+            marginPt = 0f,
+            spacingPt = 0f,
+            showCutLines = false,
+            isEcoMode = isMonochrome
+        )
+    }
+    val uncroppedSingleSheet = remember(sourcePageForDragCrop, uncroppedSingleConfig) {
+        sourcePageForDragCrop?.let { page ->
+            PdfExporter.composeSheets(listOf(page), uncroppedSingleConfig).firstOrNull()
+        }
+    }
+
+    val previewBlock: @Composable (Boolean) -> Unit = { isLandscapePane ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (isLandscapePane) 6.dp else 10.dp),
+            modifier = if (isLandscapePane) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
+        ) {
+            if (uncroppedSingleSheet != null && previewSheet != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = trackBg,
+                    border = BorderStroke(0.8.dp, hairline),
+                    modifier = Modifier.fillMaxWidth(if (isLandscapePane) 0.96f else 0.82f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        listOf(
+                            true to tr("Drag Crop Frame"),
+                            false to tr("Sheet Preview")
+                        ).forEach { (isDragMode, lbl) ->
+                            val selected = showDragCropFrame == isDragMode
+                            val thumbBg = when {
+                                !selected -> Color.Transparent
+                                isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.88f) else accent.copy(alpha = 0.30f)
+                                isPureWhite -> Color.White
+                                else -> MaterialTheme.colorScheme.surfaceContainerLowest
+                            }
+                            val segInteraction = remember { MutableInteractionSource() }
+                            Surface(
+                                shape = CircleShape,
+                                color = thumbBg,
+                                border = if (selected && !isLiquid) BorderStroke(0.8.dp, hairline) else null,
+                                shadowElevation = if (selected && !isLiquid && !isDark) 1.5.dp else 0.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = if (isLandscapePane) 32.dp else 34.dp)
+                                    .tactileSpringPress(segInteraction, pressedScale = 0.93f)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = segInteraction,
+                                        indication = null
+                                    ) { showDragCropFrame = isDragMode }
+                                    .testTag(if (isDragMode) "print_crop_mode_drag" else "print_crop_mode_sheet")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = lbl,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) accent else primaryText.copy(alpha = 0.8f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showDragCropFrame && uncroppedSingleSheet != null) {
+                PrintTouchDragCropFrame(
+                    uncroppedSheet = uncroppedSingleSheet,
+                    sheetConfig = uncroppedSingleConfig,
+                    isMonochrome = isMonochrome,
+                    cropRect = printCropRect,
+                    accent = accent,
+                    isDark = isDark,
+                    onCropChange = onCropChange,
+                    modifier = if (isLandscapePane) {
+                        Modifier.fillMaxWidth().weight(1f)
+                    } else {
+                        Modifier.fillMaxWidth().height(256.dp)
+                    }
+                )
+            } else if (previewSheet != null) {
+                val aspect = if (previewSheet.sheetWidth > 0f && previewSheet.sheetHeight > 0f) {
+                    (previewSheet.sheetWidth / previewSheet.sheetHeight).coerceIn(0.40f, 2.40f)
+                } else 0.72f
+                val grayscaleFilter = remember {
+                    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+                }
+                BoxWithConstraints(
+                    modifier = if (isLandscapePane) {
+                        Modifier.fillMaxWidth().weight(1f)
+                    } else {
+                        Modifier.fillMaxWidth().height(240.dp)
+                    },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val availH = maxHeight.coerceAtLeast(80.dp)
+                    val availW = maxWidth.coerceAtLeast(80.dp)
+                    val previewH = if (availW / availH > aspect) availH else availW / aspect
+                    val previewW = previewH * aspect
+                    Box(
+                        modifier = Modifier
+                            .size(width = previewW, height = previewH)
+                            .shadow(10.dp, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .border(1.4.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val w = size.width
+                            val h = size.height
+                            if (w > 2f && h > 2f && previewSheet.sheetWidth > 0f && previewSheet.sheetHeight > 0f) {
+                                val scale = minOf(w / previewSheet.sheetWidth, h / previewSheet.sheetHeight)
+                                val dx = (w - previewSheet.sheetWidth * scale) / 2f
+                                val dy = (h - previewSheet.sheetHeight * scale) / 2f
+                                drawContext.canvas.nativeCanvas.save()
+                                drawContext.canvas.nativeCanvas.translate(dx, dy)
+                                PdfExporter.drawSheetToCanvas(
+                                    canvas = drawContext.canvas.nativeCanvas,
+                                    sheet = previewSheet,
+                                    config = previewConfig,
+                                    scale = scale,
+                                    isExport = false
+                                )
+                                drawContext.canvas.nativeCanvas.restore()
+                                if (isMonochrome) {
+                                    drawRect(
+                                        color = Color(0xFF1F2937).copy(alpha = 0.04f),
+                                        colorFilter = grayscaleFilter
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = if (showDragCropFrame && uncroppedSingleSheet != null) {
+                    "${tr("Drag corners, edges, or frame")} • ${
+                        if (printCropRect.isFull) tr("Full Page (100%)")
+                        else "Keep ${((printCropRect.right - printCropRect.left) * 100f).roundToInt()}% × ${((printCropRect.bottom - printCropRect.top) * 100f).roundToInt()}%"
+                    }"
+                } else {
+                    "${tr("Print Preview")} • ${activeLayout.label} • ${
+                        if (printCropRect.isFull) tr("No extra crop")
+                        else "L ${printCropRect.leftPercent}%  T ${printCropRect.topPercent}%  R ${printCropRect.rightPercent}%  B ${printCropRect.bottomPercent}%"
+                    }"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = secondaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val isLandscapeSplit = maxWidth > maxHeight && maxWidth >= 520.dp && (previewSheet != null || sourcePageForDragCrop != null)
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(if (isLandscapeSplit) 10.dp else 0.dp)
+    ) {
+        if (isLandscapeSplit) {
+            Box(
+                modifier = Modifier
+                    .weight(0.46f)
+                    .padding(start = 12.dp, top = 4.dp, bottom = 8.dp)
+            ) {
+                previewBlock(true)
+            }
+        }
+
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize()
+            .weight(if (isLandscapeSplit) 0.54f else 1f)
             .testTag("print_station_crop_layout_view"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = if (isLandscapeSplit) 4.dp else 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Print-only isolation notice banner (concise)
@@ -327,167 +518,10 @@ internal fun PrintOnlyCropLayoutView(
             }
         }
 
-        // Interactive Touch-Drag Print Crop Frame + Imposed Sheet Preview Toggle
-        if (previewSheet != null || sourcePageForDragCrop != null) {
+        // Interactive Touch-Drag Print Crop Frame + Imposed Sheet Preview Toggle (portrait only; landscape uses left pane)
+        if (!isLandscapeSplit && (previewSheet != null || sourcePageForDragCrop != null)) {
             item(key = "print_crop_live_preview") {
-                var showDragCropFrame by remember { mutableStateOf(sourcePageForDragCrop != null) }
-
-                // Uncropped single-page sheet for intuitive touch-drag cropping
-                val uncroppedSingleConfig = remember(baseConfig, isMonochrome) {
-                    baseConfig.copy(
-                        layoutMode = LayoutMode.ONE_IN_ONE,
-                        impositionOrder = ImpositionOrder.SEQUENTIAL,
-                        drawMargins = false,
-                        marginPt = 0f,
-                        spacingPt = 0f,
-                        showCutLines = false,
-                        isEcoMode = isMonochrome
-                    )
-                }
-                val uncroppedSingleSheet = remember(sourcePageForDragCrop, uncroppedSingleConfig) {
-                    sourcePageForDragCrop?.let { page ->
-                        PdfExporter.composeSheets(listOf(page), uncroppedSingleConfig).firstOrNull()
-                    }
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    // Mode switcher: Drag Crop Frame vs Imposed Sheet Preview
-                    if (uncroppedSingleSheet != null && previewSheet != null) {
-                        Surface(
-                            shape = CircleShape,
-                            color = trackBg,
-                            border = BorderStroke(0.8.dp, hairline),
-                            modifier = Modifier.fillMaxWidth(0.82f)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                listOf(
-                                    true to tr("Drag Crop Frame"),
-                                    false to tr("Sheet Preview")
-                                ).forEach { (isDragMode, lbl) ->
-                                    val selected = showDragCropFrame == isDragMode
-                                    val thumbBg = when {
-                                        !selected -> Color.Transparent
-                                        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.88f) else accent.copy(alpha = 0.30f)
-                                        isPureWhite -> Color.White
-                                        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-                                    }
-                                    val segInteraction = remember { MutableInteractionSource() }
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = thumbBg,
-                                        border = if (selected && !isLiquid) BorderStroke(0.8.dp, hairline) else null,
-                                        shadowElevation = if (selected && !isLiquid && !isDark) 1.5.dp else 0.dp,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .defaultMinSize(minHeight = 34.dp)
-                                            .tactileSpringPress(segInteraction, pressedScale = 0.93f)
-                                            .clip(CircleShape)
-                                            .clickable(
-                                                interactionSource = segInteraction,
-                                                indication = null
-                                            ) { showDragCropFrame = isDragMode }
-                                            .testTag(if (isDragMode) "print_crop_mode_drag" else "print_crop_mode_sheet")
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                        ) {
-                                            Text(
-                                                text = lbl,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                color = if (selected) accent else primaryText.copy(alpha = 0.8f),
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (showDragCropFrame && uncroppedSingleSheet != null) {
-                        PrintTouchDragCropFrame(
-                            uncroppedSheet = uncroppedSingleSheet,
-                            sheetConfig = uncroppedSingleConfig,
-                            isMonochrome = isMonochrome,
-                            cropRect = printCropRect,
-                            accent = accent,
-                            isDark = isDark,
-                            onCropChange = onCropChange
-                        )
-                    } else if (previewSheet != null) {
-                        val aspect = if (previewSheet.sheetWidth > 0f && previewSheet.sheetHeight > 0f) {
-                            (previewSheet.sheetWidth / previewSheet.sheetHeight).coerceIn(0.40f, 2.40f)
-                        } else 0.72f
-                        val previewH = 240.dp
-                        val previewW = previewH * aspect
-                        val grayscaleFilter = remember {
-                            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(width = previewW, height = previewH)
-                                .shadow(10.dp, RoundedCornerShape(14.dp))
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White)
-                                .border(1.4.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val w = size.width
-                                val h = size.height
-                                if (w > 2f && h > 2f && previewSheet.sheetWidth > 0f && previewSheet.sheetHeight > 0f) {
-                                    val scale = minOf(w / previewSheet.sheetWidth, h / previewSheet.sheetHeight)
-                                    val dx = (w - previewSheet.sheetWidth * scale) / 2f
-                                    val dy = (h - previewSheet.sheetHeight * scale) / 2f
-                                    drawContext.canvas.nativeCanvas.save()
-                                    drawContext.canvas.nativeCanvas.translate(dx, dy)
-                                    PdfExporter.drawSheetToCanvas(
-                                        canvas = drawContext.canvas.nativeCanvas,
-                                        sheet = previewSheet,
-                                        config = previewConfig,
-                                        scale = scale,
-                                        isExport = false
-                                    )
-                                    drawContext.canvas.nativeCanvas.restore()
-                                    if (isMonochrome) {
-                                        drawRect(
-                                            color = Color(0xFF1F2937).copy(alpha = 0.04f),
-                                            colorFilter = grayscaleFilter
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = if (showDragCropFrame && uncroppedSingleSheet != null) {
-                            "${tr("Drag corners, edges, or frame")} • ${
-                                if (printCropRect.isFull) tr("Full Page (100%)")
-                                else "Keep ${((printCropRect.right - printCropRect.left) * 100f).roundToInt()}% × ${((printCropRect.bottom - printCropRect.top) * 100f).roundToInt()}%"
-                            }"
-                        } else {
-                            "${tr("Print Preview")} • ${activeLayout.label} • ${
-                                if (printCropRect.isFull) tr("No extra crop")
-                                else "L ${printCropRect.leftPercent}%  T ${printCropRect.topPercent}%  R ${printCropRect.rightPercent}%  B ${printCropRect.bottomPercent}%"
-                            }"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = secondaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                previewBlock(false)
             }
         }
 
@@ -845,6 +879,8 @@ internal fun PrintOnlyCropLayoutView(
             }
         }
     }
+    }
+    }
 }
 
 @Composable
@@ -1016,7 +1052,8 @@ private fun PrintTouchDragCropFrame(
     cropRect: CropRect,
     accent: Color,
     isDark: Boolean,
-    onCropChange: (CropRect) -> Unit
+    onCropChange: (CropRect) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -1044,9 +1081,7 @@ private fun PrintTouchDragCropFrame(
     val frameBg = if (isDark) Color(0xFF181B20) else Color(0xFFE9EEF5)
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(256.dp)
+        modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(frameBg)
             .padding(14.dp),

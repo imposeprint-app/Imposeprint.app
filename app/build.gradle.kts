@@ -11,8 +11,8 @@ android {
         applicationId = "com.aistudio.pageweaver.vzkqyp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.96"
+        versionCode = 19
+        versionName = "0.97.1-preview"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

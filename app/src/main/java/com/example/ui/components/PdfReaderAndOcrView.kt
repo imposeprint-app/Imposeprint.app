@@ -542,7 +542,7 @@ fun PdfReaderAndOcrView(
                 pageCanvasContent = { pageForCanvas, blocksForCanvas ->
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 2.dp else 6.dp)
                     ) {
                         ReaderWordAdobeToolbarStrip(
                             viewMode = readerViewMode,

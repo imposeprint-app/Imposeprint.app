@@ -1059,6 +1059,7 @@ fun EditorExpressiveLandscapeTopBar(
     onToggleArrangeMode: (() -> Unit)? = null,
     onOpenArrangeSheet: (() -> Unit)? = null,
     moduleSize: WorkspaceModuleSize = WorkspaceModuleSize.NORMAL,
+    includeStatusBarInset: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -1098,7 +1099,11 @@ fun EditorExpressiveLandscapeTopBar(
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .padding(
-                    top = if (adaptiveMetrics.isCompactHeight) (statusBarTop * 0.6f) + 2.dp else statusBarTop + 4.dp,
+                    top = when {
+                        !includeStatusBarInset -> 2.dp
+                        adaptiveMetrics.isCompactHeight -> statusBarTop + 2.dp
+                        else -> statusBarTop + 4.dp
+                    },
                     start = 10.dp,
                     end = 10.dp,
                     bottom = if (adaptiveMetrics.isCompactHeight) 2.dp else 4.dp
@@ -1199,8 +1204,8 @@ fun EditorExpressiveLandscapeTopBar(
                             else -> null
                         },
                         modifier = Modifier
-                            .weight(1.05f)
-                            .widthIn(min = 196.dp, max = 330.dp)
+                            .weight(1.18f)
+                            .widthIn(min = 218.dp, max = 340.dp)
                     ) {
                         Row(
                             modifier = Modifier

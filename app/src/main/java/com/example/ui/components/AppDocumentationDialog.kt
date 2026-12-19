@@ -664,6 +664,7 @@ private fun AboutAppTabContent(
             icon = Icons.Default.VerifiedUser,
             accent = colorful.emerald,
             items = listOf(
+                "v0.97.1-preview Landscape & Customizer Fixes" to "Fixed blank Main Editor landscape canvas & status bar overlap, compacted PDF Reader & OCR landscape header, added side-by-side Print Crop landscape layout, fixed truncated Settings sidebar categories, and updated the Home Bars customizer to Home Screen only with the new capsule style.",
                 "v0.96 Rendering & Memory Optimizations" to "Cached tonal palette ColorSchemes and catalog lookups, hoisted PDF/print Paint & RectF allocations out of per-page loops, pre-allocated unit RadialGradient shaders & batched grid paths in Background Infographics, and replaced pixel-by-pixel ink sampling with row-buffered reads.",
                 "Print Queue & Touch Target Fixes" to "Wrapped Print Queue action pills with FlowRow so Share and Delete stay unclipped on compact phones, eliminated duplicate Queue error banners, fixed singular '1 job in history' grammar, and enforced 48dp minimum touch targets across studio controls.",
                 "Lifecycle & State Preservation" to "Replaced ad-hoc background executors with lifecycle-bound IO coroutines, preserved active Print Station routes, Editor sheets, and Home filters across rotation via rememberSaveable, and cleaned up orphaned temporary print PDFs.",

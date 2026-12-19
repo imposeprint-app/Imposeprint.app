@@ -372,21 +372,26 @@ fun StudioSettingsCategoryListView(
     }
 
     ProvideClampedFontScale(maxScale = 1.18f) {
-        Column(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             modifier = modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 4.dp)
-                .testTag("studio_settings_category_list"),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .testTag("studio_settings_category_list")
         ) {
+            val useTwoColumnGridByPaneWidth = maxWidth >= 520.dp
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = if (adaptiveMetrics.supportsSplitPane) 980.dp else 720.dp),
-                verticalArrangement = Arrangement.spacedBy(if (adaptiveMetrics.isCompactHeight) 8.dp else 12.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = if (useTwoColumnGridByPaneWidth) 14.dp else 10.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = if (adaptiveMetrics.supportsSplitPane) 980.dp else 720.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (adaptiveMetrics.isCompactHeight) 8.dp else 12.dp)
+                ) {
                 // 1. Top Stacked "STUDIO SETTINGS" Card (Studio Overview + Attached Search Bar)
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -720,7 +725,7 @@ fun StudioSettingsCategoryListView(
                         } else {
                             // Clean Grouped Top-Level Category Cards (2-column grid on landscape/tablet)
                             var staggerIndex = 0
-                            val useTwoColumnGrid = adaptiveMetrics.supportsSplitPane
+                            val useTwoColumnGrid = useTwoColumnGridByPaneWidth
                             groupedTopLevel.forEach { (sectionLabel, groupsInSection) ->
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
@@ -966,6 +971,7 @@ fun StudioSettingsCategoryListView(
                 }
 
                 Spacer(modifier = Modifier.height(navBarBottom + 16.dp))
+                }
             }
         }
     }

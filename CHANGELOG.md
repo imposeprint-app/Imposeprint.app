@@ -2,7 +2,16 @@
 
 Sequential versioning (`0.01`, `0.02`, `0.03`, …) with held commits per release.
 
-## [v0.96] (Current Release)
+## [v0.97.1-preview] (Current Release Preview)
+- **Tag**: `PREVIEW • v0.97.1` (`v0.97.1-preview`)
+- **Summary**: Fixes landscape layout regressions across Main Editor (restored visible sheet canvas & inspector, status-bar safe edit chrome, wider Impose / Read & OCR switcher), PDF Reader & OCR (compact single-row header & more vertical canvas room), Studio Settings (pane-width category grid instead of truncated labels), and Print Crop Studio (side-by-side drag crop preview). Retires Main Workspace from the legacy bar customizer modal (leaving the customizable on-canvas editor mode intact), restyles the Home Bars modal to match with wrapping preset chips, and promotes version metadata to `0.97.1-preview` (`versionCode = 19`).
+- **Commits**:
+  - `c971d40` — `chore(release)`: promote to `v0.97.1-preview` (`versionCode = 19`), refresh release notes, docs & updater tests.
+  - `c971c30` — `refactor(bars)`: restrict legacy bar customizer to Home Screen only with updated capsule style & wrapping preset chips; route Editor bar customization directly to the on-canvas arrange mode.
+  - `c971b20` — `fix(landscape)`: add side-by-side split layout in Print Crop Studio, compact PDF Reader & OCR header/paddings, and measure Settings sidebar pane width directly.
+  - `c971a10` — `fix(editor)`: prevent `PAGES_STRIP` from filling landscape `Row` width, add status bar insets to landscape edit controls, and widen mode switcher pill.
+
+## [v0.96]
 - **Tag**: `MAINTENANCE & PERF • v0.96` (`v0.96`)
 - **Summary**: Comprehensive Version 0.96 maintenance, code cleanup, rendering/PDF/theme performance optimization, and Print Queue / accessibility refinements: O(1) theme lookups and cached `ColorScheme` / `DefaultAppearance` computations; `@Immutable` palette models; pre-allocated unit `RadialGradient` shaders and batched `Path` grids in `BackgroundInfographicOverlay`; hoisted `Paint`/`RectF`/`Typeface` allocations out of per-page PDF rendering loops; row-buffered bitmap ink coverage calculation and non-allocating orientation inspection; single-open PDF inspection (`inspectPdfHeader`) and full 8-case EXIF orientation support with cleanup of failed temporary print PDFs; replacement of manual background `Executor` instances with lifecycle-aware `lifecycleScope` IO coroutines; `rememberSaveable` UI state restoration across rotations; and Print Queue fixes (unclipped `FlowRow` action pills, deduplicated Queue error banners, singular `"1 job in history"` grammar) plus 48dp minimum interactive touch targets.
 - **Commits**:

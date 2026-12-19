@@ -106,6 +106,54 @@ data class VersionReleaseInfo(
 
 val RELEASE_HISTORY = listOf(
     VersionReleaseInfo(
+        versionTag = "v0.97.1-preview",
+        releaseTitle = "ImposePrint v0.97.1 Release Preview",
+        badge = "PREVIEW • v0.97.1",
+        summary = "Major landscape layout overhaul across Main Editor, PDF Reader & OCR, Studio Settings, and Print Crop Studio; retired legacy workspace tab from the Home Bars modal while keeping the customizable on-canvas editor mode; restyled Home Bars customizer to match the new capsule aesthetic",
+        commits = listOf(
+            ReleaseCommit(
+                hash = "c971d40",
+                scope = "release",
+                message = "chore(release): promote to v0.97.1-preview (versionCode 19) and refresh release notes, docs & updater tests"
+            ),
+            ReleaseCommit(
+                hash = "c971c30",
+                scope = "home-bars",
+                message = "refactor(bars): keep legacy bar customizer for Home Screen only with updated capsule style & wrapping preset chips; route Main Editor bar editing directly to the on-canvas customizer"
+            ),
+            ReleaseCommit(
+                hash = "c971b20",
+                scope = "landscape",
+                message = "fix(landscape): switch Print Crop Studio to side-by-side split pane, compact PDF Reader & OCR header/cards, and size Settings sidebar grid by pane width"
+            ),
+            ReleaseCommit(
+                hash = "c971a10",
+                scope = "editor",
+                message = "fix(editor): prevent PAGES_STRIP from crushing the landscape sheet canvas & inspector to 0dp, add statusBar insets for on-canvas edit controls, and widen Read & OCR switcher pill"
+            )
+        ),
+        features = listOf(
+            ReleaseFeature(
+                title = "Fixed Landscape Main Editor Canvas & Edit Controls",
+                description = "Resolved the blank canvas issue in landscape mode, kept the Top Bar drag pill and delete badge safely below the status bar, and widened the Impose / Read & OCR switcher pill.",
+                icon = Icons.Default.Layers,
+                isNew = true
+            ),
+            ReleaseFeature(
+                title = "Landscape PDF Reader, Settings & Print Crop",
+                description = "Unified the PDF Reader & OCR landscape header into a compact single row, switched Print Crop & Layout to a side-by-side preview pane, and fixed truncated Settings sidebar categories.",
+                icon = Icons.Default.GridOn,
+                isNew = true
+            ),
+            ReleaseFeature(
+                title = "Home-Only Capsule Bar Customizer",
+                description = "Removed Main Workspace from the legacy bar customizer dialog so the Main Editor uses only the more customizable on-canvas arrange mode, and restyled Home Bars to match with unclipped wrapping presets.",
+                icon = Icons.Default.Tune,
+                isNew = true
+            )
+        )
+    ),
+    VersionReleaseInfo(
         versionTag = "v0.96",
         releaseTitle = "ImposePrint v0.96",
         badge = "MAINTENANCE & PERF • v0.96",
@@ -1090,7 +1138,7 @@ fun WhatsNewDialog(
         ) {
             FullScreenStudioTopBar(
                 title = tr("Release Notes & Commits"),
-                subtitle = tr("Sequential release history (0.01 → 0.96) & commit log"),
+                subtitle = tr("Sequential release history (0.01 → 0.97.1-preview) & commit log"),
                 navigationIcon = Icons.Default.Close,
                 navigationContentDescription = tr("Close"),
                 onNavigateBack = dismissAnimated,

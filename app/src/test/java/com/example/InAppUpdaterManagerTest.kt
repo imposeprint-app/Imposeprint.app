@@ -57,8 +57,8 @@ class InAppUpdaterManagerTest {
     fun scenario01_freshInstallDefaultsToStableChannelAndOfficialRepo() {
         val context = createTestContext()
 
-        assertEquals("0.96", InAppUpdaterManager.CURRENT_APP_VERSION)
-        assertEquals("v0.96", InAppUpdaterManager.CURRENT_APP_VERSION_DISPLAY)
+        assertEquals("0.97.1-preview", InAppUpdaterManager.CURRENT_APP_VERSION)
+        assertEquals("v0.97.1-preview", InAppUpdaterManager.CURRENT_APP_VERSION_DISPLAY)
         assertEquals("imposeprint-app/Imposeprint.app", GitHubRepositoryConfig.SLUG)
         assertEquals("https://github.com/imposeprint-app/Imposeprint.app.git", GitHubRepositoryConfig.GIT_URL)
         assertEquals(

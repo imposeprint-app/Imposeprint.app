@@ -1,6 +1,6 @@
-# ImposePrint • v0.96
+# ImposePrint • v0.97.1-preview
 
-[![Release](https://img.shields.io/badge/Version-0.96-blue.svg)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Version-0.97.1--preview-blue.svg)](CHANGELOG.md)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com)
 [![Built With](https://img.shields.io/badge/Built%20With-Google%20AI%20Studio-orange.svg)](DISCLAIMER.md)
 

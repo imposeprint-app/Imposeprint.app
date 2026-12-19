@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -776,7 +777,11 @@ fun PdfEditorScreen(
                     enter = expressiveSpringExpand(reducedMotion, speedScale),
                     exit = expressiveSpringShrink(reducedMotion, speedScale)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                    ) {
                         AnimatedVisibility(
                             visible = !workspaceLayout.isMinimized(WorkspaceModuleId.TOP_HEADER),
                             enter = expressiveSpringExpand(reducedMotion, speedScale),
@@ -861,8 +866,8 @@ fun PdfEditorScreen(
                                         viewModel.insertBlankPageAt(targetIdx)
                                     },
                                     onOpenBarCustomizer = {
-                                        barCustomizerInitialScope = BarCustomizerScope.WORKSPACE
-                                        showBarCustomizerSheet = true
+                                        isWorkspaceArrangeMode = true
+                                        showWorkspaceAddDrawer = true
                                     },
                                     onOpenMetadataSettings = { showMetadataSettings = true },
                                     isArrangeMode = isWorkspaceArrangeMode,
@@ -871,7 +876,8 @@ fun PdfEditorScreen(
                                         isWorkspaceArrangeMode = true
                                         showWorkspaceAddDrawer = true
                                     },
-                                    moduleSize = workspaceLayout.sizeOf(WorkspaceModuleId.TOP_HEADER)
+                                    moduleSize = workspaceLayout.sizeOf(WorkspaceModuleId.TOP_HEADER),
+                                    includeStatusBarInset = false
                                 )
                             }
                         }
@@ -1135,8 +1141,8 @@ fun PdfEditorScreen(
                                     showCustomGridDialog = true
                                 },
                                 onOpenBarCustomizer = {
-                                    barCustomizerInitialScope = BarCustomizerScope.WORKSPACE
-                                    showBarCustomizerSheet = true
+                                    isWorkspaceArrangeMode = true
+                                    showWorkspaceAddDrawer = true
                                 },
                                 onOpenMetadataSettings = {
                                     showMetadataSettings = true
@@ -1200,7 +1206,9 @@ fun PdfEditorScreen(
                             onResizePanelDeltaDp = { dy -> onResizeModulePanel(WorkspaceModuleId.PAGES_STRIP, dy) },
                             onDropPayload = handleWorkspaceDrop,
                             isSectionMorphBlocked = !expressiveMorphConfig.enabled || expressiveMorphConfig.isSectionBlocked(ExpressiveMorphUiSection.PAGES_STRIP),
-                            onToggleSectionMorphBlock = { onToggleSectionMorphBlock(ExpressiveMorphUiSection.PAGES_STRIP) }
+                            onToggleSectionMorphBlock = { onToggleSectionMorphBlock(ExpressiveMorphUiSection.PAGES_STRIP) },
+                            fillContentWidth = false,
+                            modifier = Modifier.fillMaxHeight()
                         ) {
                             Box(
                                 modifier = Modifier.then(
@@ -1465,8 +1473,8 @@ fun PdfEditorScreen(
                                                 viewModel.insertBlankPageAt(targetIdx)
                                             },
                                             onOpenBarCustomizer = {
-                                                barCustomizerInitialScope = BarCustomizerScope.WORKSPACE
-                                                showBarCustomizerSheet = true
+                                                isWorkspaceArrangeMode = true
+                                                showWorkspaceAddDrawer = true
                                             },
                                             onOpenMetadataSettings = { showMetadataSettings = true },
                                             isArrangeMode = isWorkspaceArrangeMode,
@@ -1740,8 +1748,8 @@ fun PdfEditorScreen(
                                             onSaveDraft = { viewModel.saveCurrentAsDraft(silent = false) },
                                             onNewDocument = launchNewDocumentPicker,
                                             onOpenBarCustomizer = {
-                                                barCustomizerInitialScope = BarCustomizerScope.WORKSPACE
-                                                showBarCustomizerSheet = true
+                                                isWorkspaceArrangeMode = true
+                                                showWorkspaceAddDrawer = true
                                             },
                                             onOpenMetadataSettings = { showMetadataSettings = true },
                                             isArrangeMode = isWorkspaceArrangeMode,
@@ -2003,9 +2011,14 @@ fun PdfEditorScreen(
                 onClearDownloadedApks = { viewModel.clearDownloadedApks() },
                 onClearAllStorage = { viewModel.clearAllStorage() },
                 onOpenBarCustomizer = { scope ->
-                    barCustomizerInitialScope = scope
                     showSettingsSheet = false
-                    showBarCustomizerSheet = true
+                    if (scope == BarCustomizerScope.WORKSPACE) {
+                        isWorkspaceArrangeMode = true
+                        showWorkspaceAddDrawer = true
+                    } else {
+                        barCustomizerInitialScope = BarCustomizerScope.HOME
+                        showBarCustomizerSheet = true
+                    }
                 },
                 onOpenMetadataSettings = {
                     showMetadataSettings = true

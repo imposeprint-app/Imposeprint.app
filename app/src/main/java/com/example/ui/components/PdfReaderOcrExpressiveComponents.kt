@@ -199,152 +199,71 @@ internal fun OcrExpressiveWorkspace(
                     if (isLandscape) {
                         Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .padding(top = statusBarTop + 6.dp, start = 12.dp, end = 12.dp, bottom = navBarBottom + 8.dp)
+                            .padding(top = statusBarTop + 2.dp, start = 10.dp, end = 10.dp, bottom = navBarBottom + 4.dp)
                     } else {
                         Modifier.padding(top = statusBarTop + 6.dp, start = 14.dp, end = 14.dp, bottom = navBarBottom + 10.dp)
                     }
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 10.dp else 10.dp)
+            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp)
         ) {
             if (isLandscape) {
                 // =============================================================
-                // LANDSCAPE UNIFIED STUDIO HEADER CAPSULE (Row 1 + Row 2 Pills)
+                // COMPACT LANDSCAPE STUDIO HEADER (Leaves maximal height for page & OCR cards)
                 // =============================================================
                 OcrGlassContainer(
-                    cornerRadius = 20.dp,
+                    cornerRadius = 18.dp,
                     backgroundColor = glassSurfaceBg,
                     border = glassBorderStroke,
                     isLiquid = isLiquid,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // Row 1: Back + Doc icon + Title/Subtitle + Right Studio Actions & Export Pill
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        OcrCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = tr("Back to Impose"),
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onBackToImpose()
+                            },
+                            size = 40.dp,
+                            tint = titleColor,
+                            modifier = Modifier.testTag("ocr_back_button")
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(0.95f).widthIn(min = 120.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
-                            OcrCircleIconButton(
-                                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = tr("Back to Impose"),
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onBackToImpose()
-                                },
-                                size = 44.dp,
-                                tint = titleColor,
-                                modifier = Modifier.testTag("ocr_back_button")
+                            Text(
+                                text = tr("PDF Reader & OCR"),
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isLiquid) Color(0xFF38BDF8).copy(alpha = 0.24f) else primaryAccent.copy(alpha = 0.14f),
-                                border = if (isLiquid) BorderStroke(1.dp, softSpecularRim) else null,
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Description,
-                                        contentDescription = null,
-                                        tint = if (isLiquid) Color.White else primaryAccent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
-                            ) {
-                                Text(
-                                    text = tr("PDF Reader & OCR Editor"),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = titleColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${tr("Page")} ${selectedPageIndex + 1} ${tr("of")} ${pages.size} • ${tr("Tap text box to edit")}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    color = subColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            // Studio Quick Actions Cluster
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (onOpenSettings != null) {
-                                    OcrCircleIconButton(
-                                        icon = Icons.Default.Settings,
-                                        contentDescription = tr("Studio Settings"),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onOpenSettings()
-                                        },
-                                        size = 42.dp,
-                                        tint = titleColor,
-                                        modifier = Modifier.testTag("ocr_landscape_settings_button")
-                                    )
-                                }
-                                if (onToggleFocusMode != null) {
-                                    OcrCircleIconButton(
-                                        icon = if (isFocusMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = tr("Focus Preview"),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onToggleFocusMode()
-                                        },
-                                        size = 42.dp,
-                                        tint = titleColor,
-                                        modifier = Modifier.testTag("ocr_landscape_focus_button")
-                                    )
-                                }
-                                if (onDirectPrint != null) {
-                                    OcrCircleIconButton(
-                                        icon = Icons.Default.Print,
-                                        contentDescription = tr("Print Station (double-tap for Android Spooler, hold for filter)"),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onDirectPrint()
-                                        },
-                                        onDoubleClick = onDirectPrintDoublePress,
-                                        onLongClick = onDirectPrintLongPress,
-                                        size = 42.dp,
-                                        tint = titleColor,
-                                        modifier = Modifier.testTag("ocr_landscape_print_button")
-                                    )
-                                }
-                                if (onExportClick != null) {
-                                    OcrGradientPillButton(
-                                        label = tr("Export"),
-                                        icon = Icons.Default.FileUpload,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onExportClick()
-                                        },
-                                        modifier = Modifier.testTag("ocr_landscape_export_button")
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "${tr("Page")} ${selectedPageIndex + 1}/${pages.size} • ${tr("Tap text to edit")}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                color = subColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
-                        // Row 2: 4 Horizontal Action Pills (Auto Smart, Deskew + Binarize, Guides On, + Add)
+                        // Compact scrollable OCR action pills integrated right into the single header row
                         val preprocessActive = enableDeskew || enableBinarize
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .weight(1.45f)
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OcrLandscapeActionPill(
@@ -359,7 +278,7 @@ internal fun OcrExpressiveWorkspace(
                                 modifier = Modifier.testTag("ocr_scan_button")
                             )
                             OcrLandscapeActionPill(
-                                label = tr("Deskew + Binarize"),
+                                label = tr("Deskew"),
                                 icon = Icons.Default.CropFree,
                                 isHighlighted = preprocessActive,
                                 isSubtleHighlight = true,
@@ -370,7 +289,7 @@ internal fun OcrExpressiveWorkspace(
                                 modifier = Modifier.testTag("ocr_landscape_preprocess_toggle")
                             )
                             OcrLandscapeActionPill(
-                                label = if (showRegionGuides) tr("Guides On") else tr("Guides Off"),
+                                label = if (showRegionGuides) tr("Guides") else tr("No Guides"),
                                 icon = Icons.Default.GridView,
                                 isHighlighted = showRegionGuides,
                                 isSubtleHighlight = true,
@@ -390,6 +309,64 @@ internal fun OcrExpressiveWorkspace(
                                 },
                                 modifier = Modifier.testTag("ocr_add_text_button")
                             )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (onOpenSettings != null) {
+                                OcrCircleIconButton(
+                                    icon = Icons.Default.Settings,
+                                    contentDescription = tr("Studio Settings"),
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onOpenSettings()
+                                    },
+                                    size = 38.dp,
+                                    tint = titleColor,
+                                    modifier = Modifier.testTag("ocr_landscape_settings_button")
+                                )
+                            }
+                            if (onToggleFocusMode != null) {
+                                OcrCircleIconButton(
+                                    icon = if (isFocusMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = tr("Focus Preview"),
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onToggleFocusMode()
+                                    },
+                                    size = 38.dp,
+                                    tint = titleColor,
+                                    modifier = Modifier.testTag("ocr_landscape_focus_button")
+                                )
+                            }
+                            if (onDirectPrint != null) {
+                                OcrCircleIconButton(
+                                    icon = Icons.Default.Print,
+                                    contentDescription = tr("Print Station (double-tap for Android Spooler, hold for filter)"),
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onDirectPrint()
+                                    },
+                                    onDoubleClick = onDirectPrintDoublePress,
+                                    onLongClick = onDirectPrintLongPress,
+                                    size = 38.dp,
+                                    tint = titleColor,
+                                    modifier = Modifier.testTag("ocr_landscape_print_button")
+                                )
+                            }
+                            if (onExportClick != null) {
+                                OcrGradientPillButton(
+                                    label = tr("Export"),
+                                    icon = Icons.Default.FileUpload,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onExportClick()
+                                    },
+                                    modifier = Modifier.testTag("ocr_landscape_export_button")
+                                )
+                            }
                         }
                     }
                 }
@@ -569,10 +546,10 @@ internal fun OcrExpressiveWorkspace(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(
-                                    horizontal = if (isLandscape) 12.dp else 8.dp,
-                                    vertical = if (isLandscape) 10.dp else 8.dp
+                                    horizontal = if (isLandscape) 8.dp else 8.dp,
+                                    vertical = if (isLandscape) 6.dp else 8.dp
                                 ),
-                            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 6.dp)
+                            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
                         ) {
                             // Compact Preview Header Row (keeps Fullscreen Expand button off the scanned page content)
                             val expandInteraction = remember { MutableInteractionSource() }
@@ -695,8 +672,11 @@ internal fun OcrExpressiveWorkspace(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(
+                                horizontal = if (isLandscape) 10.dp else 12.dp,
+                                vertical = if (isLandscape) 8.dp else 12.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp)
                     ) {
                         // Header: [Doc Icon] Recognised Text (N) + Circular Copy Button
                         Row(
@@ -994,7 +974,7 @@ internal fun OcrExpressiveWorkspace(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 6.dp, vertical = if (isLandscape) 2.dp else 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -1014,7 +994,7 @@ internal fun OcrExpressiveWorkspace(
 
                         Text(
                             text = "${tr("Page")} ${selectedPageIndex + 1} ${tr("of")} ${pages.size} • ${currentPage.textEdits.size} ${tr("text edits")}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp),
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = if (isLandscape) 12.sp else 13.5.sp),
                             fontWeight = FontWeight.Bold,
                             color = titleColor,
                             textAlign = TextAlign.Center,
