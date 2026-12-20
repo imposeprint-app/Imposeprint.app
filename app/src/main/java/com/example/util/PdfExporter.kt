@@ -1503,7 +1503,7 @@ object PdfExporter {
                     PdfOcrAndEditHelper.initIfNeeded(context)
                     applyPdfMetadataAndSecurity(outFile, config)
                 } catch (postErr: Throwable) {
-                    postErr.printStackTrace()
+                    AppLogger.w("PdfExporter", "PDF metadata/security post-process failed", postErr)
                 }
             }
             outFile.exists() && outFile.length() > 0L
@@ -1546,7 +1546,7 @@ object PdfExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("PdfExporter", "Failed to export sheets to PDF URI", e)
             false
         } finally {
             try { tempFile?.delete() } catch (_: Exception) {}
@@ -1587,7 +1587,7 @@ object PdfExporter {
             try { cacheFile?.delete() } catch (_: Exception) {}
             throw ce
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("PdfExporter", "Failed to export sheets to cache PDF", e)
             try { cacheFile?.delete() } catch (_: Exception) {}
             null
         }

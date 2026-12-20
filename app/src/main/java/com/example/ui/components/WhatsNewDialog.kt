@@ -106,6 +106,54 @@ data class VersionReleaseInfo(
 
 val RELEASE_HISTORY = listOf(
     VersionReleaseInfo(
+        versionTag = "v0.97.2-beta",
+        releaseTitle = "ImposePrint v0.97.2 Beta",
+        badge = "BETA • v0.97.2",
+        summary = "Smooth rounded corners on back/return transitions in Blur mode, faster and snappier animations across navigation and controls, debug-gated structured logging, coroutine migration for remaining thread pools, tightened multi-file share filters, and modularized UI components",
+        commits = listOf(
+            ReleaseCommit(
+                hash = "c972d40",
+                scope = "release",
+                message = "chore(release): promote to v0.97.2-beta (versionCode 20) and refresh release notes, docs & updater tests"
+            ),
+            ReleaseCommit(
+                hash = "c972c30",
+                scope = "motion",
+                message = "feat(motion): round and clip corners smoothly during back/return transitions in Blur mode and speed up springs, navigation, and control animations"
+            ),
+            ReleaseCommit(
+                hash = "c972b20",
+                scope = "concurrency",
+                message = "refactor(runtime): migrate remaining manual thread pools to coroutines and replace raw stack traces with debug-gated AppLogger"
+            ),
+            ReleaseCommit(
+                hash = "c972a10",
+                scope = "cleanup",
+                message = "refactor(ui): tighten multi-file share MIME filters and split oversized UI files into focused companion modules"
+            )
+        ),
+        features = listOf(
+            ReleaseFeature(
+                title = "Smooth Rounded Blur-Mode Back Corners",
+                description = "Eliminated sharp rectangular edges when backing out or returning to previous screens with Blur enabled, matching the rounded geometry of blur-off mode.",
+                icon = Icons.Default.Layers,
+                isNew = true
+            ),
+            ReleaseFeature(
+                title = "Faster, Snappier Animations",
+                description = "Tuned spring stiffness and transition durations across navigation, dialogs, settings, and interactive controls for noticeably quicker response while honoring reduced-motion settings.",
+                icon = Icons.Default.AutoAwesome,
+                isNew = true
+            ),
+            ReleaseFeature(
+                title = "Under-the-Hood Hardening & Modularity",
+                description = "Moved remaining print and strip-rendering worker pools to coroutines, replaced raw stack traces with debug-only logging, tightened share intent filters, and split large UI helper files.",
+                icon = Icons.Default.Tune,
+                isNew = true
+            )
+        )
+    ),
+    VersionReleaseInfo(
         versionTag = "v0.97.1-preview",
         releaseTitle = "ImposePrint v0.97.1 Release Preview",
         badge = "PREVIEW • v0.97.1",
@@ -1138,7 +1186,7 @@ fun WhatsNewDialog(
         ) {
             FullScreenStudioTopBar(
                 title = tr("Release Notes & Commits"),
-                subtitle = tr("Sequential release history (0.01 → 0.97.1-preview) & commit log"),
+                subtitle = tr("Sequential release history (0.01 → 0.97.2-beta) & commit log"),
                 navigationIcon = Icons.Default.Close,
                 navigationContentDescription = tr("Close"),
                 onNavigateBack = dismissAnimated,

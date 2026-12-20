@@ -19,4 +19,5 @@ debug.keystore.base64
 public/assets/aistudio/
 release-artifacts/
 release-assets/
+.kotlin/
 

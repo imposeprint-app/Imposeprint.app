@@ -169,7 +169,7 @@ object OcrImageEnhancer {
                 }
             }
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("OcrImageEnhancer", "Document image enhancement failed", t)
             null
         }
     }
@@ -356,7 +356,7 @@ object OcrImageEnhancer {
 
             Bitmap.createBitmap(outPixels, w, h, Bitmap.Config.ARGB_8888)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("OcrImageEnhancer", "Document bitmap enhancement failed", t)
             null
         }
     }

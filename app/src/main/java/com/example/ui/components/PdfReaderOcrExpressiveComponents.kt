@@ -74,6 +74,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -598,6 +599,7 @@ internal fun OcrExpressiveWorkspace(
                                     },
                                     shadowElevation = 2.dp,
                                     modifier = Modifier
+                                        .minimumInteractiveComponentSize()
                                         .size(36.dp)
                                         .tactileSpringPress(expandInteraction, pressedScale = 0.92f)
                                         .clip(CircleShape)
@@ -1454,6 +1456,7 @@ private fun OcrLandscapeActionPill(
 
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .height(42.dp)
             .tactileSpringPress(interaction, pressedScale = 0.95f)
             .shadow(

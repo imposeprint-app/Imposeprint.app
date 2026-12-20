@@ -109,7 +109,7 @@ object PdfRendererHelper {
             runCatching { pdfFile.delete() }
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "PDF operation failed", t)
             runCatching { pdfFile.delete() }
             return emptyList()
         }
@@ -196,7 +196,7 @@ object PdfRendererHelper {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "PDF render error", t)
             emptyList()
         } finally {
             pool.close()
@@ -371,7 +371,7 @@ object PdfRendererHelper {
                 emptyList()
             }
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "PDF render error", t)
             emptyList()
         }
     }
@@ -647,7 +647,7 @@ object PdfRendererHelper {
 
             Bitmap.createBitmap(source, leftPx, topPx, widthPx, heightPx)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "Bitmap transform error", t)
             source
         }
     }
@@ -771,7 +771,7 @@ object PdfRendererHelper {
                 }
             }
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "PDF file write error", t)
             runCatching { tmpFile.delete() }
         } finally {
             try { pdfDoc?.close() } catch (_: Exception) {}
@@ -850,7 +850,7 @@ object PdfRendererHelper {
             }
             Pair(finalBmp, orientedDims)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "PDF page render error", t)
             null
         } finally {
             try { page?.close() } catch (_: Exception) {}
@@ -1015,7 +1015,7 @@ object PdfRendererHelper {
             page.render(bitmap, null, matrix, renderMode)
             bitmap
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfRendererHelper", "PDF page render error", t)
             null
         } finally {
             try { page?.close() } catch (_: Exception) {}
@@ -1725,7 +1725,7 @@ object PdfRendererHelper {
                 }
                 return samplePages.map { it.copy(pdfFilePath = file.absolutePath) }
             } catch (e: Exception) {
-                e.printStackTrace()
+                AppLogger.w("PdfRendererHelper", "PDF cleanup/close error", e)
             } finally {
                 try { pdfDoc.close() } catch (_: Exception) {}
             }

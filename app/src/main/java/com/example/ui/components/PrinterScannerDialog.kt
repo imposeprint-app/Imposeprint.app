@@ -61,6 +61,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -1179,9 +1180,10 @@ fun PrinterScannerDialog(
                                                     .background(Color.White)
                                                     .border(1.dp, hairline, RoundedCornerShape(12.dp))
                                             ) {
-                                                if (thumb != null) {
+                                                val currentThumb = thumb
+                                                if (currentThumb != null) {
                                                     Image(
-                                                        bitmap = thumb!!,
+                                                        bitmap = currentThumb,
                                                         contentDescription = "${tr("Scanned page")} ${idx + 1}",
                                                         contentScale = ContentScale.Crop,
                                                         modifier = Modifier.fillMaxSize()
@@ -1219,6 +1221,7 @@ fun PrinterScannerDialog(
                                                     modifier = Modifier
                                                         .align(Alignment.TopEnd)
                                                         .padding(5.dp)
+                                                        .minimumInteractiveComponentSize()
                                                         .size(22.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {

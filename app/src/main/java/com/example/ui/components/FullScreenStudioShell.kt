@@ -158,11 +158,28 @@ fun StudioOverlaySlot(
                 )
             }
 
+            val backCornerDp = PredictiveBackMath.computeCornerRadiusDp(
+                PredictiveBackMath.easeProgress(predictiveBackState.visualProgress)
+            )
+            val motionCornerDp = PredictiveBackMath.computeScaleCornerRadiusDp(dialogMotion.scale.value)
+            val activeCornerDp = maxOf(backCornerDp, motionCornerDp)
+            val activeCornerShape = if (activeCornerDp > 0.25f) RoundedCornerShape(activeCornerDp.dp) else null
+
             Box(
                 modifier = entry.modifierState
                     .fillMaxSize()
-                    .expressiveDialogMotion(dialogMotion)
+                    .expressiveDialogMotion(dialogMotion, clipRoundedCorners = true)
                     .predictiveBackTransform(predictiveBackState, clipCorners = true)
+                    .then(
+                        if (activeCornerShape != null) {
+                            Modifier.graphicsLayer {
+                                shape = activeCornerShape
+                                clip = true
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -196,10 +213,14 @@ fun StudioOverlaySlot(
                 }
 
                 // LAYER 0: Blurred exact previous screen + subtle theme tint/aurora (or opaque fallback if blur OFF)
+                // Directly clip the Haze RenderNode layer with the active corner shape so blur mode always renders smooth rounded corners.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(0f)
+                        .then(
+                            if (activeCornerShape != null) Modifier.clip(activeCornerShape) else Modifier
+                        )
                         .then(
                             if (isBlurActive && windowBlurReady && !disableHeavyShaders) {
                                 Modifier.hazeSource(studioBgHazeState, zIndex = 0f)
@@ -212,6 +233,9 @@ fun StudioOverlaySlot(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .then(
+                                    if (activeCornerShape != null) Modifier.clip(activeCornerShape) else Modifier
+                                )
                                 .hazeEffect(
                                     state = belowHazeState,
                                     style = fullStudioBlurStyle
@@ -438,11 +462,21 @@ fun FullScreenStudioDialog(
                 )
             }
 
+            val fallbackBackCornerDp = PredictiveBackMath.computeCornerRadiusDp(
+                PredictiveBackMath.easeProgress(predictiveBackState.visualProgress)
+            )
+            val fallbackMotionCornerDp = PredictiveBackMath.computeScaleCornerRadiusDp(dialogMotion.scale.value)
+            val fallbackActiveCornerDp = maxOf(fallbackBackCornerDp, fallbackMotionCornerDp)
+            val fallbackCornerShape = if (fallbackActiveCornerDp > 0.25f) RoundedCornerShape(fallbackActiveCornerDp.dp) else null
+
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .expressiveDialogMotion(dialogMotion)
+                    .expressiveDialogMotion(dialogMotion, clipRoundedCorners = true)
                     .predictiveBackTransform(predictiveBackState, clipCorners = true)
+                    .then(
+                        if (fallbackCornerShape != null) Modifier.clip(fallbackCornerShape) else Modifier
+                    )
             ) {
                 val studioBgHazeState = rememberHazeState()
                 Box(

@@ -501,6 +501,9 @@ fun ReaderReadAloudBar(
                 override fun onError(utteranceId: String?) {
                     isPlaying = false
                 }
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    isPlaying = false
+                }
             })
             engine.speak(target.text, TextToSpeech.QUEUE_FLUSH, null, "pw_read_$safeIdx")
         }

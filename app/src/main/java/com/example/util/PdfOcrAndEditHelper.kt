@@ -43,7 +43,7 @@ object PdfOcrAndEditHelper {
                 PDFBoxResourceLoader.init(appCtx)
                 isPdfBoxInitialized = true
             } catch (e: Throwable) {
-                e.printStackTrace()
+                AppLogger.w("PdfOcrAndEditHelper", "PDFBox init error", e)
             }
         }
         if (!isMlKitInitialized) {
@@ -179,7 +179,7 @@ object PdfOcrAndEditHelper {
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfOcrAndEditHelper", "OCR extraction error", t)
             val emergencyVector = if (page.pdfFilePath != null) extractPdfBoxCandidateLines(page) else emptyList()
             if (emergencyVector.isNotEmpty()) {
                 val blocks = materializeEditableBlocks(emergencyVector, safeBitmap, page)
@@ -266,7 +266,7 @@ object PdfOcrAndEditHelper {
         val recognizer = try {
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfOcrAndEditHelper", "OCR pipeline error", t)
             return PipelineExecutionResult(emptyList(), OcrEngineTier.LOCAL_CONTRAST_FALLBACK)
         }
 
@@ -499,7 +499,7 @@ object PdfOcrAndEditHelper {
                             if (cont.isActive) cont.resume(text)
                         }
                         .addOnFailureListener { exc ->
-                            exc.printStackTrace()
+                            AppLogger.w("PdfOcrAndEditHelper", "ML Kit OCR failure", exc)
                             if (cont.isActive) cont.resume(null)
                         }
                         .addOnCanceledListener {
@@ -545,7 +545,7 @@ object PdfOcrAndEditHelper {
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfOcrAndEditHelper", "OCR text extraction error", t)
             emptyList()
         }
     }
@@ -722,7 +722,7 @@ object PdfOcrAndEditHelper {
                 OcrImageEnhancer.coalescePdfSpans(rawSpans)
             }
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfOcrAndEditHelper", "Vector text extraction error", t)
             emptyList()
         }
     }
@@ -876,7 +876,7 @@ object PdfOcrAndEditHelper {
             }
             blocks
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("PdfOcrAndEditHelper", "Fallback text extraction error", t)
             emptyList()
         } finally {
             if (enhanced !== bitmap && !enhanced.isRecycled) {

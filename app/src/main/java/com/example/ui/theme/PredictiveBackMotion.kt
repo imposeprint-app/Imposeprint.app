@@ -106,8 +106,8 @@ class PredictiveBackState {
             animatedVisualProgress.animateTo(
                 targetValue = 0f,
                 animationSpec = spring(
-                    dampingRatio = 0.85f,
-                    stiffness = Spring.StiffnessMedium
+                    dampingRatio = 0.80f,
+                    stiffness = 680f
                 )
             )
         } else {
@@ -180,10 +180,18 @@ object PredictiveBackMath {
         return if (swipeEdge == BackEventCompat.EDGE_RIGHT) 0.22f else 0.78f
     }
 
-    /** Subtle corner rounding while shrinking a full-screen surface during predictive back. */
+    /** Smooth corner rounding while shrinking a full-screen surface during predictive back. */
     fun computeCornerRadiusDp(progress: Float): Float {
         val p = progress.coerceIn(0f, 1f)
-        return 28f * p
+        if (p <= 0.001f) return 0f
+        // Ramp smoothly early so even small back pulls or returns never show sharp 90° edges
+        return (32f * easeProgress((p * 1.35f).coerceIn(0f, 1f))).coerceIn(0f, 32f)
+    }
+
+    /** Computes matching rounded corner radius when a full-screen surface scales during open/dismiss. */
+    fun computeScaleCornerRadiusDp(scale: Float): Float {
+        val shrinkFraction = ((1f - scale.coerceIn(0.85f, 1f)) / 0.10f).coerceIn(0f, 1f)
+        return computeCornerRadiusDp(shrinkFraction)
     }
 
     /** Gentle opacity feedback during predictive back without making content unreadable. */
@@ -240,7 +248,7 @@ fun SafePredictiveBackHandler(
             runCatching { latestOnBackCommitted() }
             // If this composable stays mounted (e.g. internal step-back), smoothly spring back to 0f.
             cancelScope.launch {
-                delay(180L)
+                delay(110L)
                 if (state.isCommitted) {
                     state.animateCancelToZero()
                 }
@@ -297,9 +305,9 @@ fun Modifier.predictiveBackTransform(
             alpha = PredictiveBackMath.computeAlpha(p)
             if (clipCorners) {
                 val radiusDp = PredictiveBackMath.computeCornerRadiusDp(p)
-                if (radiusDp > 0.5f) {
+                if (radiusDp > 0.25f) {
                     shape = RoundedCornerShape(radiusDp.dp)
-                    shadowElevation = (14.dp * p).toPx()
+                    shadowElevation = (16.dp * p).toPx()
                     clip = true
                 }
             }

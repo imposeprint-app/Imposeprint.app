@@ -65,6 +65,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -503,7 +504,7 @@ fun PrintSavingsDialog(
                                         color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.14f) else themedCardContainerColor(MaterialTheme.colorScheme.surface),
                                         contentColor = studioTitleColor,
                                         border = BorderStroke(1.dp, if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.22f) else cardBorder),
-                                        modifier = Modifier.size(36.dp).testTag("copies_minus_btn")
+                                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).testTag("copies_minus_btn")
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Text("−", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -521,7 +522,7 @@ fun PrintSavingsDialog(
                                         color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.14f) else themedCardContainerColor(MaterialTheme.colorScheme.surface),
                                         contentColor = colorful.cyan,
                                         border = BorderStroke(1.dp, colorful.cyan.copy(alpha = 0.55f)),
-                                        modifier = Modifier.size(36.dp).testTag("copies_plus_btn")
+                                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).testTag("copies_plus_btn")
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(Icons.Default.Add, contentDescription = tr("Increase copies"), modifier = Modifier.size(16.dp))

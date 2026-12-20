@@ -208,7 +208,7 @@ fun PageWeaverApp(
                     viewModel.importScannedUris(context, rawUris, isNewDocument = true)
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                com.example.util.AppLogger.w("PageWeaverApp", "Home scan import failed", e)
                 Toast.makeText(
                     context,
                     com.example.util.LocaleHelper.translate("Could not process scanned pages. Please try again."),
@@ -229,7 +229,7 @@ fun PageWeaverApp(
                     viewModel.importScannedUris(context, rawUris, isNewDocument = false)
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                com.example.util.AppLogger.w("PageWeaverApp", "Editor scan import failed", e)
                 Toast.makeText(
                     context,
                     com.example.util.LocaleHelper.translate("Could not process scanned pages. Please try again."),
@@ -296,13 +296,13 @@ fun PageWeaverApp(
                     }
                 }
                 .addOnFailureListener { e ->
-                    e.printStackTrace()
+                    com.example.util.AppLogger.w("PageWeaverApp", "Document scanner intent failed", e)
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         launchGmsScannerWithFallback(isNewDoc, forSmartCopy, attemptIndex + 1)
                     }
                 }
         } catch (e: Exception) {
-            e.printStackTrace()
+            com.example.util.AppLogger.w("PageWeaverApp", "Document scanner launch failed", e)
             launchGmsScannerWithFallback(isNewDoc, forSmartCopy, attemptIndex + 1)
         }
     }
@@ -460,14 +460,14 @@ fun PageWeaverApp(
                     androidx.compose.animation.EnterTransition.None
                 } else {
                     slideInHorizontally(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.70f, 440f, navSpeedScale, false)
-                    ) { width -> width / 5 } +
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.72f, 700f, navSpeedScale, false)
+                    ) { width -> width / 6 } +
                         fadeIn(
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(220, navSpeedScale, false)
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(140, navSpeedScale, false)
                         ) +
                         scaleIn(
                             initialScale = 0.96f,
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.68f, 460f, navSpeedScale, false)
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.70f, 720f, navSpeedScale, false)
                         )
                 }
             },
@@ -476,10 +476,10 @@ fun PageWeaverApp(
                     androidx.compose.animation.ExitTransition.None
                 } else {
                     scaleOut(
-                        targetScale = 0.94f,
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(240, navSpeedScale, false)
+                        targetScale = 0.95f,
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(145, navSpeedScale, false)
                     ) + fadeOut(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(190, navSpeedScale, false)
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(115, navSpeedScale, false)
                     )
                 }
             },
@@ -488,10 +488,10 @@ fun PageWeaverApp(
                     androidx.compose.animation.EnterTransition.None
                 } else {
                     scaleIn(
-                        initialScale = 1.04f,
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.72f, 460f, navSpeedScale, false)
+                        initialScale = 1.03f,
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.74f, 740f, navSpeedScale, false)
                     ) + fadeIn(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(210, navSpeedScale, false)
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(135, navSpeedScale, false)
                     )
                 }
             },
@@ -500,13 +500,13 @@ fun PageWeaverApp(
                     androidx.compose.animation.ExitTransition.None
                 } else {
                     slideOutHorizontally(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(230, navSpeedScale, false)
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(145, navSpeedScale, false)
                     ) { width -> width / 6 } +
                         scaleOut(
-                            targetScale = 0.92f,
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(230, navSpeedScale, false)
+                            targetScale = 0.94f,
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(145, navSpeedScale, false)
                         ) + fadeOut(
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(190, navSpeedScale, false)
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(115, navSpeedScale, false)
                         )
                 }
             }

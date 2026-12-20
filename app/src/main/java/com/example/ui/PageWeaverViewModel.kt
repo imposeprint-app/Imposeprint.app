@@ -2179,7 +2179,7 @@ class PageWeaverViewModel(
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                t.printStackTrace()
+                com.example.util.AppLogger.w("PageWeaverViewModel", "Export operation failed", t)
                 success = false
                 _statusMessage.value = "Failed to export $formatLabel."
             } finally {
@@ -2257,7 +2257,7 @@ class PageWeaverViewModel(
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                t.printStackTrace()
+                com.example.util.AppLogger.w("PageWeaverViewModel", "Quick save operation failed", t)
                 result = MultiFormatExporter.QuickSaveResult(
                     success = false,
                     errorMessage = t.localizedMessage ?: "Failed to save $formatLabel."
@@ -2321,7 +2321,7 @@ class PageWeaverViewModel(
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                t.printStackTrace()
+                com.example.util.AppLogger.w("PageWeaverViewModel", "File preparation failed", t)
                 readyFile = null
             } finally {
                 deleteStagedTempIfDistinct(tempExportFile, readyFile)

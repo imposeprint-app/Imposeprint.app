@@ -246,7 +246,7 @@ object DocumentImportConverter {
                 readStreamCapped(input, maxBytes)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("DocumentImportConverter", "Handled import exception", e)
             null
         }
     }
@@ -469,7 +469,7 @@ object DocumentImportConverter {
                 eventType = parser.next()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("DocumentImportConverter", "Handled import exception", e)
         }
         return blocks
     }
@@ -539,7 +539,7 @@ object DocumentImportConverter {
                     eventType = parser.next()
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                AppLogger.w("DocumentImportConverter", "Handled import exception", e)
             }
 
             val title = paragraphs.firstOrNull() ?: "Slide $slideNum"
@@ -1581,7 +1581,7 @@ object DocumentImportConverter {
                 totalPages
             }
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("DocumentImportConverter", "Handled import conversion error", t)
             0
         }
 
@@ -1787,7 +1787,7 @@ object DocumentImportConverter {
                 targetSlides.size
             }
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("DocumentImportConverter", "Handled import conversion error", t)
             0
         }
 

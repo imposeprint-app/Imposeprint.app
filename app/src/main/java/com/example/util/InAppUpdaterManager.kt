@@ -247,7 +247,7 @@ internal sealed class ClassifiedRelease {
  */
 object InAppUpdaterManager {
 
-    const val CURRENT_APP_VERSION = "0.97.1-preview"
+    const val CURRENT_APP_VERSION = "0.97.2-beta"
     const val CURRENT_APP_VERSION_DISPLAY = "v$CURRENT_APP_VERSION"
     val CURRENT_APP_VERSION_FILE_SAFE: String = "v${CURRENT_APP_VERSION.replace(' ', '-')}"
     private val USER_AGENT = "ImposePrint-Updater/${CURRENT_APP_VERSION.replace(' ', '-')}"

@@ -188,7 +188,7 @@ object MultiFormatExporter {
             try { stagedFile.delete() } catch (_: Exception) {}
             throw ce
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Staged export failed", e)
             try { stagedFile.delete() } catch (_: Exception) {}
             false to null
         }
@@ -545,7 +545,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Quick save failed", t)
             QuickSaveResult(
                 success = false,
                 errorMessage = t.localizedMessage ?: "Failed to save ${options.format.shortLabel} file."
@@ -738,7 +738,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Quick save failed", t)
             QuickSaveResult(
                 success = false,
                 errorMessage = t.localizedMessage ?: "Failed to save ${options.format.shortLabel} file."
@@ -1094,7 +1094,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -1211,7 +1211,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -1395,7 +1395,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -1794,7 +1794,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -1856,7 +1856,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -2045,7 +2045,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -2163,7 +2163,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export format error", t)
             false
         }
     }
@@ -2396,7 +2396,7 @@ object MultiFormatExporter {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("MultiFormatExporter", "Export write error", e)
             false
         }
     }

@@ -83,7 +83,7 @@ class UserPreferencesManager(private val context: Context) {
                 }
                 return parsed
             } catch (e: Exception) {
-                e.printStackTrace()
+                AppLogger.w("UserPreferencesManager", "Failed to parse stored preferences", e)
             }
         }
         runCatching { database.putPreferenceString(KEY_V005_DEFAULTS_MIGRATED, "true") }
@@ -285,7 +285,7 @@ class UserPreferencesManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("UserPreferencesManager", "Failed to save preferences", e)
         }
     }
 

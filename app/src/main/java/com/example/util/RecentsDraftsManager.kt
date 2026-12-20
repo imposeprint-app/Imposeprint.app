@@ -130,7 +130,7 @@ class RecentsDraftsManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("RecentsDraftsManager", "Failed to load recents", e)
             synchronized(recentsLock) {
                 if (!hasRecentsMutation) _recents.value = emptyList()
             }
@@ -162,7 +162,7 @@ class RecentsDraftsManager(private val context: Context) {
                 try {
                     database.replaceAllRecents(_recents.value)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    AppLogger.w("RecentsDraftsManager", "Failed to save recents", e)
                 }
             }
         }
@@ -516,7 +516,7 @@ class RecentsDraftsManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.w("RecentsDraftsManager", "Failed to load drafts", e)
             synchronized(draftsLock) {
                 if (!hasDraftsMutation) _drafts.value = emptyList()
             }
@@ -548,7 +548,7 @@ class RecentsDraftsManager(private val context: Context) {
                 try {
                     database.replaceAllDrafts(_drafts.value, ::serializeConfigToJson)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    AppLogger.w("RecentsDraftsManager", "Failed to save drafts", e)
                 }
             }
         }

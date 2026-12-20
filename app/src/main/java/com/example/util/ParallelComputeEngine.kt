@@ -4,20 +4,19 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.Closeable
 import java.io.File
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.ThreadFactory
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -29,23 +28,14 @@ import java.util.concurrent.atomic.AtomicReference
  */
 object ParallelComputeEngine {
 
-    private val threadCounter = AtomicInteger(1)
-
     /**
-     * Dedicated daemon CPU pool sized to all available CPU cores for synchronous strip-parallel
-     * pixel kernels (such as binarization and luminance passes) that may be called from blocking IO code.
+     * Bounded coroutine scope on Dispatchers.Default for synchronous strip-parallel pixel kernels
+     * (such as binarization and luminance passes) called from blocking IO workers.
      */
-    private val stripExecutor: ExecutorService by lazy {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val stripScope: CoroutineScope by lazy {
         val cores = Runtime.getRuntime().availableProcessors().coerceIn(2, 12)
-        Executors.newFixedThreadPool(
-            cores,
-            ThreadFactory { runnable ->
-                Thread(runnable, "PW-CPU-${threadCounter.getAndIncrement()}").apply {
-                    isDaemon = true
-                    priority = Thread.NORM_PRIORITY
-                }
-            }
-        )
+        CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(cores))
     }
 
     private val dispatcherCache = java.util.concurrent.ConcurrentHashMap<Int, CoroutineDispatcher>()
@@ -139,7 +129,7 @@ object ParallelComputeEngine {
                 latch.countDown()
                 continue
             }
-            stripExecutor.execute {
+            stripScope.launch {
                 try {
                     stripAction(start, end)
                 } catch (t: Throwable) {

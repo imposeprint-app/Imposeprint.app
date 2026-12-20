@@ -26,8 +26,15 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 import java.util.UUID
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 object PdfPrintHelper {
@@ -35,9 +42,9 @@ object PdfPrintHelper {
     private const val TAG = "PdfPrintHelper"
     private const val STREAM_BUFFER_BYTES = 65536
 
-    private val printIoExecutor = Executors.newFixedThreadPool(2) { r ->
-        Thread(r, "ImposePrint-PrintIO").apply { isDaemon = true }
-    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val printIoScope: CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(2))
 
     /**
      * Track active Activity instance weakly so print service requests resolve to an Activity
@@ -156,69 +163,61 @@ object PdfPrintHelper {
                 return
             }
 
-            val future: Future<*> = try {
-                printIoExecutor.submit {
-                    try {
-                        if (cancellationSignal?.isCanceled == true || Thread.currentThread().isInterrupted) {
-                            dispatchCancelled()
-                            return@submit
-                        }
+            val job: Job = printIoScope.launch {
+                try {
+                    if (cancellationSignal?.isCanceled == true || !isActive) {
+                        dispatchCancelled()
+                        return@launch
+                    }
 
-                        // Await file flush only if not already ready, honoring cancellation immediately
-                        var retries = 0
-                        while ((!file.exists() || file.length() == 0L) && retries < 10 && cancellationSignal?.isCanceled != true) {
-                            try {
-                                Thread.sleep(35)
-                            } catch (_: InterruptedException) {
-                                Thread.currentThread().interrupt()
-                                break
-                            }
-                            retries++
-                        }
+                    // Await file flush only if not already ready, honoring cancellation immediately
+                    var retries = 0
+                    while ((!file.exists() || file.length() == 0L) && retries < 10 && cancellationSignal?.isCanceled != true && isActive) {
+                        delay(35L)
+                        retries++
+                    }
 
-                        if (cancellationSignal?.isCanceled == true || Thread.currentThread().isInterrupted) {
-                            dispatchCancelled()
-                            return@submit
-                        }
+                    if (cancellationSignal?.isCanceled == true || !isActive) {
+                        dispatchCancelled()
+                        return@launch
+                    }
 
-                        if (!file.exists() || file.length() == 0L) {
-                            Log.e(TAG, "PDF file missing or empty at onLayout: ${file.absolutePath}")
-                            dispatchFailed("PDF file is invalid or missing.")
-                            return@submit
-                        }
+                    if (!file.exists() || file.length() == 0L) {
+                        Log.e(TAG, "PDF file missing or empty at onLayout: ${file.absolutePath}")
+                        dispatchFailed("PDF file is invalid or missing.")
+                        return@launch
+                    }
 
-                        val realCount = getPdfPageCount(file)
-                        totalPageCount = if (realCount > 0) realCount else 1
+                    val realCount = getPdfPageCount(file)
+                    totalPageCount = if (realCount > 0) realCount else 1
 
-                        if (cancellationSignal?.isCanceled == true || Thread.currentThread().isInterrupted) {
-                            dispatchCancelled()
-                            return@submit
-                        }
+                    if (cancellationSignal?.isCanceled == true || !isActive) {
+                        dispatchCancelled()
+                        return@launch
+                    }
 
-                        val printInfo = PrintDocumentInfo.Builder(documentName)
-                            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                            .setPageCount(totalPageCount)
-                            .build()
+                    val printInfo = PrintDocumentInfo.Builder(documentName)
+                        .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                        .setPageCount(totalPageCount)
+                        .build()
 
-                        val changed = newAttributes != oldAttributes
-                        dispatchFinished(printInfo, changed)
-                    } catch (t: Throwable) {
-                        if (cancellationSignal?.isCanceled == true) {
-                            dispatchCancelled()
-                        } else {
-                            Log.e(TAG, "Error during print layout", t)
-                            dispatchFailed(t.localizedMessage ?: "Layout computation failed")
-                        }
+                    val changed = newAttributes != oldAttributes
+                    dispatchFinished(printInfo, changed)
+                } catch (_: CancellationException) {
+                    dispatchCancelled()
+                } catch (t: Throwable) {
+                    if (cancellationSignal?.isCanceled == true) {
+                        dispatchCancelled()
+                    } else {
+                        Log.e(TAG, "Error during print layout", t)
+                        dispatchFailed(t.localizedMessage ?: "Layout computation failed")
                     }
                 }
-            } catch (t: Throwable) {
-                dispatchFailed(t.localizedMessage ?: "Print executor unavailable")
-                return
             }
 
             runCatching {
                 cancellationSignal?.setOnCancelListener {
-                    runCatching { future.cancel(true) }
+                    job.cancel()
                     dispatchCancelled()
                 }
             }
@@ -271,73 +270,65 @@ object PdfPrintHelper {
                 return
             }
 
-            val future: Future<*> = try {
-                printIoExecutor.submit {
-                    var input: FileInputStream? = null
-                    var output: FileOutputStream? = null
+            val job: Job = printIoScope.launch {
+                var input: FileInputStream? = null
+                var output: FileOutputStream? = null
 
-                    try {
-                        var retries = 0
-                        while ((!file.exists() || file.length() == 0L) && retries < 10 && cancellationSignal?.isCanceled != true) {
-                            try {
-                                Thread.sleep(35)
-                            } catch (_: InterruptedException) {
-                                Thread.currentThread().interrupt()
-                                break
-                            }
-                            retries++
-                        }
-
-                        if (cancellationSignal?.isCanceled == true || Thread.currentThread().isInterrupted) {
-                            dispatchCancelled()
-                            return@submit
-                        }
-
-                        if (!file.exists() || file.length() == 0L) {
-                            Log.e(TAG, "PDF file missing or empty at onWrite: ${file.absolutePath}")
-                            dispatchFailed("PDF file is invalid or missing.")
-                            return@submit
-                        }
-
-                        input = FileInputStream(file)
-                        output = FileOutputStream(destination.fileDescriptor)
-
-                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
-                        var bytesRead: Int
-
-                        while (input.read(buffer).also { bytesRead = it } >= 0) {
-                            if (cancellationSignal?.isCanceled == true || Thread.currentThread().isInterrupted) {
-                                dispatchCancelled()
-                                return@submit
-                            }
-                            output.write(buffer, 0, bytesRead)
-                        }
-                        output.flush()
-
-                        // Because onWrite writes the complete PDF file verbatim to destination,
-                        // always report PageRange.ALL_PAGES so PrintSpooler accurately indexes any subset.
-                        dispatchFinished(arrayOf(PageRange.ALL_PAGES))
-                    } catch (t: Throwable) {
-                        if (cancellationSignal?.isCanceled == true) {
-                            dispatchCancelled()
-                        } else {
-                            Log.e(TAG, "Error writing to print destination", t)
-                            dispatchFailed(t.localizedMessage ?: "Print writing failed")
-                        }
-                    } finally {
-                        try { input?.close() } catch (_: Exception) {}
-                        // Do NOT close output wrapping destination.fileDescriptor,
-                        // as ParcelFileDescriptor is owned and closed by the print system.
+                try {
+                    var retries = 0
+                    while ((!file.exists() || file.length() == 0L) && retries < 10 && cancellationSignal?.isCanceled != true && isActive) {
+                        delay(35L)
+                        retries++
                     }
+
+                    if (cancellationSignal?.isCanceled == true || !isActive) {
+                        dispatchCancelled()
+                        return@launch
+                    }
+
+                    if (!file.exists() || file.length() == 0L) {
+                        Log.e(TAG, "PDF file missing or empty at onWrite: ${file.absolutePath}")
+                        dispatchFailed("PDF file is invalid or missing.")
+                        return@launch
+                    }
+
+                    input = FileInputStream(file)
+                    output = FileOutputStream(destination.fileDescriptor)
+
+                    val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                    var bytesRead: Int
+
+                    while (input.read(buffer).also { bytesRead = it } >= 0) {
+                        if (cancellationSignal?.isCanceled == true || !isActive) {
+                            dispatchCancelled()
+                            return@launch
+                        }
+                        output.write(buffer, 0, bytesRead)
+                    }
+                    output.flush()
+
+                    // Because onWrite writes the complete PDF file verbatim to destination,
+                    // always report PageRange.ALL_PAGES so PrintSpooler accurately indexes any subset.
+                    dispatchFinished(arrayOf(PageRange.ALL_PAGES))
+                } catch (_: CancellationException) {
+                    dispatchCancelled()
+                } catch (t: Throwable) {
+                    if (cancellationSignal?.isCanceled == true) {
+                        dispatchCancelled()
+                    } else {
+                        Log.e(TAG, "Error writing to print destination", t)
+                        dispatchFailed(t.localizedMessage ?: "Print writing failed")
+                    }
+                } finally {
+                    try { input?.close() } catch (_: Exception) {}
+                    // Do NOT close output wrapping destination.fileDescriptor,
+                    // as ParcelFileDescriptor is owned and closed by the print system.
                 }
-            } catch (t: Throwable) {
-                dispatchFailed(t.localizedMessage ?: "Print executor unavailable")
-                return
             }
 
             runCatching {
                 cancellationSignal?.setOnCancelListener {
-                    runCatching { future.cancel(true) }
+                    job.cancel()
                     dispatchCancelled()
                 }
             }

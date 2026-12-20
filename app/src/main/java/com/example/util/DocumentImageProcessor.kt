@@ -228,7 +228,7 @@ object DocumentImageProcessor {
             }
             Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("DocumentImageProcessor", "Binarization failed", t)
             null
         } finally {
             val copy = softwareCopy
@@ -376,7 +376,7 @@ object DocumentImageProcessor {
             }
             estimateSkewFromLuminance(lum, sw, sh)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("DocumentImageProcessor", "Skew estimation failed", t)
             0f
         } finally {
             if (downsampled != null && downsampled !== source && downsampled !== softwareCopy && !downsampled.isRecycled) {
@@ -419,7 +419,7 @@ object DocumentImageProcessor {
             canvas.drawBitmap(source, matrix, paint)
             out to DeskewTransform(srcW, srcH, dstW, dstH, correctionAngleDeg)
         } catch (t: Throwable) {
-            t.printStackTrace()
+            AppLogger.w("DocumentImageProcessor", "Deskew failed", t)
             null
         }
     }

@@ -11,8 +11,8 @@ android {
         applicationId = "com.aistudio.pageweaver.vzkqyp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.97.1-preview"
+        versionCode = 20
+        versionName = "0.97.2-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -61,6 +61,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isReturnDefaultValues = true

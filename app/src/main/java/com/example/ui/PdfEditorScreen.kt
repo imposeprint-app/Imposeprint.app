@@ -713,9 +713,17 @@ fun PdfEditorScreen(
             )
         }
 
+        val editorBackCornerDp = com.example.ui.theme.PredictiveBackMath.computeCornerRadiusDp(
+            com.example.ui.theme.PredictiveBackMath.easeProgress(subOverlayPredictiveBackState.visualProgress)
+        )
+        val editorBackCornerShape = if (editorBackCornerDp > 0.25f) RoundedCornerShape(editorBackCornerDp.dp) else null
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    if (editorBackCornerShape != null) Modifier.clip(editorBackCornerShape) else Modifier
+                )
                 .then(
                     if (editorBlurCaptureActive) {
                         Modifier
@@ -1172,6 +1180,11 @@ fun PdfEditorScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(
+                            if (isFocusMode || workspaceLayout.isMinimized(WorkspaceModuleId.TOP_HEADER)) {
+                                Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                            } else Modifier
+                        )
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .padding(
                             start = if (isCompactLandscapeHeight) 6.dp else 10.dp,

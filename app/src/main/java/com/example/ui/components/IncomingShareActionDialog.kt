@@ -282,6 +282,7 @@ fun IncomingShareActionDialog(
                             verticalAlignment = Alignment.Top
                         ) {
                             // Left pane: File visual preview + dimensions
+                            val safePrimary = primaryFile ?: stagedFiles.first()
                             Column(
                                 modifier = Modifier
                                     .weight(0.42f)
@@ -290,7 +291,7 @@ fun IncomingShareActionDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 IncomingFilePreviewTile(
-                                    primaryFile = primaryFile!!,
+                                    primaryFile = safePrimary,
                                     previewBitmap = previewBitmap,
                                     totalCount = stagedFiles.size,
                                     compact = true
@@ -335,8 +336,9 @@ fun IncomingShareActionDialog(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            val safePrimary = primaryFile ?: stagedFiles.first()
                             IncomingFilePreviewTile(
-                                primaryFile = primaryFile!!,
+                                primaryFile = safePrimary,
                                 previewBitmap = previewBitmap,
                                 totalCount = stagedFiles.size,
                                 compact = adaptive.isCompactHeight
@@ -399,9 +401,10 @@ private fun IncomingFilePreviewTile(
                 .padding(10.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (previewBitmap != null) {
+            val currentBitmap = previewBitmap
+            if (currentBitmap != null) {
                 Image(
-                    bitmap = previewBitmap!!.asImageBitmap(),
+                    bitmap = currentBitmap.asImageBitmap(),
                     contentDescription = primaryFile.displayName,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier

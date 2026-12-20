@@ -538,7 +538,7 @@ object VectorPdfWriter {
             outDoc.save(outFile)
             outFile.exists() && outFile.length() > 0L
         } catch (e: Throwable) {
-            e.printStackTrace()
+            AppLogger.w("VectorPdfWriter", "Failed to write vector PDF", e)
             false
         } finally {
             try { outDoc.close() } catch (_: Throwable) {}
@@ -590,7 +590,7 @@ object VectorPdfWriter {
             importedForms[key] = pair
             pair
         } catch (e: Throwable) {
-            e.printStackTrace()
+            AppLogger.w("VectorPdfWriter", "Failed to resolve vector form", e)
             if (!sourceDocs.containsKey(path)) {
                 failedSourcePaths.add(path)
             }

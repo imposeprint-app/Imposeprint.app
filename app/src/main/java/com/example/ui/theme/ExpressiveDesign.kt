@@ -189,40 +189,40 @@ fun rememberAnimationSpeedScale(): Float {
  */
 object ExpressiveMotion {
     // Small control tactile compression & release (snappy bounce with clean settle)
-    val controlPress = spring<Float>(dampingRatio = 0.52f, stiffness = 760f)
-    val controlPressDp = spring<Dp>(dampingRatio = 0.56f, stiffness = 740f)
+    val controlPress = spring<Float>(dampingRatio = 0.54f, stiffness = 1050f)
+    val controlPressDp = spring<Dp>(dampingRatio = 0.58f, stiffness = 1020f)
 
     // Fast spatial response for small controls, pills, and icons
-    val fastSpatial = spring<Float>(dampingRatio = 0.58f, stiffness = 680f)
-    val fastSpatialDp = spring<Dp>(dampingRatio = 0.58f, stiffness = 680f)
+    val fastSpatial = spring<Float>(dampingRatio = 0.60f, stiffness = 980f)
+    val fastSpatialDp = spring<Dp>(dampingRatio = 0.60f, stiffness = 980f)
 
     // Playful tactile overshoot for selection indicators, cards & pill activation
-    val tactileOvershoot = spring<Float>(dampingRatio = 0.50f, stiffness = 560f)
-    val bouncyScale = spring<Float>(dampingRatio = 0.46f, stiffness = 520f)
+    val tactileOvershoot = spring<Float>(dampingRatio = 0.52f, stiffness = 820f)
+    val bouncyScale = spring<Float>(dampingRatio = 0.48f, stiffness = 780f)
 
     // Medium spatial physics for cards, thumbnails, dialogs, and navigation transitions
-    val defaultSpatial = spring<Float>(dampingRatio = 0.62f, stiffness = 460f)
-    val defaultSpatialDp = spring<Dp>(dampingRatio = 0.62f, stiffness = 460f)
-    val defaultSpatialIntOffset = spring<IntOffset>(dampingRatio = 0.64f, stiffness = 460f)
-    val defaultSpatialIntSize = spring<IntSize>(dampingRatio = 0.64f, stiffness = 440f)
+    val defaultSpatial = spring<Float>(dampingRatio = 0.66f, stiffness = 720f)
+    val defaultSpatialDp = spring<Dp>(dampingRatio = 0.66f, stiffness = 720f)
+    val defaultSpatialIntOffset = spring<IntOffset>(dampingRatio = 0.68f, stiffness = 720f)
+    val defaultSpatialIntSize = spring<IntSize>(dampingRatio = 0.68f, stiffness = 680f)
 
-    // Heavy panels (bottom tool dock, collapsible strip, drawers): playful weight with smooth settle
-    val heavyPanel = spring<Float>(dampingRatio = 0.68f, stiffness = 360f)
-    val heavyPanelIntSize = spring<IntSize>(dampingRatio = 0.68f, stiffness = 380f)
-    val heavyPanelIntOffset = spring<IntOffset>(dampingRatio = 0.68f, stiffness = 360f)
+    // Heavy panels (bottom tool dock, collapsible strip, drawers): responsive weight with smooth settle
+    val heavyPanel = spring<Float>(dampingRatio = 0.72f, stiffness = 560f)
+    val heavyPanelIntSize = spring<IntSize>(dampingRatio = 0.72f, stiffness = 580f)
+    val heavyPanelIntOffset = spring<IntOffset>(dampingRatio = 0.72f, stiffness = 560f)
 
-    // Navigation & mode transitions (crisp bouncy slide with spatial continuity)
-    val navigationOffset = spring<IntOffset>(dampingRatio = 0.66f, stiffness = 440f)
-    val navigationFade = spring<Float>(dampingRatio = 0.90f, stiffness = 540f)
+    // Navigation & mode transitions (crisp, fast bouncy slide with spatial continuity)
+    val navigationOffset = spring<IntOffset>(dampingRatio = 0.70f, stiffness = 680f)
+    val navigationFade = spring<Float>(dampingRatio = 0.92f, stiffness = 860f)
 
     // Liquid Glass subtle specular/elevation touch response
-    val glassTouch = spring<Float>(dampingRatio = 0.68f, stiffness = 660f)
+    val glassTouch = spring<Float>(dampingRatio = 0.70f, stiffness = 940f)
 
     // Slow critically damped settle (overscroll & large surfaces without bounce)
-    val slowSpatial = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 260f)
+    val slowSpatial = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f)
 
     // Color / tonal state transitions (critically smooth, zero flash)
-    val effects = spring<Color>(dampingRatio = 0.88f, stiffness = 500f)
+    val effects = spring<Color>(dampingRatio = 0.90f, stiffness = 760f)
 
     fun <T> respectReducedMotion(
         reducedMotion: Boolean,
@@ -269,8 +269,8 @@ fun expressiveSpringExpand(
     } else {
         expandVertically(
             expandFrom = Alignment.Top,
-            animationSpec = ExpressiveMotion.scaledSpring(0.68f, 380f, speedScale, false)
-        ) + fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.90f, 540f, speedScale, false))
+            animationSpec = ExpressiveMotion.scaledSpring(0.70f, 620f, speedScale, false)
+        ) + fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.92f, 840f, speedScale, false))
     }
 
 fun expressiveSpringShrink(
@@ -282,8 +282,8 @@ fun expressiveSpringShrink(
     } else {
         shrinkVertically(
             shrinkTowards = Alignment.Top,
-            animationSpec = ExpressiveMotion.scaledSpring(0.68f, 380f, speedScale, false)
-        ) + fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.70f, 680f, speedScale, false))
+            animationSpec = ExpressiveMotion.scaledSpring(0.72f, 640f, speedScale, false)
+        ) + fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.78f, 920f, speedScale, false))
     }
 
 /**
@@ -298,28 +298,36 @@ fun expressiveContentTransform(
         return EnterTransition.None togetherWith ExitTransition.None
     }
     val enterFade = fadeIn(
-        animationSpec = ExpressiveMotion.scaledTween(190, speedScale, false)
+        animationSpec = ExpressiveMotion.scaledTween(125, speedScale, false)
     )
     val exitFade = fadeOut(
-        animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false)
+        animationSpec = ExpressiveMotion.scaledTween(90, speedScale, false)
     )
     if (slideDirection == 0) {
         val enterScale = scaleIn(
-            initialScale = 0.97f,
-            animationSpec = ExpressiveMotion.scaledSpring(0.76f, 520f, speedScale, false)
+            initialScale = 0.96f,
+            animationSpec = ExpressiveMotion.scaledSpring(0.72f, 780f, speedScale, false)
         )
-        return (enterFade + enterScale) togetherWith exitFade
+        val exitScale = scaleOut(
+            targetScale = 0.98f,
+            animationSpec = ExpressiveMotion.scaledTween(90, speedScale, false)
+        )
+        return (enterFade + enterScale) togetherWith (exitFade + exitScale)
     }
     val dir = if (slideDirection > 0) 1 else -1
     val enterSlide = slideInHorizontally(
         initialOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() * dir },
-        animationSpec = ExpressiveMotion.scaledSpring(0.74f, 480f, speedScale, false)
+        animationSpec = ExpressiveMotion.scaledSpring(0.74f, 740f, speedScale, false)
     )
     val exitSlide = slideOutHorizontally(
         targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() * dir },
-        animationSpec = ExpressiveMotion.scaledTween(150, speedScale, false)
+        animationSpec = ExpressiveMotion.scaledTween(100, speedScale, false)
     )
-    return (enterFade + enterSlide) togetherWith (exitFade + exitSlide)
+    val enterScale = scaleIn(
+        initialScale = 0.97f,
+        animationSpec = ExpressiveMotion.scaledSpring(0.74f, 760f, speedScale, false)
+    )
+    return (enterFade + enterSlide + enterScale) togetherWith (exitFade + exitSlide)
 }
 
 /**
@@ -406,7 +414,7 @@ class ExpressiveDialogMotionController(
         }
         scope.launch {
             try {
-                val exitMs = ExpressiveMotion.scaledDuration(125, speedScale, false)
+                val exitMs = ExpressiveMotion.scaledDuration(90, speedScale, false)
                 launch {
                     alpha.animateTo(
                         0f,
@@ -415,12 +423,12 @@ class ExpressiveDialogMotionController(
                 }
                 launch {
                     scale.animateTo(
-                        0.91f,
-                        animationSpec = ExpressiveMotion.scaledSpring(0.78f, 620f, speedScale, false)
+                        0.92f,
+                        animationSpec = ExpressiveMotion.scaledSpring(0.80f, 880f, speedScale, false)
                     )
                 }
                 slideY.animateTo(
-                    32f,
+                    24f,
                     animationSpec = tween(exitMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                 )
             } finally {
@@ -444,7 +452,7 @@ class ExpressiveDialogMotionController(
         }
         scope.launch {
             try {
-                val exitMs = ExpressiveMotion.scaledDuration(95, speedScale, false)
+                val exitMs = ExpressiveMotion.scaledDuration(68, speedScale, false)
                 launch {
                     scale.animateTo(
                         0.94f,
@@ -478,9 +486,9 @@ fun rememberExpressiveDialogController(): ExpressiveDialogMotionController {
             scale.snapTo(1f)
             slideY.snapTo(0f)
         } else {
-            launch { alpha.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.90f, 540f, latestSpeedScale, false)) }
-            launch { scale.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.50f, 560f, latestSpeedScale, false)) }
-            launch { slideY.animateTo(0f, animationSpec = ExpressiveMotion.scaledSpring(0.62f, 460f, latestSpeedScale, false)) }
+            launch { alpha.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.92f, 840f, latestSpeedScale, false)) }
+            launch { scale.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.56f, 820f, latestSpeedScale, false)) }
+            launch { slideY.animateTo(0f, animationSpec = ExpressiveMotion.scaledSpring(0.68f, 720f, latestSpeedScale, false)) }
         }
     }
     return remember(scope, alpha, scale, slideY) {
@@ -495,12 +503,24 @@ fun rememberExpressiveDialogController(): ExpressiveDialogMotionController {
     }
 }
 
-fun Modifier.expressiveDialogMotion(controller: ExpressiveDialogMotionController): Modifier =
+fun Modifier.expressiveDialogMotion(
+    controller: ExpressiveDialogMotionController,
+    clipRoundedCorners: Boolean = false
+): Modifier =
     this.graphicsLayer {
+        val currentScale = controller.scale.value
         alpha = controller.alpha.value.coerceIn(0f, 1f)
-        scaleX = controller.scale.value
-        scaleY = controller.scale.value
+        scaleX = currentScale
+        scaleY = currentScale
         translationY = controller.slideY.value
+        if (clipRoundedCorners) {
+            val radiusDp = PredictiveBackMath.computeScaleCornerRadiusDp(currentScale)
+            if (radiusDp > 0.25f) {
+                shape = RoundedCornerShape(radiusDp.dp)
+                shadowElevation = (14.dp * (radiusDp / 32f)).toPx()
+                clip = true
+            }
+        }
     }
 
 @Composable
@@ -517,24 +537,24 @@ fun ExpressiveStaggeredReveal(
         if (reducedMotion) {
             visible = true
         } else {
-            val scaledDelay = ExpressiveMotion.scaledDuration(delayMillis, speedScale, false)
+            val scaledDelay = ExpressiveMotion.scaledDuration((delayMillis * 0.65f).toInt(), speedScale, false)
             if (scaledDelay > 0) delay(scaledDelay.toLong())
             visible = true
         }
     }
     val alphaState = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = ExpressiveMotion.scaledSpring(0.90f, 540f, speedScale, reducedMotion),
+        animationSpec = ExpressiveMotion.scaledSpring(0.92f, 840f, speedScale, reducedMotion),
         label = "stagger_alpha"
     )
     val offsetYState = animateFloatAsState(
-        targetValue = if (visible) 0f else initialOffsetYDp,
-        animationSpec = ExpressiveMotion.scaledSpring(0.58f, 440f, speedScale, reducedMotion),
+        targetValue = if (visible) 0f else initialOffsetYDp * 0.8f,
+        animationSpec = ExpressiveMotion.scaledSpring(0.64f, 700f, speedScale, reducedMotion),
         label = "stagger_offset_y"
     )
     val scaleState = animateFloatAsState(
-        targetValue = if (visible) 1f else 0.95f,
-        animationSpec = ExpressiveMotion.scaledSpring(0.56f, 460f, speedScale, reducedMotion),
+        targetValue = if (visible) 1f else 0.96f,
+        animationSpec = ExpressiveMotion.scaledSpring(0.62f, 720f, speedScale, reducedMotion),
         label = "stagger_scale"
     )
     val density = androidx.compose.ui.platform.LocalDensity.current

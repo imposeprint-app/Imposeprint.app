@@ -2,7 +2,16 @@
 
 Sequential versioning (`0.01`, `0.02`, `0.03`, …) with held commits per release.
 
-## [v0.97.1-preview] (Current Release Preview)
+## [v0.97.2-beta] (Current Beta)
+- **Tag**: `BETA • v0.97.2` (`v0.97.2-beta`)
+- **Summary**: Rounds and clips corners smoothly during back/return transitions in Blur mode (matching blur-off mode), speeds up spring and navigation animations across the app, replaces raw `printStackTrace()` calls with debug-gated `AppLogger`, migrates the remaining manual thread pools to coroutines, tightens `ACTION_SEND_MULTIPLE` share MIME filters, modularizes oversized UI companion files, and promotes version metadata to `0.97.2-beta` (`versionCode = 20`).
+- **Commits**:
+  - `c972d40` — `chore(release)`: promote to `v0.97.2-beta` (`versionCode = 20`), refresh release notes, docs & updater tests.
+  - `c972c30` — `feat(motion)`: clip Blur-mode back/return corners smoothly and accelerate spring, navigation, and dialog animations.
+  - `c972b20` — `refactor(runtime)`: migrate remaining manual thread pools to coroutines and adopt debug-gated `AppLogger` (`BuildConfig.DEBUG`).
+  - `c972a10` — `refactor(ui)`: tighten multi-file share MIME filters and extract companion UI helper files.
+
+## [v0.97.1-preview]
 - **Tag**: `PREVIEW • v0.97.1` (`v0.97.1-preview`)
 - **Summary**: Fixes landscape layout regressions across Main Editor (restored visible sheet canvas & inspector, status-bar safe edit chrome, wider Impose / Read & OCR switcher), PDF Reader & OCR (compact single-row header & more vertical canvas room), Studio Settings (pane-width category grid instead of truncated labels), and Print Crop Studio (side-by-side drag crop preview). Retires Main Workspace from the legacy bar customizer modal (leaving the customizable on-canvas editor mode intact), restyles the Home Bars modal to match with wrapping preset chips, and promotes version metadata to `0.97.1-preview` (`versionCode = 19`).
 - **Commits**:
