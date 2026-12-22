@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.util.Log
+import com.example.util.AppLogger
 import android.util.Xml
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -192,7 +192,7 @@ object EsclScannerManager {
                         activeListeners.add(listener)
                         startedAny = true
                     } catch (t: Throwable) {
-                        Log.w(TAG, "Failed to start eSCL NSD discovery for $serviceType", t)
+                        AppLogger.w(TAG, "Failed to start eSCL NSD discovery for $serviceType", t)
                     }
                 }
                 _isDiscovering.value = startedAny
@@ -383,7 +383,7 @@ object EsclScannerManager {
                 )
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to resolve eSCL scanner ${serviceInfo.serviceName}", t)
+            AppLogger.w(TAG, "Failed to resolve eSCL scanner ${serviceInfo.serviceName}", t)
         }
     }
 
@@ -525,7 +525,7 @@ object EsclScannerManager {
                 }
                 throw ce
             } catch (t: Throwable) {
-                Log.w(TAG, "eSCL scan failed on ${device.name}", t)
+                AppLogger.w(TAG, "eSCL scan failed on ${device.name}", t)
                 val msg = t.localizedMessage ?: "Unable to communicate with scanner"
                 _scanProgress.value = _scanProgress.value.copy(
                     isScanning = false,
@@ -731,7 +731,7 @@ object EsclScannerManager {
                 event = parser.next()
             }
         } catch (t: Throwable) {
-            Log.d(TAG, "Error parsing eSCL ScannerCapabilities XML: ${t.localizedMessage}")
+            AppLogger.d(TAG, "Error parsing eSCL ScannerCapabilities XML: ${t.localizedMessage}")
         }
 
         val state = parseScannerStateFromXml(statusXml)

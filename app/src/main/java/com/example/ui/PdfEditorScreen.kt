@@ -723,18 +723,9 @@ fun PdfEditorScreen(
             )
         }
 
-        val editorBackCornerDpProvider = remember(subOverlayPredictiveBackState) {
-            {
-                com.example.ui.theme.PredictiveBackMath.computeCornerRadiusDp(
-                    subOverlayPredictiveBackState.visualProgress
-                )
-            }
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .liveRoundedCornerClip(editorBackCornerDpProvider)
                 .then(
                     if (editorBlurCaptureActive) {
                         Modifier

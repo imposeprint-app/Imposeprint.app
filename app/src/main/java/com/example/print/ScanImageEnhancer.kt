@@ -8,7 +8,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.util.Log
+import com.example.util.AppLogger
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.PI
@@ -149,7 +149,7 @@ object ScanImageEnhancer {
                 enhancedPaperWhite = didWhiten
             )
         } catch (t: Throwable) {
-            Log.w(TAG, "Scan image enhancement skipped: ${t.localizedMessage}")
+            AppLogger.w(TAG, "Scan image enhancement skipped: ${t.localizedMessage}")
             return ScanEnhancementResult()
         } finally {
             try {

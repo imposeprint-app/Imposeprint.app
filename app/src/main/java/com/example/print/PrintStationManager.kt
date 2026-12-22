@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.util.Log
+import com.example.util.AppLogger
 import com.example.model.PaperSize
 import com.example.model.PdfOptimizationPreset
 import com.example.model.SheetOrientation
@@ -497,7 +497,7 @@ object PrintStationManager {
             systemPluginBackendPrinter = systemPluginBackendPrinter.copy(description = summary)
             rebuildPrintersList()
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to query installed Android print plugins", t)
+            AppLogger.w(TAG, "Failed to query installed Android print plugins", t)
         }
     }
 
@@ -539,11 +539,11 @@ object PrintStationManager {
                         override fun onDiscoveryStopped(serviceType: String) = Unit
 
                         override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                            Log.w(TAG, "NSD startDiscovery failed for $serviceType (code=$errorCode)")
+                            AppLogger.w(TAG, "NSD startDiscovery failed for $serviceType (code=$errorCode)")
                         }
 
                         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                            Log.w(TAG, "NSD stopDiscovery failed for $serviceType (code=$errorCode)")
+                            AppLogger.w(TAG, "NSD stopDiscovery failed for $serviceType (code=$errorCode)")
                         }
                     }
                     try {
@@ -551,7 +551,7 @@ object PrintStationManager {
                         activeListeners.add(listener)
                         startedAny = true
                     } catch (t: Throwable) {
-                        Log.w(TAG, "Unable to start NSD discovery for $serviceType", t)
+                        AppLogger.w(TAG, "Unable to start NSD discovery for $serviceType", t)
                     }
                 }
                 _isScanning.value = startedAny
@@ -739,7 +739,7 @@ object PrintStationManager {
                 )
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to resolve NSD printer ${serviceInfo.serviceName}", t)
+            AppLogger.w(TAG, "Failed to resolve NSD printer ${serviceInfo.serviceName}", t)
         }
     }
 
@@ -904,7 +904,7 @@ object PrintStationManager {
                 )
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to load saved manual printers", t)
+            AppLogger.w(TAG, "Failed to load saved manual printers", t)
         }
     }
 
@@ -928,7 +928,7 @@ object PrintStationManager {
                 .putString(KEY_MANUAL_PRINTERS, arr.toString())
                 .apply()
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to persist manual printers", t)
+            AppLogger.w(TAG, "Failed to persist manual printers", t)
         }
     }
 
@@ -967,7 +967,7 @@ object PrintStationManager {
                 }
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "Failed to stage PDF into Print Station spool", t)
+            AppLogger.e(TAG, "Failed to stage PDF into Print Station spool", t)
             runCatching { spoolFile.delete() }
             return null
         }
@@ -1907,7 +1907,7 @@ object PrintStationManager {
             }
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            Log.d(TAG, "Get-Printer-Attributes probe failed for ${printer.host}:${printer.port} (tls=$useTls): ${t.localizedMessage}")
+            AppLogger.d(TAG, "Get-Printer-Attributes probe failed for ${printer.host}:${printer.port} (tls=$useTls): ${t.localizedMessage}")
             null
         } finally {
             try { socket?.close() } catch (_: Throwable) {}
@@ -1992,7 +1992,7 @@ object PrintStationManager {
             val status = parseIppStatusCode(bodyBytes)
             httpCode in 200..299 && status in 0x0000..0x00FF
         } catch (t: Throwable) {
-            Log.d(TAG, "IPP Cancel-Job failed for job #$remoteJobId ($remoteJobUri): ${t.localizedMessage}")
+            AppLogger.d(TAG, "IPP Cancel-Job failed for job #$remoteJobId ($remoteJobUri): ${t.localizedMessage}")
             false
         } finally {
             try { socket?.close() } catch (_: Throwable) {}
@@ -2136,7 +2136,7 @@ object PrintStationManager {
             )
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            Log.w(TAG, "PWG Raster background print failed for ${printer.name}", t)
+            AppLogger.w(TAG, "PWG Raster background print failed for ${printer.name}", t)
             val diag = PrinterErrorCatalog.diagnoseNetworkError(t, printer.host, printer.port)
             PrintDispatchResult(
                 success = false,
@@ -2300,7 +2300,7 @@ object PrintStationManager {
             }
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            Log.w(TAG, "Direct ${if (useTls) "IPPS" else "IPP"} ($documentFormat) failed for ${printer.host}:${printer.port}", t)
+            AppLogger.w(TAG, "Direct ${if (useTls) "IPPS" else "IPP"} ($documentFormat) failed for ${printer.host}:${printer.port}", t)
             val diag = PrinterErrorCatalog.diagnoseNetworkError(t, printer.host, printer.port)
             PrintDispatchResult(
                 success = false,
@@ -2563,7 +2563,7 @@ object PrintStationManager {
             PrintDispatchResult(true, "Streamed to ${printer.name} (Port $targetPort)")
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            Log.w(TAG, "Raw TCP transmission failed for ${printer.host}:$targetPort", t)
+            AppLogger.w(TAG, "Raw TCP transmission failed for ${printer.host}:$targetPort", t)
             val diag = PrinterErrorCatalog.diagnoseNetworkError(t, printer.host, targetPort)
             PrintDispatchResult(
                 success = false,
@@ -2681,7 +2681,7 @@ object PrintStationManager {
             }
             _jobs.value = loaded.sortedByDescending { it.createdAtMs }
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to load Print Station jobs index", t)
+            AppLogger.w(TAG, "Failed to load Print Station jobs index", t)
         }
     }
 
@@ -2722,7 +2722,7 @@ object PrintStationManager {
             }
             File(getSpoolDirectory(context), JOBS_INDEX_FILE).writeText(arr.toString())
         } catch (t: Throwable) {
-            Log.w(TAG, "Failed to persist Print Station jobs index", t)
+            AppLogger.w(TAG, "Failed to persist Print Station jobs index", t)
         }
     }
 }

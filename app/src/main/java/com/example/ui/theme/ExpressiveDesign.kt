@@ -2707,7 +2707,7 @@ fun applyAndroid16DialogWindowBlur(
 }
 
 /**
- * Android 16 / 17 Real-Time Backdrop Blur Modifier powered by Haze 2.2.0.
+ * Android 16 / 17 Real-Time Backdrop Blur Modifier powered by Haze 1.7.2.
  * Automatically captures live background + scrollable content via [hazeState], applies
  * smooth Gaussian blur + subtle anti-banding noise frost, and cleanly bypasses when App Blur is OFF.
  */
@@ -2801,7 +2801,6 @@ fun Material3ExpressiveBlurBackdrop(
 
     Box(
         modifier = modifier
-            .clip(shape)
             .android16BackdropBlur(
                 cornerRadius = cornerRadius,
                 shape = shape,

@@ -1,7 +1,7 @@
 package com.example.print
 
 import android.content.Context
-import android.util.Log
+import com.example.util.AppLogger
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -97,7 +97,7 @@ object LocalLanTlsPinStore {
                     val pinned = getPinnedFingerprint(appCtx, cleanHost)
                     if (pinned == null) {
                         savePinnedFingerprint(appCtx, cleanHost, fingerprint)
-                        Log.i(TAG, "Pinned local device TLS cert for $cleanHost ($fingerprint)")
+                        AppLogger.i(TAG, "Pinned local device TLS cert for $cleanHost ($fingerprint)")
                     } else if (!pinned.equals(fingerprint, ignoreCase = true)) {
                         // Allow benign printer self-signed cert renewal only if explicitly cleared;
                         // reject unexpected certificate swaps to protect LAN print/scan privacy.

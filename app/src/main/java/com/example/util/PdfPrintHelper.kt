@@ -17,7 +17,6 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
-import android.util.Log
 import androidx.core.content.FileProvider
 import com.example.model.PaperSize
 import com.example.model.SheetOrientation
@@ -95,7 +94,7 @@ object PdfPrintHelper {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to inspect PDF header for ${file.name}", e)
+            AppLogger.w(TAG, "Unable to inspect PDF header for ${file.name}", e)
             0 to null
         }
     }
@@ -183,7 +182,7 @@ object PdfPrintHelper {
                     }
 
                     if (!file.exists() || file.length() == 0L) {
-                        Log.e(TAG, "PDF file missing or empty at onLayout: ${file.absolutePath}")
+                        AppLogger.e(TAG, "PDF file missing or empty at onLayout: ${file.name}")
                         dispatchFailed("PDF file is invalid or missing.")
                         return@launch
                     }
@@ -209,7 +208,7 @@ object PdfPrintHelper {
                     if (cancellationSignal?.isCanceled == true) {
                         dispatchCancelled()
                     } else {
-                        Log.e(TAG, "Error during print layout", t)
+                        AppLogger.e(TAG, "Error during print layout", t)
                         dispatchFailed(t.localizedMessage ?: "Layout computation failed")
                     }
                 }
@@ -287,7 +286,7 @@ object PdfPrintHelper {
                     }
 
                     if (!file.exists() || file.length() == 0L) {
-                        Log.e(TAG, "PDF file missing or empty at onWrite: ${file.absolutePath}")
+                        AppLogger.e(TAG, "PDF file missing or empty at onWrite: ${file.name}")
                         dispatchFailed("PDF file is invalid or missing.")
                         return@launch
                     }
@@ -316,7 +315,7 @@ object PdfPrintHelper {
                     if (cancellationSignal?.isCanceled == true) {
                         dispatchCancelled()
                     } else {
-                        Log.e(TAG, "Error writing to print destination", t)
+                        AppLogger.e(TAG, "Error writing to print destination", t)
                         dispatchFailed(t.localizedMessage ?: "Print writing failed")
                     }
                 } finally {
@@ -352,7 +351,7 @@ object PdfPrintHelper {
         dpi: Int = 300
     ): Boolean {
         if (!file.exists() || file.length() == 0L) {
-            Log.e(TAG, "Cannot print non-existent or empty file: ${file.absolutePath}")
+            AppLogger.e(TAG, "Cannot print non-existent or empty file: ${file.name}")
             return false
         }
 
@@ -422,13 +421,13 @@ object PdfPrintHelper {
                     cleanJobName,
                     count
                 )
-                Log.i(TAG, "Native print spooler initiated successfully: $cleanJobName (job: $job)")
+                AppLogger.i(TAG, "Native print spooler initiated successfully: $cleanJobName (job: $job)")
                 return true
             } catch (t: Throwable) {
-                Log.w(TAG, "Native PrintManager failed ($t), launching fallback printer share intent", t)
+                AppLogger.w(TAG, "Native PrintManager failed (${t.javaClass.simpleName}), launching fallback printer share intent", t)
             }
         } else {
-            Log.w(TAG, "PrintManager or Activity unavailable (activity=$activity, pm=$printManager), launching fallback printer share intent")
+            AppLogger.w(TAG, "PrintManager or Activity unavailable (activity=${activity != null}, pm=${printManager != null}), launching fallback printer share intent")
         }
 
         // Automatic fallback: Open share/send chooser to print via installed printer apps or PDF viewers
@@ -543,11 +542,11 @@ object PdfPrintHelper {
             }
         } catch (oom: OutOfMemoryError) {
             try { fallbackTempFile?.delete() } catch (_: Exception) {}
-            Log.e(TAG, "OOM extracting filtered pass file for $filter", oom)
+            AppLogger.e(TAG, "OOM extracting filtered pass file for $filter", oom)
             null
         } catch (t: Throwable) {
             try { fallbackTempFile?.delete() } catch (_: Exception) {}
-            Log.e(TAG, "Failed to extract filtered pass file for $filter", t)
+            AppLogger.e(TAG, "Failed to extract filtered pass file for $filter", t)
             null
         } finally {
             try { passDoc?.close() } catch (_: Exception) {}
@@ -636,7 +635,7 @@ object PdfPrintHelper {
         chooserTitle: String = "Print / Send PDF to Printer"
     ): Boolean {
         if (!file.exists() || file.length() == 0L) {
-            Log.e(TAG, "Cannot share non-existent or empty file: ${file.absolutePath}")
+            AppLogger.e(TAG, "Cannot share non-existent or empty file: ${file.name}")
             return false
         }
         return try {
@@ -678,7 +677,7 @@ object PdfPrintHelper {
             targetContext.startActivity(chooser)
             true
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to launch viewer/printer chooser, attempting simple SEND", e)
+            AppLogger.w(TAG, "Failed to launch viewer/printer chooser, attempting simple SEND", e)
             try {
                 val contentUri = FileProvider.getUriForFile(
                     context,
@@ -703,7 +702,7 @@ object PdfPrintHelper {
                 targetContext.startActivity(chooser)
                 true
             } catch (e2: Exception) {
-                Log.e(TAG, "All share intents failed", e2)
+                AppLogger.e(TAG, "All share intents failed", e2)
                 false
             }
         }
@@ -793,7 +792,7 @@ object PdfPrintHelper {
                 dpi = 300
             )
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to print original image file ${imageFile.name}", e)
+            AppLogger.e(TAG, "Failed to print original image file ${imageFile.name}", e)
             false
         }
     }
@@ -849,7 +848,7 @@ object PdfPrintHelper {
                 targetContext.startActivity(chooser)
                 true
             } catch (e: Exception) {
-                Log.e(TAG, "Failed sharing single file", e)
+                AppLogger.e(TAG, "Failed sharing single file", e)
                 false
             }
         }
@@ -885,7 +884,7 @@ object PdfPrintHelper {
             targetContext.startActivity(chooser)
             true
         } catch (e: Exception) {
-            Log.e(TAG, "Failed sharing multiple files", e)
+            AppLogger.e(TAG, "Failed sharing multiple files", e)
             false
         }
     }

@@ -230,12 +230,11 @@ fun StudioOverlaySlot(
                 }
 
                 // LAYER 0: Blurred exact previous screen + subtle theme tint/aurora (or opaque fallback if blur OFF)
-                // Always-mounted offscreen clipPath keeps Haze RenderNodes cleanly rounded without recreating layers.
+                // Clipped cleanly by the single outer offscreen clipPath mask to avoid triple FBO overhead.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(0f)
-                        .liveRoundedCornerClip(cornerDpProvider)
                         .then(
                             if (isBlurActive && windowBlurReady && !disableHeavyShaders) {
                                 Modifier.hazeSource(studioBgHazeState, zIndex = 0f)
@@ -248,7 +247,6 @@ fun StudioOverlaySlot(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .liveRoundedCornerClip(cornerDpProvider)
                                 .hazeEffect(
                                     state = belowHazeState,
                                     style = fullStudioBlurStyle
