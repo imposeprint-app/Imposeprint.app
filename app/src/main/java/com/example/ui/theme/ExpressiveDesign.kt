@@ -132,10 +132,12 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.LaunchedEffect
@@ -906,13 +908,13 @@ fun Modifier.liquidGlassBackdrop(
         (if (isButton) baseDp * 1.12f else baseDp).coerceAtMost(28f).dp
     }
     val realBlurStyle = remember(realBlurDp, shadeOverlay) {
-        HazeStyle(
-            backgroundColor = Color.Transparent,
-            tint = HazeTint(Color.Transparent),
-            blurRadius = realBlurDp,
-            noiseFactor = 0f,
-            fallbackTint = HazeTint(shadeOverlay)
-        )
+        HazeBlurStyle {
+            blurEnabled(true)
+            backgroundColor(Color.Transparent)
+            blurRadius(realBlurDp)
+            noiseFactor(0f)
+            fallbackColorEffect(HazeColorEffect.tint(shadeOverlay))
+        }
     }
     val shape = RoundedCornerShape(cornerRadius)
 
@@ -921,12 +923,11 @@ fun Modifier.liquidGlassBackdrop(
             .clip(shape)
             .then(
                 if (hazeState != null && windowBlurReady && !disableHeavyShaders) {
-                    Modifier.hazeEffect(
-                        state = hazeState,
-                        style = realBlurStyle
-                    ) {
-                        blurEnabled = true
-                    }
+                    Modifier.hazeBlur(
+                        input = HazeInput.Sources(hazeState),
+                        style = realBlurStyle,
+                        performanceMode = HazePerformanceMode.Default
+                    )
                 } else {
                     Modifier
                 }
@@ -2707,7 +2708,7 @@ fun applyAndroid16DialogWindowBlur(
 }
 
 /**
- * Android 16 / 17 Real-Time Backdrop Blur Modifier powered by Haze 1.7.2.
+ * Android 16 / 17 Real-Time Backdrop Blur Modifier powered by Haze 2.2.0.
  * Automatically captures live background + scrollable content via [hazeState], applies
  * smooth Gaussian blur + subtle anti-banding noise frost, and cleanly bypasses when App Blur is OFF.
  */
@@ -2757,23 +2758,27 @@ fun Modifier.android16BackdropBlur(
     }
 
     val blurStyle = remember(resolvedBlurDp, tintColor, fallbackColor, noiseFactor) {
-        HazeStyle(
-            backgroundColor = Color.Transparent,
-            tints = if (tintColor != Color.Transparent) listOf(HazeTint(tintColor)) else emptyList(),
-            blurRadius = resolvedBlurDp,
-            noiseFactor = noiseFactor,
-            fallbackTint = HazeTint(fallbackColor)
-        )
+        HazeBlurStyle {
+            blurEnabled(true)
+            backgroundColor(Color.Transparent)
+            blurRadius(resolvedBlurDp)
+            noiseFactor(noiseFactor)
+            if (tintColor != Color.Transparent) {
+                colorEffects(listOf(HazeColorEffect.tint(tintColor)))
+            } else {
+                colorEffects(emptyList())
+            }
+            fallbackColorEffect(HazeColorEffect.tint(fallbackColor))
+        }
     }
 
     return this
         .clip(shape)
-        .hazeEffect(
-            state = hazeState,
-            style = blurStyle
-        ) {
-            this.blurEnabled = true
-        }
+        .hazeBlur(
+            input = HazeInput.Sources(hazeState),
+            style = blurStyle,
+            performanceMode = HazePerformanceMode.Default
+        )
 }
 
 /**

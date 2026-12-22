@@ -121,9 +121,11 @@ import com.example.ui.theme.SafePredictiveBackHandler
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
 import com.example.util.tr
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
@@ -207,13 +209,18 @@ fun OnboardingTutorialDialog(
                 else -> MaterialTheme.colorScheme.background.copy(alpha = (materialTintAlpha - 0.22f).coerceIn(0.10f, 0.56f))
             }
             val onboardingBlurStyle = remember(blurDp, veilColor) {
-                HazeStyle(
-                    backgroundColor = Color.Transparent,
-                    tints = listOf(HazeTint(veilColor)),
-                    blurRadius = blurDp,
-                    noiseFactor = 0f,
-                    fallbackTint = HazeTint(veilColor.copy(alpha = (veilColor.alpha + 0.30f).coerceAtMost(0.92f)))
-                )
+                HazeBlurStyle {
+                    blurEnabled(true)
+                    backgroundColor(Color.Transparent)
+                    blurRadius(blurDp)
+                    noiseFactor(0f)
+                    colorEffects(listOf(HazeColorEffect.tint(veilColor)))
+                    fallbackColorEffect(
+                        HazeColorEffect.tint(
+                            veilColor.copy(alpha = (veilColor.alpha + 0.30f).coerceAtMost(0.92f))
+                        )
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -231,12 +238,11 @@ fun OnboardingTutorialDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .hazeEffect(
-                                state = belowHazeState,
-                                style = onboardingBlurStyle
-                            ) {
-                                this.blurEnabled = true
-                            }
+                            .hazeBlur(
+                                input = HazeInput.Sources(belowHazeState),
+                                style = onboardingBlurStyle,
+                                performanceMode = HazePerformanceMode.Default
+                            )
                     )
                     if (isLiquid) {
                         LiveLiquidMeshBackground(

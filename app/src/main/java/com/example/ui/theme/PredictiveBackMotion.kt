@@ -22,11 +22,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -322,14 +325,12 @@ fun Modifier.predictiveBackTransform(
 }
 
 /**
- * Permanently mounted, draw-phase rounded corner clipper designed to stay smooth across
- * both blur-off mode and hardware-accelerated Haze/RenderEffect blur layers.
+ * Permanently mounted, draw-phase continuous rounded corner clipper designed to stay smooth across
+ * both blur-off mode and hardware-accelerated Haze 2.2.0 blur layers.
  *
- * Unlike conditional `if (corner > 0) Modifier.clip(...)` swaps (which tear down child Haze
- * layers mid-gesture) or outline-only clipping (which some OEM GPU compositors bypass on
- * nested RenderEffect nodes), this keeps the same modifier node mounted, switches to
- * [CompositingStrategy.Offscreen] only while corners are actively rounded, and explicitly
- * masks the composited output with an anti-aliased geometric [clipPath].
+ * Uses [ContinuousRoundedCornerShape] so outline clipping, shadows, and the anti-aliased offscreen
+ * [clipPath] mask all follow the exact same continuous squircle curve without tearing down child
+ * Haze layers mid-gesture.
  */
 @Composable
 fun Modifier.liveRoundedCornerClip(
@@ -339,12 +340,12 @@ fun Modifier.liveRoundedCornerClip(
     val shapeCache = remember {
         object {
             var lastQuantizedDp: Float = -1f
-            var lastShape: RoundedCornerShape = RoundedCornerShape(0.dp)
-            fun get(dpValue: Float): RoundedCornerShape {
+            var lastShape: Shape = ContinuousRoundedCornerShape(0.dp)
+            fun get(dpValue: Float): Shape {
                 val quantized = (dpValue * 2f).toInt() / 2f
                 if (quantized != lastQuantizedDp) {
                     lastQuantizedDp = quantized
-                    lastShape = RoundedCornerShape(quantized.dp)
+                    lastShape = ContinuousRoundedCornerShape(quantized.dp)
                 }
                 return lastShape
             }
@@ -365,19 +366,24 @@ fun Modifier.liveRoundedCornerClip(
         .drawWithContent {
             val rDp = cornerDpProvider().coerceAtLeast(0f)
             if (rDp > 0.25f) {
-                val rPx = rDp.dp.toPx().coerceAtMost(minOf(size.width, size.height) * 0.5f)
-                cachedPath.reset()
-                cachedPath.addRoundRect(
-                    RoundRect(
-                        left = 0f,
-                        top = 0f,
-                        right = size.width,
-                        bottom = size.height,
-                        cornerRadius = CornerRadius(rPx, rPx)
-                    )
-                )
-                clipPath(cachedPath) {
-                    this@drawWithContent.drawContent()
+                val clampedDp = (rDp.dp.toPx().coerceAtMost(minOf(size.width, size.height) * 0.5f)).toDp().value
+                val activeShape = shapeCache.get(clampedDp)
+                when (val outline = activeShape.createOutline(size, layoutDirection, this)) {
+                    is Outline.Generic -> {
+                        clipPath(outline.path) {
+                            this@drawWithContent.drawContent()
+                        }
+                    }
+                    is Outline.Rounded -> {
+                        cachedPath.reset()
+                        cachedPath.addRoundRect(outline.roundRect)
+                        clipPath(cachedPath) {
+                            this@drawWithContent.drawContent()
+                        }
+                    }
+                    is Outline.Rectangle -> {
+                        this@drawWithContent.drawContent()
+                    }
                 }
             } else {
                 this@drawWithContent.drawContent()

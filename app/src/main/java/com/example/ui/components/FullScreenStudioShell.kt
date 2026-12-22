@@ -99,10 +99,13 @@ import com.example.ui.theme.themedCardContainerColor
 import com.example.ui.theme.themedFloatingGlassTintColor
 import com.example.ui.theme.themedSettingsBorderColor
 import com.example.util.tr
+import dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -169,12 +172,12 @@ fun StudioOverlaySlot(
             val shadowShapeCache = remember {
                 object {
                     var lastQuantizedDp: Float = -1f
-                    var lastShape: RoundedCornerShape = RoundedCornerShape(0.dp)
-                    fun get(dpValue: Float): RoundedCornerShape {
+                    var lastShape: androidx.compose.ui.graphics.Shape = ContinuousRoundedCornerShape(0.dp)
+                    fun get(dpValue: Float): androidx.compose.ui.graphics.Shape {
                         val quantized = (dpValue * 2f).toInt() / 2f
                         if (quantized != lastQuantizedDp) {
                             lastQuantizedDp = quantized
-                            lastShape = RoundedCornerShape(quantized.dp)
+                            lastShape = ContinuousRoundedCornerShape(quantized.dp)
                         }
                         return lastShape
                     }
@@ -220,13 +223,18 @@ fun StudioOverlaySlot(
                     else -> MaterialTheme.colorScheme.background.copy(alpha = (materialTintAlpha - 0.22f).coerceIn(0.10f, 0.56f))
                 }
                 val fullStudioBlurStyle = remember(studioBlurDp, veilColor, isDarkSurface) {
-                    HazeStyle(
-                        backgroundColor = Color.Transparent,
-                        tints = listOf(HazeTint(veilColor)),
-                        blurRadius = studioBlurDp,
-                        noiseFactor = 0f,
-                        fallbackTint = HazeTint(veilColor.copy(alpha = (veilColor.alpha + 0.30f).coerceAtMost(0.92f)))
-                    )
+                    HazeBlurStyle {
+                        blurEnabled(true)
+                        backgroundColor(Color.Transparent)
+                        blurRadius(studioBlurDp)
+                        noiseFactor(0f)
+                        colorEffects(listOf(HazeColorEffect.tint(veilColor)))
+                        fallbackColorEffect(
+                            HazeColorEffect.tint(
+                                veilColor.copy(alpha = (veilColor.alpha + 0.30f).coerceAtMost(0.92f))
+                            )
+                        )
+                    }
                 }
 
                 // LAYER 0: Blurred exact previous screen + subtle theme tint/aurora (or opaque fallback if blur OFF)
@@ -247,12 +255,11 @@ fun StudioOverlaySlot(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .hazeEffect(
-                                    state = belowHazeState,
-                                    style = fullStudioBlurStyle
-                                ) {
-                                    this.blurEnabled = true
-                                }
+                                .hazeBlur(
+                                    input = HazeInput.Sources(belowHazeState),
+                                    style = fullStudioBlurStyle,
+                                    performanceMode = HazePerformanceMode.Default
+                                )
                         )
                         if (isLiquid) {
                             LiveLiquidMeshBackground(
@@ -312,13 +319,14 @@ fun StudioOverlaySlot(
             0.85f * scrimProgress).coerceAtLeast(1f).dp
         val modalScrimColor = Color.Black.copy(alpha = (if (isBlurActive) 0.24f else 0.44f) * scrimProgress)
         val modalBlurStyle = remember(modalBlurDp, modalScrimColor) {
-            HazeStyle(
-                backgroundColor = Color.Transparent,
-                tints = listOf(HazeTint(modalScrimColor)),
-                blurRadius = modalBlurDp,
-                noiseFactor = 0f,
-                fallbackTint = HazeTint(modalScrimColor)
-            )
+            HazeBlurStyle {
+                blurEnabled(true)
+                backgroundColor(Color.Transparent)
+                blurRadius(modalBlurDp)
+                noiseFactor(0f)
+                colorEffects(listOf(HazeColorEffect.tint(modalScrimColor)))
+                fallbackColorEffect(HazeColorEffect.tint(modalScrimColor))
+            }
         }
 
         Box(
@@ -337,12 +345,11 @@ fun StudioOverlaySlot(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(0f)
-                        .hazeEffect(
-                            state = belowHazeState,
-                            style = modalBlurStyle
-                        ) {
-                            this.blurEnabled = true
-                        }
+                        .hazeBlur(
+                            input = HazeInput.Sources(belowHazeState),
+                            style = modalBlurStyle,
+                            performanceMode = HazePerformanceMode.Default
+                        )
                 )
             } else if (scrimProgress > 0.005f) {
                 Box(
@@ -483,12 +490,12 @@ fun FullScreenStudioDialog(
             val fallbackShadowShapeCache = remember {
                 object {
                     var lastQuantizedDp: Float = -1f
-                    var lastShape: RoundedCornerShape = RoundedCornerShape(0.dp)
-                    fun get(dpValue: Float): RoundedCornerShape {
+                    var lastShape: androidx.compose.ui.graphics.Shape = ContinuousRoundedCornerShape(0.dp)
+                    fun get(dpValue: Float): androidx.compose.ui.graphics.Shape {
                         val quantized = (dpValue * 2f).toInt() / 2f
                         if (quantized != lastQuantizedDp) {
                             lastQuantizedDp = quantized
-                            lastShape = RoundedCornerShape(quantized.dp)
+                            lastShape = ContinuousRoundedCornerShape(quantized.dp)
                         }
                         return lastShape
                     }

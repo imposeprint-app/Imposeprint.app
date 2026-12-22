@@ -33,9 +33,11 @@ import com.example.ui.theme.expressiveDialogMotion
 import com.example.ui.theme.rememberExpressiveDialogController
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.util.tr
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -603,13 +605,14 @@ fun SignatureWeaveDialog(
             (LocalMaterialBlurRadius.current.coerceIn(8f, 28f) * 0.85f * motionProgress).coerceAtLeast(1f).dp
         }
         val scrimBlurStyle = remember(blurDp, scrimTint) {
-            HazeStyle(
-                backgroundColor = Color.Transparent,
-                tints = listOf(HazeTint(scrimTint)),
-                blurRadius = blurDp,
-                noiseFactor = 0f,
-                fallbackTint = HazeTint(scrimTint)
-            )
+            HazeBlurStyle {
+                blurEnabled(true)
+                backgroundColor(Color.Transparent)
+                blurRadius(blurDp)
+                noiseFactor(0f)
+                colorEffects(listOf(HazeColorEffect.tint(scrimTint)))
+                fallbackColorEffect(HazeColorEffect.tint(scrimTint))
+            }
         }
         Box(
             modifier = Modifier
@@ -617,9 +620,11 @@ fun SignatureWeaveDialog(
                 .zIndex(140f)
                 .then(
                     if (isBlurActive && windowBlurReady && !disableHeavyShaders && belowHaze != null && motionProgress > 0.01f) {
-                        Modifier.hazeEffect(state = belowHaze, style = scrimBlurStyle) {
-                            this.blurEnabled = true
-                        }
+                        Modifier.hazeBlur(
+                            input = HazeInput.Sources(belowHaze),
+                            style = scrimBlurStyle,
+                            performanceMode = HazePerformanceMode.Default
+                        )
                     } else {
                         Modifier.background(scrimTint)
                     }

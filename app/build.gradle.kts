@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.example"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.aistudio.pageweaver.vzkqyp"
@@ -97,6 +97,8 @@ dependencies {
     implementation(libs.mlkit.document.scanner)
     implementation(libs.pdfbox.android)
     implementation(libs.haze)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.glass)
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)
 }
