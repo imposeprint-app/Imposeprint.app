@@ -18,7 +18,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -313,4 +319,68 @@ fun Modifier.predictiveBackTransform(
             }
         }
     }
+}
+
+/**
+ * Permanently mounted, draw-phase rounded corner clipper designed to stay smooth across
+ * both blur-off mode and hardware-accelerated Haze/RenderEffect blur layers.
+ *
+ * Unlike conditional `if (corner > 0) Modifier.clip(...)` swaps (which tear down child Haze
+ * layers mid-gesture) or outline-only clipping (which some OEM GPU compositors bypass on
+ * nested RenderEffect nodes), this keeps the same modifier node mounted, switches to
+ * [CompositingStrategy.Offscreen] only while corners are actively rounded, and explicitly
+ * masks the composited output with an anti-aliased geometric [clipPath].
+ */
+@Composable
+fun Modifier.liveRoundedCornerClip(
+    cornerDpProvider: () -> Float
+): Modifier {
+    val cachedPath = remember { Path() }
+    val shapeCache = remember {
+        object {
+            var lastQuantizedDp: Float = -1f
+            var lastShape: RoundedCornerShape = RoundedCornerShape(0.dp)
+            fun get(dpValue: Float): RoundedCornerShape {
+                val quantized = (dpValue * 2f).toInt() / 2f
+                if (quantized != lastQuantizedDp) {
+                    lastQuantizedDp = quantized
+                    lastShape = RoundedCornerShape(quantized.dp)
+                }
+                return lastShape
+            }
+        }
+    }
+    return this
+        .graphicsLayer {
+            val rDp = cornerDpProvider().coerceAtLeast(0f)
+            if (rDp > 0.25f) {
+                shape = shapeCache.get(rDp)
+                clip = true
+                compositingStrategy = CompositingStrategy.Offscreen
+            } else {
+                clip = false
+                compositingStrategy = CompositingStrategy.Auto
+            }
+        }
+        .drawWithContent {
+            val rDp = cornerDpProvider().coerceAtLeast(0f)
+            if (rDp > 0.25f) {
+                val rPx = rDp.dp.toPx().coerceAtMost(minOf(size.width, size.height) * 0.5f)
+                cachedPath.reset()
+                cachedPath.addRoundRect(
+                    RoundRect(
+                        left = 0f,
+                        top = 0f,
+                        right = size.width,
+                        bottom = size.height,
+                        cornerRadius = CornerRadius(rPx, rPx)
+                    )
+                )
+                clipPath(cachedPath) {
+                    this@drawWithContent.drawContent()
+                }
+            } else {
+                this@drawWithContent.drawContent()
+            }
+        }
 }

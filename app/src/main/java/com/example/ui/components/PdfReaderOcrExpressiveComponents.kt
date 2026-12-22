@@ -676,9 +676,9 @@ internal fun OcrExpressiveWorkspace(
                             .fillMaxSize()
                             .padding(
                                 horizontal = if (isLandscape) 10.dp else 12.dp,
-                                vertical = if (isLandscape) 8.dp else 12.dp
+                                vertical = if (isLandscape) 6.dp else 12.dp
                             ),
-                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 10.dp)
                     ) {
                         // Header: [Doc Icon] Recognised Text (N) + Circular Copy Button
                         Row(
@@ -825,25 +825,28 @@ internal fun OcrExpressiveWorkspace(
                             color = if (isLiquid) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                         )
 
-                        // Inline Editing Tip Row
+                        // Inline Editing Tip Row (compact single-line hint in landscape so recognized blocks stay spacious)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalAlignment = if (isLandscape) Alignment.CenterVertically else Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Description,
                                 contentDescription = null,
                                 tint = if (isLiquid) Color(0xFFC4B5FD) else primaryAccent,
                                 modifier = Modifier
-                                    .padding(top = 2.dp)
-                                    .size(18.dp)
+                                    .padding(top = if (isLandscape) 0.dp else 2.dp)
+                                    .size(if (isLandscape) 15.dp else 18.dp)
                             )
                             Text(
                                 text = tr("Tap any text block to edit font, style, or content inline."),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = if (isLandscape) 11.sp else 12.sp,
+                                    lineHeight = if (isLandscape) 14.sp else 16.sp
+                                ),
                                 color = subColor,
-                                maxLines = 3,
+                                maxLines = if (isLandscape) 1 else 3,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -971,12 +974,12 @@ internal fun OcrExpressiveWorkspace(
                     border = glassBorderStroke,
                     isLiquid = isLiquid,
                     modifier = Modifier
-                        .then(if (isLandscape) Modifier.widthIn(min = 320.dp, max = 460.dp) else Modifier.fillMaxWidth())
+                        .then(if (isLandscape) Modifier.widthIn(min = 260.dp, max = 380.dp) else Modifier.fillMaxWidth())
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = if (isLandscape) 2.dp else 6.dp),
+                            .padding(horizontal = if (isLandscape) 4.dp else 6.dp, vertical = if (isLandscape) 0.dp else 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -988,14 +991,18 @@ internal fun OcrExpressiveWorkspace(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onPreviousPage()
                             },
-                            size = 48.dp,
+                            size = if (isLandscape) 40.dp else 48.dp,
                             tint = if (isLiquid) Color.White else primaryAccent,
                             containerTint = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.42f else 0.18f) else primaryAccent.copy(alpha = 0.12f),
                             modifier = Modifier.testTag("ocr_prev_page_button")
                         )
 
                         Text(
-                            text = "${tr("Page")} ${selectedPageIndex + 1} ${tr("of")} ${pages.size} • ${currentPage.textEdits.size} ${tr("text edits")}",
+                            text = if (isLandscape) {
+                                "${selectedPageIndex + 1} / ${pages.size} • ${currentPage.textEdits.size} ${tr("text edits")}"
+                            } else {
+                                "${tr("Page")} ${selectedPageIndex + 1} ${tr("of")} ${pages.size} • ${currentPage.textEdits.size} ${tr("text edits")}"
+                            },
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = if (isLandscape) 12.sp else 13.5.sp),
                             fontWeight = FontWeight.Bold,
                             color = titleColor,
@@ -1015,7 +1022,7 @@ internal fun OcrExpressiveWorkspace(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onNextPage()
                             },
-                            size = 48.dp,
+                            size = if (isLandscape) 40.dp else 48.dp,
                             tint = if (isLiquid) Color.White else primaryAccent,
                             containerTint = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.42f else 0.18f) else primaryAccent.copy(alpha = 0.12f),
                             modifier = Modifier.testTag("ocr_next_page_button")

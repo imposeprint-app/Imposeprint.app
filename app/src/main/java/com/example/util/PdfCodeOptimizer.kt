@@ -296,11 +296,12 @@ object PdfCodeOptimizer {
         return try {
             for (sheet in sheets) {
                 val cell = sheet.cells[0]
+                val rawPage = cell.pageItem ?: return false
                 val pageItem = WorkspaceBitmapBufferResolver.resolveAuthoritativePage(
-                    cell.pageItem!!,
+                    rawPage,
                     workspacePageLookup
                 )
-                val path = pageItem.pdfFilePath!!
+                val path = pageItem.pdfFilePath ?: return false
                 val srcDoc = sourceDocs.getOrPut(path) { loadDocumentLowRam(File(path)) }
                 if (pageItem.originalPageIndex !in 0 until srcDoc.numberOfPages) {
                     return false

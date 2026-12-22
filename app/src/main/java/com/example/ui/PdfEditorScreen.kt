@@ -132,6 +132,7 @@ import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.SafePredictiveBackHandler
 import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.liquidFrostedPanel
+import com.example.ui.theme.liveRoundedCornerClip
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
 import com.example.ui.theme.rememberUnifiedSpecularRim
@@ -672,10 +673,19 @@ fun PdfEditorScreen(
         }
     }
 
+    val rootEditorBackCornerDpProvider = remember(subOverlayPredictiveBackState) {
+        {
+            com.example.ui.theme.PredictiveBackMath.computeCornerRadiusDp(
+                subOverlayPredictiveBackState.visualProgress
+            )
+        }
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .predictiveBackTransform(subOverlayPredictiveBackState, clipCorners = true)
+            .predictiveBackTransform(subOverlayPredictiveBackState, clipCorners = false)
+            .liveRoundedCornerClip(rootEditorBackCornerDpProvider)
             .then(
                 if (com.example.ui.theme.LocalIsLiquidTheme.current) {
                     val liquidPalette = com.example.ui.theme.getMeshGlowPalette(com.example.ui.theme.LocalLiquidGlowPreset.current)
@@ -713,17 +723,18 @@ fun PdfEditorScreen(
             )
         }
 
-        val editorBackCornerDp = com.example.ui.theme.PredictiveBackMath.computeCornerRadiusDp(
-            com.example.ui.theme.PredictiveBackMath.easeProgress(subOverlayPredictiveBackState.visualProgress)
-        )
-        val editorBackCornerShape = if (editorBackCornerDp > 0.25f) RoundedCornerShape(editorBackCornerDp.dp) else null
+        val editorBackCornerDpProvider = remember(subOverlayPredictiveBackState) {
+            {
+                com.example.ui.theme.PredictiveBackMath.computeCornerRadiusDp(
+                    subOverlayPredictiveBackState.visualProgress
+                )
+            }
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (editorBackCornerShape != null) Modifier.clip(editorBackCornerShape) else Modifier
-                )
+                .liveRoundedCornerClip(editorBackCornerDpProvider)
                 .then(
                     if (editorBlurCaptureActive) {
                         Modifier

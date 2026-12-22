@@ -1204,8 +1204,8 @@ fun EditorExpressiveLandscapeTopBar(
                             else -> null
                         },
                         modifier = Modifier
-                            .weight(1.18f)
-                            .widthIn(min = 218.dp, max = 340.dp)
+                            .weight(1.22f)
+                            .widthIn(min = 228.dp, max = 350.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -1273,7 +1273,7 @@ fun EditorExpressiveLandscapeTopBar(
                                         )
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
@@ -1281,15 +1281,16 @@ fun EditorExpressiveLandscapeTopBar(
                                             imageVector = icon,
                                             contentDescription = null,
                                             tint = if (isSelected && !isLiquid) colorful.primary else pillFg,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(15.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = label,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.5.sp,
                                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                             color = pillFg,
                                             maxLines = 1,
+                                            softWrap = false,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
