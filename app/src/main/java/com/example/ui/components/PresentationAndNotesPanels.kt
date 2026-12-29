@@ -124,6 +124,7 @@ import com.example.ui.theme.SafePredictiveBackHandler
 import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.applyAndroid16DialogWindowBlur
 import com.example.ui.theme.liquidFrostedPanel
+import com.example.ui.theme.liveRoundedCornerClip
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
 import com.example.ui.theme.themedFloatingGlassTintColor
@@ -215,6 +216,18 @@ fun PresentationSlideshowDialog(
     }
 
     val predictiveBackState = rememberPredictiveBackState()
+    val internalBackState = rememberPredictiveBackState()
+    val presenterReducedMotion = com.example.ui.theme.rememberIsReducedMotionEnabled()
+    val presenterSpeedScale = com.example.ui.theme.rememberAnimationSpeedScale()
+    val hasInternalBackOverlay = showSlideSorter || editingNotesInline
+
+    LaunchedEffect(hasInternalBackOverlay) {
+        if (hasInternalBackOverlay) {
+            predictiveBackState.reset()
+        } else {
+            internalBackState.reset()
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -231,7 +244,7 @@ fun PresentationSlideshowDialog(
 
         SafePredictiveBackHandler(
             enabled = true,
-            state = predictiveBackState
+            state = if (hasInternalBackOverlay) internalBackState else predictiveBackState
         ) {
             when {
                 showSlideSorter -> showSlideSorter = false
@@ -248,11 +261,18 @@ fun PresentationSlideshowDialog(
         val laserColor = Color(0xFFFF3B5C)
         val highlightColor = Color(0xFFFACC15)
 
+        val slideshowCornerProvider = remember(predictiveBackState) {
+            { com.example.ui.theme.PredictiveBackMath.computeCornerRadiusDp(predictiveBackState.visualProgress) }
+        }
         CompositionLocalProvider(LocalBackgroundHazeState provides stageHazeState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .predictiveBackTransform(predictiveBackState, clipCorners = true)
+                .predictiveBackTransform(predictiveBackState, clipCorners = false)
+                .liveRoundedCornerClip(
+                    cornerDpProvider = slideshowCornerProvider,
+                    rimColor = Color.White.copy(alpha = 0.22f)
+                )
                 .background(theaterBg)
                 .testTag("presentation_slideshow_root")
         ) {
@@ -345,7 +365,15 @@ fun PresentationSlideshowDialog(
             ) {
                 AnimatedContent(
                     targetState = safeIndex,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = {
+                        if (presenterReducedMotion || presenterSpeedScale <= 0f) {
+                            androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        } else {
+                            (fadeIn(com.example.ui.theme.ExpressiveMotion.scaledTween(140, presenterSpeedScale, false)) togetherWith
+                                fadeOut(com.example.ui.theme.ExpressiveMotion.scaledTween(110, presenterSpeedScale, false))) using
+                                androidx.compose.animation.SizeTransform(clip = true)
+                        }
+                    },
                     label = "slide_stage_transition",
                     modifier = Modifier
                         .fillMaxSize()
@@ -440,19 +468,23 @@ fun PresentationSlideshowDialog(
             // --- Top Presenter HUD Bar ---
             AnimatedVisibility(
                 visible = showHud,
-                enter = fadeIn() + slideInVertically { -it },
-                exit = fadeOut() + slideOutVertically { -it },
+                enter = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.EnterTransition.None
+                    else fadeIn(com.example.ui.theme.ExpressiveMotion.scaledTween(130, presenterSpeedScale, false)) +
+                        slideInVertically(com.example.ui.theme.ExpressiveMotion.scaledSpring(0.86f, 620f, presenterSpeedScale, false)) { -it },
+                exit = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.ExitTransition.None
+                    else fadeOut(com.example.ui.theme.ExpressiveMotion.scaledTween(105, presenterSpeedScale, false)) +
+                        slideOutVertically(com.example.ui.theme.ExpressiveMotion.scaledTween(120, presenterSpeedScale, false)) { -it },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .padding(top = safeInsets.calculateTopPadding() + 8.dp, start = 12.dp, end = 12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = hudSurface,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = if (isHudBlurActive) 0.24f else 0.14f)),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                         .then(
                             if (isHudBlurActive) {
                                 Modifier.android16BackdropBlur(
@@ -558,15 +590,25 @@ fun PresentationSlideshowDialog(
             // --- Collapsible Speaker Notes Teleprompter + Bottom Controls ---
             AnimatedVisibility(
                 visible = showHud,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
+                enter = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.EnterTransition.None
+                    else fadeIn(com.example.ui.theme.ExpressiveMotion.scaledTween(130, presenterSpeedScale, false)) +
+                        slideInVertically(com.example.ui.theme.ExpressiveMotion.scaledSpring(0.86f, 620f, presenterSpeedScale, false)) { it },
+                exit = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.ExitTransition.None
+                    else fadeOut(com.example.ui.theme.ExpressiveMotion.scaledTween(105, presenterSpeedScale, false)) +
+                        slideOutVertically(com.example.ui.theme.ExpressiveMotion.scaledTween(120, presenterSpeedScale, false)) { it },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(bottom = safeInsets.calculateBottomPadding() + 8.dp, start = 12.dp, end = 12.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AnimatedVisibility(visible = showNotesTeleprompter) {
+                    AnimatedVisibility(
+                        visible = showNotesTeleprompter,
+                        enter = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.EnterTransition.None
+                            else com.example.ui.theme.expressiveSpringExpand(false, presenterSpeedScale),
+                        exit = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.ExitTransition.None
+                            else com.example.ui.theme.expressiveSpringShrink(false, presenterSpeedScale)
+                    ) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = hudSurface,
@@ -659,11 +701,11 @@ fun PresentationSlideshowDialog(
 
                     // Bottom Control Dock
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                         color = hudSurface,
                         border = BorderStroke(1.dp, Color.White.copy(alpha = if (isHudBlurActive) 0.24f else 0.14f)),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp))
                             .then(
                                 if (isHudBlurActive) {
                                     Modifier.android16BackdropBlur(
@@ -778,8 +820,10 @@ fun PresentationSlideshowDialog(
             // --- Slide Sorter Overlay ---
             AnimatedVisibility(
                 visible = showSlideSorter,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.EnterTransition.None
+                    else fadeIn(com.example.ui.theme.ExpressiveMotion.scaledTween(140, presenterSpeedScale, false)),
+                exit = if (presenterReducedMotion || presenterSpeedScale <= 0f) androidx.compose.animation.ExitTransition.None
+                    else fadeOut(com.example.ui.theme.ExpressiveMotion.scaledTween(110, presenterSpeedScale, false)),
                 modifier = Modifier.fillMaxSize()
             ) {
                 Surface(
@@ -956,9 +1000,16 @@ fun ReaderNotesAndCommentsSheet(
 
     val dateFormatter = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
 
+    val sheetShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
+        topStart = 28.dp,
+        topEnd = 28.dp,
+        bottomEnd = 0.dp,
+        bottomStart = 0.dp
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = sheetShape,
         containerColor = when {
             isLiquid -> Color.Transparent
             isM3BlurSheet -> themedFloatingGlassTintColor(
@@ -983,12 +1034,15 @@ fun ReaderNotesAndCommentsSheet(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .liquidFrostedPanel(cornerRadius = 24.dp, borderAlpha = 0.32f, isButton = false)
+                        .clip(sheetShape)
+                        .liquidFrostedPanel(cornerRadius = 28.dp, borderAlpha = 0.32f, isButton = false)
                 )
             } else if (isM3BlurSheet) {
                 Material3ExpressiveBlurBackdrop(
-                    modifier = Modifier.matchParentSize(),
-                    cornerRadius = 24.dp,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(sheetShape),
+                    cornerRadius = 28.dp,
                     baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     accentColor = colorful.primary,
                     useBackgroundOnly = true

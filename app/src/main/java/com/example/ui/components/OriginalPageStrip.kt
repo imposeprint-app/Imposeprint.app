@@ -428,7 +428,7 @@ fun OriginalPageStrip(
                                             if (selectedPageIds.size == pages.size) onClearPageSelection()
                                             else onSelectAllPages()
                                         },
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.SelectAll,
@@ -445,20 +445,26 @@ fun OriginalPageStrip(
                                     ) {
                                         IconButton(
                                             onClick = { onRotateSelectedPages(90) },
-                                            modifier = Modifier.size(28.dp)
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp)
                                         ) {
                                             Icon(Icons.Default.RotateRight, contentDescription = com.example.util.tr("Rotate 90°"), tint = colorful.cyan, modifier = Modifier.size(15.dp))
                                         }
                                         IconButton(
                                             onClick = onDuplicateSelectedPages,
-                                            modifier = Modifier.size(28.dp)
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp)
                                         ) {
                                             Icon(Icons.Default.ContentCopy, contentDescription = com.example.util.tr("Duplicate"), tint = colorful.emerald, modifier = Modifier.size(15.dp))
                                         }
                                         if (pages.size > selectedPageIds.size) {
                                             IconButton(
                                                 onClick = onDeleteSelectedPages,
-                                                modifier = Modifier.size(28.dp)
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .defaultMinSize(minHeight = 44.dp)
                                             ) {
                                                 Icon(Icons.Default.Delete, contentDescription = com.example.util.tr("Delete"), tint = colorful.coral, modifier = Modifier.size(15.dp))
                                             }
@@ -611,10 +617,7 @@ fun OriginalPageStrip(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     IconButton(
-                        onClick = onOpenOrganiser,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(38.dp)
+                        onClick = onOpenOrganiser
                     ) {
                         Icon(
                             imageVector = Icons.Default.GridView,
@@ -654,7 +657,7 @@ fun OriginalPageStrip(
         MaterialTheme.colorScheme.surfaceContainerHigh
     )
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
         color = if (isLiquid) Color.Transparent else portraitStripBg,
         border = when {
             isLiquid -> null

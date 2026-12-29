@@ -633,12 +633,14 @@ internal fun OcrExpressiveWorkspace(
                                             fadeIn(tween(100)) togetherWith fadeOut(tween(90))
                                         } else {
                                             val dir = if (targetState >= initialState) 1 else -1
-                                            (slideInHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { dir * it / 4 } +
-                                                fadeIn(animationSpec = ExpressiveMotion.fastSpatial) +
-                                                scaleIn(initialScale = 0.96f, animationSpec = ExpressiveMotion.defaultSpatial)) togetherWith (
-                                                slideOutHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { -dir * it / 4 } +
-                                                    fadeOut(animationSpec = ExpressiveMotion.fastSpatial)
-                                                )
+                                            ((slideInHorizontally(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { dir * it / 4 } +
+                                                fadeIn(animationSpec = ExpressiveMotion.navigationFade) +
+                                                scaleIn(initialScale = 0.96f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.88f, stiffness = 680f))) togetherWith (
+                                                slideOutHorizontally(animationSpec = tween(125)) { -dir * it / 4 } +
+                                                    fadeOut(animationSpec = tween(105))
+                                                )).apply {
+                                                targetContentZIndex = if (dir > 0) 1f else -1f
+                                            } using androidx.compose.animation.SizeTransform(clip = true)
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize(),
@@ -1362,12 +1364,12 @@ private fun OcrPortraitActionTile(
             .tactileSpringPress(interaction, pressedScale = 0.94f)
             .shadow(
                 elevation = if (isLiquid) 0.dp else if (isPrimaryGradient) 5.dp else 2.dp,
-                shape = RoundedCornerShape(18.dp),
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                 ambientColor = primaryColor,
                 spotColor = primaryColor
             )
-            .clip(RoundedCornerShape(18.dp))
-            .background(bgBrush, RoundedCornerShape(18.dp))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
+            .background(bgBrush, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
             .border(
                 width = 1.dp,
                 brush = when {
@@ -1375,7 +1377,7 @@ private fun OcrPortraitActionTile(
                     isPrimaryGradient -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     else -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
                 },
-                shape = RoundedCornerShape(18.dp)
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp)
             )
             .clickable(interactionSource = interaction, indication = null, enabled = !isLoading, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 7.dp),

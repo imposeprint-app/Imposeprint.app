@@ -1082,7 +1082,7 @@ private fun PrintTouchDragCropFrame(
 
     BoxWithConstraints(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
             .background(frameBg)
             .padding(14.dp),
         contentAlignment = Alignment.Center

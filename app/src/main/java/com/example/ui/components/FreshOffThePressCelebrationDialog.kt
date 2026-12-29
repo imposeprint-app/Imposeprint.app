@@ -412,7 +412,7 @@ private fun PressTrayStage(
     ) {
         // Press Tray Bed
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = if (isPureWhite) Color.White else themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
@@ -621,7 +621,7 @@ private fun PrepressReceiptCard(
     val colorful = LocalThemeColorfulPalette.current
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),

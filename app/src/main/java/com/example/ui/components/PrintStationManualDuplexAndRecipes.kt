@@ -237,10 +237,7 @@ internal fun PrintRecipesStrip(
                             }
                             if (!recipe.isBuiltIn) {
                                 IconButton(
-                                    onClick = { onDeleteCustomRecipe(recipe.id) },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .size(24.dp)
+                                    onClick = { onDeleteCustomRecipe(recipe.id) }
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,

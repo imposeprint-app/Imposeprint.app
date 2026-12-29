@@ -469,8 +469,7 @@ fun SmartCopyStudioDialog(
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = { statusBanner = null },
-                                    modifier = Modifier.size(26.dp)
+                                    onClick = { statusBanner = null }
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
@@ -725,13 +724,17 @@ fun SmartCopyStudioDialog(
                                         ) {
                                             IconButton(
                                                 onClick = { copies = (copies - 1).coerceAtLeast(1) },
-                                                enabled = copies > 1,
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(accent.copy(alpha = if (copies > 1) 0.14f else 0.05f))
+                                                enabled = copies > 1
                                             ) {
-                                                Icon(Icons.Default.Remove, contentDescription = tr("Decrease copies"), tint = accent, modifier = Modifier.size(15.dp))
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(30.dp)
+                                                        .clip(CircleShape)
+                                                        .background(accent.copy(alpha = if (copies > 1) 0.14f else 0.05f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(Icons.Default.Remove, contentDescription = tr("Decrease copies"), tint = accent, modifier = Modifier.size(15.dp))
+                                                }
                                             }
                                             Text(
                                                 text = copies.toString(),
@@ -740,13 +743,17 @@ fun SmartCopyStudioDialog(
                                                 color = primaryText
                                             )
                                             IconButton(
-                                                onClick = { copies = (copies + 1).coerceAtMost(99) },
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(accent.copy(alpha = 0.14f))
+                                                onClick = { copies = (copies + 1).coerceAtMost(99) }
                                             ) {
-                                                Icon(Icons.Default.Add, contentDescription = tr("Increase copies"), tint = accent, modifier = Modifier.size(15.dp))
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(30.dp)
+                                                        .clip(CircleShape)
+                                                        .background(accent.copy(alpha = 0.14f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(Icons.Default.Add, contentDescription = tr("Increase copies"), tint = accent, modifier = Modifier.size(15.dp))
+                                                }
                                             }
                                         }
                                     }

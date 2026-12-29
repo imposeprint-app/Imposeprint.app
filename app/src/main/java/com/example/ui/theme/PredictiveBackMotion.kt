@@ -57,6 +57,9 @@ class PredictiveBackState {
 
     private var hasInitialTouchY: Boolean = false
     private var initialTouchY: Float = 0f
+    private var isCancelling: Boolean = false
+    private var cancelStartProgress: Float = 0f
+    private var cancelStartTouchY: Float = 0f
 
     private val animatedVisualProgress = Animatable(0f)
 
@@ -67,11 +70,26 @@ class PredictiveBackState {
     val visualProgress: Float
         get() = if (progress > 0.001f || isCommitted) progress else animatedVisualProgress.value
 
+    /**
+     * Effective vertical touch delta that tracks live finger drag during the swipe and smoothly
+     * interpolates back toward 0f in lockstep with [animatedVisualProgress] when cancelled.
+     */
+    val effectiveTouchYDeltaPx: Float
+        get() {
+            if (!isCancelling) return touchYDeltaPx
+            return if (cancelStartProgress > 0.001f) {
+                cancelStartTouchY * (animatedVisualProgress.value / cancelStartProgress).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+        }
+
     val isActive: Boolean
         get() = visualProgress > 0.001f
 
     fun update(rawProgress: Float, edge: Int) {
         isCommitted = false
+        isCancelling = false
         val clamped = rawProgress.coerceIn(0f, 1f)
         progress = clamped
         swipeEdge = edge
@@ -79,6 +97,7 @@ class PredictiveBackState {
 
     suspend fun updateLive(rawProgress: Float, edge: Int, touchY: Float) {
         isCommitted = false
+        isCancelling = false
         if (!hasInitialTouchY) {
             initialTouchY = touchY
             hasInitialTouchY = true
@@ -96,8 +115,9 @@ class PredictiveBackState {
      */
     fun markCommitted() {
         isCommitted = true
-        if (progress < 0.12f) {
-            progress = 0.12f
+        isCancelling = false
+        if (progress < 0.02f) {
+            progress = 0.02f
         }
     }
 
@@ -106,26 +126,43 @@ class PredictiveBackState {
      */
     suspend fun animateCancelToZero() {
         val start = progress.coerceAtLeast(animatedVisualProgress.value)
+        val startTouchY = effectiveTouchYDeltaPx
         isCommitted = false
         progress = 0f
         hasInitialTouchY = false
-        touchYDeltaPx = 0f
         if (start > 0.001f) {
-            animatedVisualProgress.snapTo(start)
-            animatedVisualProgress.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(
-                    dampingRatio = 0.80f,
-                    stiffness = 680f
+            cancelStartProgress = start
+            cancelStartTouchY = startTouchY
+            isCancelling = true
+            try {
+                animatedVisualProgress.snapTo(start)
+                animatedVisualProgress.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.86f,
+                        stiffness = 680f
+                    )
                 )
-            )
+            } finally {
+                isCancelling = false
+                cancelStartProgress = 0f
+                cancelStartTouchY = 0f
+                touchYDeltaPx = 0f
+            }
         } else {
+            isCancelling = false
+            cancelStartProgress = 0f
+            cancelStartTouchY = 0f
+            touchYDeltaPx = 0f
             animatedVisualProgress.snapTo(0f)
         }
     }
 
     fun reset() {
         isCommitted = false
+        isCancelling = false
+        cancelStartProgress = 0f
+        cancelStartTouchY = 0f
         progress = 0f
         hasInitialTouchY = false
         initialTouchY = 0f
@@ -257,7 +294,7 @@ fun SafePredictiveBackHandler(
             runCatching { latestOnBackCommitted() }
             // If this composable stays mounted (e.g. internal step-back), smoothly spring back to 0f.
             cancelScope.launch {
-                delay(110L)
+                delay(220L)
                 if (state.isCommitted) {
                     state.animateCancelToZero()
                 }
@@ -286,6 +323,20 @@ fun Modifier.predictiveBackTransform(
     clipCorners: Boolean = true
 ): Modifier {
     val reducedMotion = rememberIsReducedMotionEnabled()
+    val shapeCache = remember {
+        object {
+            var lastQuantizedDp: Float = -1f
+            var lastShape: Shape = ContinuousRoundedCornerShape(0.dp)
+            fun get(dpValue: Float): Shape {
+                val quantized = (dpValue * 2f).toInt() / 2f
+                if (quantized != lastQuantizedDp) {
+                    lastQuantizedDp = quantized
+                    lastShape = ContinuousRoundedCornerShape(quantized.dp)
+                }
+                return lastShape
+            }
+        }
+    }
     return this.graphicsLayer {
         val rawP = state.visualProgress
         if (rawP > 0.001f) {
@@ -297,7 +348,7 @@ fun Modifier.predictiveBackTransform(
                 reducedMotion = reducedMotion
             )
             val heightPx = size.height.coerceAtLeast(1f)
-            val touchYFraction = (state.touchYDeltaPx / (heightPx * 0.45f)).coerceIn(-1f, 1f)
+            val touchYFraction = (state.effectiveTouchYDeltaPx / (heightPx * 0.45f)).coerceIn(-1f, 1f)
             val translateYDp = PredictiveBackMath.computeTranslationYDp(
                 touchYDeltaFraction = touchYFraction,
                 progress = p,
@@ -315,7 +366,7 @@ fun Modifier.predictiveBackTransform(
             if (clipCorners) {
                 val radiusDp = PredictiveBackMath.computeCornerRadiusDp(p)
                 if (radiusDp > 0.25f) {
-                    shape = RoundedCornerShape(radiusDp.dp)
+                    shape = shapeCache.get(radiusDp)
                     shadowElevation = (16.dp * p).toPx()
                     clip = true
                 }
@@ -334,56 +385,84 @@ fun Modifier.predictiveBackTransform(
  */
 @Composable
 fun Modifier.liveRoundedCornerClip(
-    cornerDpProvider: () -> Float
+    cornerDpProvider: () -> Float,
+    rimColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Transparent
 ): Modifier {
-    val cachedPath = remember { Path() }
-    val shapeCache = remember {
+    val pathCache = remember {
         object {
+            val path: Path = Path()
             var lastQuantizedDp: Float = -1f
+            var lastWidth: Float = -1f
+            var lastHeight: Float = -1f
+            var lastLayoutDirection: androidx.compose.ui.unit.LayoutDirection? = null
             var lastShape: Shape = ContinuousRoundedCornerShape(0.dp)
-            fun get(dpValue: Float): Shape {
-                val quantized = (dpValue * 2f).toInt() / 2f
+            var lastOutlinePath: Path? = null
+
+            fun resolveClipPath(
+                clampedDp: Float,
+                size: androidx.compose.ui.geometry.Size,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                density: androidx.compose.ui.unit.Density
+            ): Path? {
+                val quantized = (clampedDp * 2f).toInt() / 2f
+                if (quantized == lastQuantizedDp &&
+                    size.width == lastWidth &&
+                    size.height == lastHeight &&
+                    layoutDirection == lastLayoutDirection
+                ) {
+                    return lastOutlinePath
+                }
                 if (quantized != lastQuantizedDp) {
-                    lastQuantizedDp = quantized
                     lastShape = ContinuousRoundedCornerShape(quantized.dp)
                 }
-                return lastShape
+                lastQuantizedDp = quantized
+                lastWidth = size.width
+                lastHeight = size.height
+                lastLayoutDirection = layoutDirection
+                lastOutlinePath = when (val outline = lastShape.createOutline(size, layoutDirection, density)) {
+                    is Outline.Generic -> outline.path
+                    is Outline.Rounded -> {
+                        path.reset()
+                        path.addRoundRect(outline.roundRect)
+                        path
+                    }
+                    is Outline.Rectangle -> null
+                }
+                return lastOutlinePath
             }
         }
     }
     return this
         .graphicsLayer {
             val rDp = cornerDpProvider().coerceAtLeast(0f)
-            if (rDp > 0.25f) {
-                shape = shapeCache.get(rDp)
-                clip = true
-                compositingStrategy = CompositingStrategy.Offscreen
+            // Keep clip = false here and perform a single clean anti-aliased squircle mask below
+            // inside drawWithContent, avoiding double-clipping every frame during gestures.
+            clip = false
+            compositingStrategy = if (rDp > 0.25f) {
+                CompositingStrategy.Offscreen
             } else {
-                clip = false
-                compositingStrategy = CompositingStrategy.Auto
+                CompositingStrategy.Auto
             }
         }
         .drawWithContent {
             val rDp = cornerDpProvider().coerceAtLeast(0f)
             if (rDp > 0.25f) {
                 val clampedDp = (rDp.dp.toPx().coerceAtMost(minOf(size.width, size.height) * 0.5f)).toDp().value
-                val activeShape = shapeCache.get(clampedDp)
-                when (val outline = activeShape.createOutline(size, layoutDirection, this)) {
-                    is Outline.Generic -> {
-                        clipPath(outline.path) {
-                            this@drawWithContent.drawContent()
-                        }
-                    }
-                    is Outline.Rounded -> {
-                        cachedPath.reset()
-                        cachedPath.addRoundRect(outline.roundRect)
-                        clipPath(cachedPath) {
-                            this@drawWithContent.drawContent()
-                        }
-                    }
-                    is Outline.Rectangle -> {
+                val activePath = pathCache.resolveClipPath(clampedDp, size, layoutDirection, this)
+                if (activePath != null) {
+                    clipPath(activePath) {
                         this@drawWithContent.drawContent()
                     }
+                    if (rimColor.alpha > 0.005f) {
+                        val rimAlphaFactor = (rDp / 16f).coerceIn(0f, 1f)
+                        drawPath(
+                            path = activePath,
+                            color = rimColor.copy(alpha = rimColor.alpha * rimAlphaFactor),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+                        )
+                    }
+                } else {
+                    this@drawWithContent.drawContent()
                 }
             } else {
                 this@drawWithContent.drawContent()

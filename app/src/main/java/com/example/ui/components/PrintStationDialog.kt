@@ -132,6 +132,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.ComposedSheet
 import com.example.model.CropRect
@@ -270,10 +273,24 @@ fun PrintStationDialog(
         }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                PrintStationManager.refreshInstalledPrintPlugins(context, force = true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val printers by PrintStationManager.printers.collectAsStateWithLifecycle()
     val jobs by PrintStationManager.jobs.collectAsStateWithLifecycle()
     val isScanning by PrintStationManager.isScanning.collectAsStateWithLifecycle()
     val installedPlugins by PrintStationManager.installedPlugins.collectAsStateWithLifecycle()
+    val installedPrintApps by PrintStationManager.installedPrintApps.collectAsStateWithLifecycle()
     val printerCapabilitiesMap by PrintStationManager.printerCapabilities.collectAsStateWithLifecycle()
     val scanningCapIds by PrintStationManager.scanningCapabilityPrinterIds.collectAsStateWithLifecycle()
 
@@ -739,9 +756,9 @@ fun PrintStationDialog(
             selectedPrinterId = effectivePrinter.id
         }
         onSavePrintSettings(buildCurrentDraftPrintSettings())
+        isPreparingJob = true
+        feedbackBanner = null
         requestPrintNotificationPermission {
-            isPreparingJob = true
-            feedbackBanner = null
             coroutineScope.launch {
                 try {
                     val customSelection = if (excludedSheetNumbers.isNotEmpty()) activeOneBasedSheets else null
@@ -1017,17 +1034,6 @@ fun PrintStationDialog(
                                         .minimumInteractiveComponentSize()
                                         .defaultMinSize(minHeight = 42.dp)
                                         .tactileSpringPress(clearInteraction, pressedScale = 0.92f)
-                                        .clip(CircleShape)
-                                        .then(
-                                            if (palette.isLiquid || LocalMaterialBlurEnabled.current) {
-                                                Modifier.android16BackdropBlur(
-                                                    cornerRadius = 21.dp,
-                                                    shape = CircleShape,
-                                                    useBackgroundOnly = true,
-                                                    isButton = true
-                                                )
-                                            } else Modifier
-                                        )
                                         .testTag("print_station_clear_completed_button")
                                 ) {
                                     Row(
@@ -1071,7 +1077,7 @@ fun PrintStationDialog(
                     feedbackBanner?.let { (isOk, msg) ->
                         val tint = if (isOk) palette.positive else palette.danger
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                             color = tint.copy(alpha = if (palette.isDark) 0.18f else 0.12f),
                             border = BorderStroke(0.9.dp, tint.copy(alpha = 0.42f)),
                             modifier = Modifier
@@ -2394,10 +2400,33 @@ fun PrintStationDialog(
                             val systemBackend = printers.firstOrNull { it.isSystemPluginBackend }
                                 ?: PrintStationManager.systemPluginBackendPrinter
                             val lanPrinters = printers.filter { !it.isSystemPluginBackend }
-                            val detectedPluginsSummary = if (installedPlugins.isNotEmpty()) {
-                                "${tr("Opens Android Print Menu")} • ${installedPlugins.joinToString(", ") { it.label }}"
-                            } else {
-                                systemBackend.endpointLabel
+                            val enabledPluginCount = installedPlugins.count { it.isEnabled }
+                            val opensMenuLabel = tr("Opens Android Print Menu")
+                            val offLabel = tr("Off")
+                            val onLabel = tr("on")
+                            val appsLabel = tr("Apps")
+                            val pluginsEnabledLabel = tr("plugins enabled")
+                            val installedPluginsLabel = tr("installed plugins on this device")
+                            val configurePrintServicesLabel = tr("Configure Installed Print Services or Save as PDF")
+                            val printerAppsLabel = tr("printer apps")
+                            val detectedPluginsSummary = when {
+                                installedPlugins.isNotEmpty() -> {
+                                    val pluginNames = installedPlugins.joinToString(", ") {
+                                        if (it.isEnabled) it.label else "${it.label} ($offLabel)"
+                                    }
+                                    val countPrefix = if (enabledPluginCount < installedPlugins.size) {
+                                        "$enabledPluginCount/${installedPlugins.size} $onLabel • "
+                                    } else {
+                                        ""
+                                    }
+                                    "$opensMenuLabel • $countPrefix$pluginNames"
+                                }
+                                installedPrintApps.isNotEmpty() -> {
+                                    "$opensMenuLabel • $appsLabel: ${
+                                        installedPrintApps.take(4).joinToString(", ") { it.label }
+                                    }"
+                                }
+                                else -> systemBackend.endpointLabel
                             }
 
                             LazyColumn(
@@ -2727,10 +2756,18 @@ fun PrintStationDialog(
                                                     color = palette.primaryText
                                                 )
                                                 Text(
-                                                    text = if (installedPlugins.isNotEmpty()) {
-                                                        "${installedPlugins.size} ${tr("installed plugins on this device")}"
-                                                    } else {
-                                                        tr("Configure Installed Print Services or Save as PDF")
+                                                    text = buildString {
+                                                        when {
+                                                            installedPlugins.isNotEmpty() && enabledPluginCount < installedPlugins.size ->
+                                                                append("$enabledPluginCount/${installedPlugins.size} $pluginsEnabledLabel")
+                                                            installedPlugins.isNotEmpty() ->
+                                                                append("${installedPlugins.size} $installedPluginsLabel")
+                                                            else ->
+                                                                append(configurePrintServicesLabel)
+                                                        }
+                                                        if (installedPrintApps.isNotEmpty()) {
+                                                            append(" • ${installedPrintApps.size} $printerAppsLabel")
+                                                        }
                                                     },
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = palette.secondaryText
@@ -2970,9 +3007,9 @@ fun PrintStationDialog(
                 return
             }
 
+            isManualDuplexPrinting = true
+            manualDuplexStatus = "${com.example.util.LocaleHelper.translate("Preparing")} $label..."
             requestPrintNotificationPermission {
-                isManualDuplexPrinting = true
-                manualDuplexStatus = "${com.example.util.LocaleHelper.translate("Preparing")} $label..."
                 coroutineScope.launch {
                     try {
                         val pdfFile = onPrepareSpoolPdf(

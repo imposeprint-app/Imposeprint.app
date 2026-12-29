@@ -204,7 +204,7 @@ internal fun AboutAndShortcutsContent(
 
     val heroIdentityCard: @Composable () -> Unit = {
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = if (isLiquid || isPureWhite) cardBg else MaterialTheme.colorScheme.primaryContainer,
             border = BorderStroke(1.dp, if (isLiquid || isPureWhite) liquidPrimaryAccent.copy(alpha = 0.45f) else Color.Transparent),
             modifier = Modifier.fillMaxWidth()
@@ -293,7 +293,7 @@ internal fun AboutAndShortcutsContent(
 
     val updaterCenterCard: @Composable () -> Unit = {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
             color = cardBg,
             border = BorderStroke(1.dp, cardBorder),
             modifier = Modifier.fillMaxWidth()
@@ -495,7 +495,7 @@ internal fun AboutAndShortcutsContent(
 
     val shortcutsCard: @Composable () -> Unit = {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
             color = cardBg,
             border = BorderStroke(1.dp, cardBorder),
             modifier = Modifier.fillMaxWidth()
@@ -590,7 +590,7 @@ internal fun AboutAndShortcutsContent(
 
     val interactiveTutorialCard: @Composable () -> Unit = {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
             color = cardBg,
             border = BorderStroke(1.dp, cardBorder),
             modifier = Modifier.fillMaxWidth()

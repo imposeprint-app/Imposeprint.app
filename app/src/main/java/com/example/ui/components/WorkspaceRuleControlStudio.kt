@@ -509,11 +509,13 @@ private fun RuleTabControlContent(
                 fadeIn(tween(90)) togetherWith fadeOut(tween(80))
             } else {
                 val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                (slideInHorizontally(ExpressiveMotion.defaultSpatialIntOffset) { dir * it / 5 } +
-                    fadeIn(ExpressiveMotion.fastSpatial)) togetherWith (
-                    slideOutHorizontally(ExpressiveMotion.defaultSpatialIntOffset) { -dir * it / 5 } +
-                        fadeOut(ExpressiveMotion.fastSpatial)
-                    )
+                ((slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { dir * it / 5 } +
+                    fadeIn(ExpressiveMotion.navigationFade)) togetherWith (
+                    slideOutHorizontally(tween(120)) { -dir * it / 5 } +
+                        fadeOut(tween(100))
+                    )).apply {
+                    targetContentZIndex = if (dir > 0) 1f else -1f
+                } using androidx.compose.animation.SizeTransform(clip = true)
             }
         },
         label = "workspace_rule_tab_content"

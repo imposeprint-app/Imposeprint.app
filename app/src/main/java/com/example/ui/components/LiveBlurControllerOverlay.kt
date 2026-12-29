@@ -99,11 +99,17 @@ fun FloatingLiveBlurControllerOverlay(
 
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val reducedMotion = com.example.ui.theme.rememberIsReducedMotionEnabled()
+    val speedScale = com.example.ui.theme.rememberAnimationSpeedScale()
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(ExpressiveMotion.fastSpatial) + slideInVertically(ExpressiveMotion.defaultSpatialIntOffset) { it / 4 },
-        exit = fadeOut(ExpressiveMotion.fastSpatial) + slideOutVertically(ExpressiveMotion.defaultSpatialIntOffset) { it / 4 },
+        enter = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.EnterTransition.None
+            else fadeIn(ExpressiveMotion.scaledSpring(0.94f, 860f, speedScale, false)) +
+                slideInVertically(ExpressiveMotion.scaledSpring(0.86f, 680f, speedScale, false)) { it / 4 },
+        exit = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.ExitTransition.None
+            else fadeOut(ExpressiveMotion.scaledTween(110, speedScale, false)) +
+                slideOutVertically(ExpressiveMotion.scaledTween(120, speedScale, false)) { it / 4 },
         modifier = modifier
             .fillMaxSize()
             .zIndex(25f)

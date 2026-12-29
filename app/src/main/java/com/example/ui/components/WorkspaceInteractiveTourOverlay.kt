@@ -388,7 +388,7 @@ fun WorkspaceInteractiveTourOverlay(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp),
                     color = cardBg,
                     border = if (isLiquid || isM3BlurActive) {
                         BorderStroke(1.1.dp, tourSpecularRim)
@@ -457,9 +457,7 @@ fun WorkspaceInteractiveTourOverlay(
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onFinish()
                                     },
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .testTag("workspace_tour_close_button")
+                                    modifier = Modifier.testTag("workspace_tour_close_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,

@@ -17,6 +17,7 @@ import android.view.WindowManager
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
@@ -61,6 +62,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
@@ -156,18 +158,7 @@ import kotlin.math.tanh
  */
 @Composable
 fun rememberIsReducedMotionEnabled(): Boolean {
-    val appAnimationsEnabled = LocalAppAnimationsEnabled.current
-    val context = LocalContext.current
-    val systemReduced = remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            ) == 0f
-        }.getOrDefault(false)
-    }
-    return !appAnimationsEnabled || systemReduced
+    return !LocalAppAnimationsEnabled.current || LocalSystemReducedMotion.current
 }
 
 /**
@@ -203,22 +194,22 @@ object ExpressiveMotion {
     val bouncyScale = spring<Float>(dampingRatio = 0.48f, stiffness = 780f)
 
     // Medium spatial physics for cards, thumbnails, dialogs, and navigation transitions
-    val defaultSpatial = spring<Float>(dampingRatio = 0.66f, stiffness = 720f)
-    val defaultSpatialDp = spring<Dp>(dampingRatio = 0.66f, stiffness = 720f)
-    val defaultSpatialIntOffset = spring<IntOffset>(dampingRatio = 0.68f, stiffness = 720f)
-    val defaultSpatialIntSize = spring<IntSize>(dampingRatio = 0.68f, stiffness = 680f)
+    val defaultSpatial = spring<Float>(dampingRatio = 0.86f, stiffness = 720f)
+    val defaultSpatialDp = spring<Dp>(dampingRatio = 0.86f, stiffness = 720f)
+    val defaultSpatialIntOffset = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 720f)
+    val defaultSpatialIntSize = spring<IntSize>(dampingRatio = 0.86f, stiffness = 680f)
 
     // Heavy panels (bottom tool dock, collapsible strip, drawers): responsive weight with smooth settle
-    val heavyPanel = spring<Float>(dampingRatio = 0.72f, stiffness = 560f)
-    val heavyPanelIntSize = spring<IntSize>(dampingRatio = 0.72f, stiffness = 580f)
-    val heavyPanelIntOffset = spring<IntOffset>(dampingRatio = 0.72f, stiffness = 560f)
+    val heavyPanel = spring<Float>(dampingRatio = 0.86f, stiffness = 580f)
+    val heavyPanelIntSize = spring<IntSize>(dampingRatio = 0.86f, stiffness = 580f)
+    val heavyPanelIntOffset = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 580f)
 
-    // Navigation & mode transitions (crisp, fast bouncy slide with spatial continuity)
-    val navigationOffset = spring<IntOffset>(dampingRatio = 0.70f, stiffness = 680f)
-    val navigationFade = spring<Float>(dampingRatio = 0.92f, stiffness = 860f)
+    // Navigation & mode transitions (crisp, smooth slide with spatial continuity)
+    val navigationOffset = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 700f)
+    val navigationFade = spring<Float>(dampingRatio = 0.94f, stiffness = 860f)
 
     // Liquid Glass subtle specular/elevation touch response
-    val glassTouch = spring<Float>(dampingRatio = 0.70f, stiffness = 940f)
+    val glassTouch = spring<Float>(dampingRatio = 0.84f, stiffness = 940f)
 
     // Slow critically damped settle (overscroll & large surfaces without bounce)
     val slowSpatial = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f)
@@ -284,8 +275,8 @@ fun expressiveSpringShrink(
     } else {
         shrinkVertically(
             shrinkTowards = Alignment.Top,
-            animationSpec = ExpressiveMotion.scaledSpring(0.72f, 640f, speedScale, false)
-        ) + fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.78f, 920f, speedScale, false))
+            animationSpec = ExpressiveMotion.scaledSpring(0.84f, 640f, speedScale, false)
+        ) + fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.94f, 920f, speedScale, false))
     }
 
 /**
@@ -300,36 +291,46 @@ fun expressiveContentTransform(
         return EnterTransition.None togetherWith ExitTransition.None
     }
     val enterFade = fadeIn(
-        animationSpec = ExpressiveMotion.scaledTween(125, speedScale, false)
+        animationSpec = ExpressiveMotion.scaledTween(130, speedScale, false)
     )
     val exitFade = fadeOut(
-        animationSpec = ExpressiveMotion.scaledTween(90, speedScale, false)
+        animationSpec = ExpressiveMotion.scaledTween(95, speedScale, false)
     )
-    if (slideDirection == 0) {
+    return if (slideDirection == 0) {
         val enterScale = scaleIn(
             initialScale = 0.96f,
-            animationSpec = ExpressiveMotion.scaledSpring(0.72f, 780f, speedScale, false)
+            animationSpec = ExpressiveMotion.scaledSpring(0.88f, 760f, speedScale, false)
         )
         val exitScale = scaleOut(
             targetScale = 0.98f,
-            animationSpec = ExpressiveMotion.scaledTween(90, speedScale, false)
+            animationSpec = ExpressiveMotion.scaledTween(95, speedScale, false)
         )
-        return (enterFade + enterScale) togetherWith (exitFade + exitScale)
+        ContentTransform(
+            targetContentEnter = enterFade + enterScale,
+            initialContentExit = exitFade + exitScale,
+            sizeTransform = SizeTransform(clip = true)
+        )
+    } else {
+        val dir = if (slideDirection > 0) 1 else -1
+        val enterSlide = slideInHorizontally(
+            initialOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() * dir },
+            animationSpec = ExpressiveMotion.scaledSpring(0.86f, 720f, speedScale, false)
+        )
+        val exitSlide = slideOutHorizontally(
+            targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() * dir },
+            animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false)
+        )
+        val enterScale = scaleIn(
+            initialScale = 0.97f,
+            animationSpec = ExpressiveMotion.scaledSpring(0.88f, 740f, speedScale, false)
+        )
+        ContentTransform(
+            targetContentEnter = enterFade + enterSlide + enterScale,
+            initialContentExit = exitFade + exitSlide,
+            targetContentZIndex = if (dir > 0) 1f else -1f,
+            sizeTransform = SizeTransform(clip = true)
+        )
     }
-    val dir = if (slideDirection > 0) 1 else -1
-    val enterSlide = slideInHorizontally(
-        initialOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() * dir },
-        animationSpec = ExpressiveMotion.scaledSpring(0.74f, 740f, speedScale, false)
-    )
-    val exitSlide = slideOutHorizontally(
-        targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() * dir },
-        animationSpec = ExpressiveMotion.scaledTween(100, speedScale, false)
-    )
-    val enterScale = scaleIn(
-        initialScale = 0.97f,
-        animationSpec = ExpressiveMotion.scaledSpring(0.74f, 760f, speedScale, false)
-    )
-    return (enterFade + enterSlide + enterScale) togetherWith (exitFade + exitSlide)
 }
 
 /**
@@ -488,9 +489,9 @@ fun rememberExpressiveDialogController(): ExpressiveDialogMotionController {
             scale.snapTo(1f)
             slideY.snapTo(0f)
         } else {
-            launch { alpha.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.92f, 840f, latestSpeedScale, false)) }
-            launch { scale.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.56f, 820f, latestSpeedScale, false)) }
-            launch { slideY.animateTo(0f, animationSpec = ExpressiveMotion.scaledSpring(0.68f, 720f, latestSpeedScale, false)) }
+            launch { alpha.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.96f, 840f, latestSpeedScale, false)) }
+            launch { scale.animateTo(1f, animationSpec = ExpressiveMotion.scaledSpring(0.88f, 760f, latestSpeedScale, false)) }
+            launch { slideY.animateTo(0f, animationSpec = ExpressiveMotion.scaledSpring(0.86f, 700f, latestSpeedScale, false)) }
         }
     }
     return remember(scope, alpha, scale, slideY) {
@@ -518,7 +519,8 @@ fun Modifier.expressiveDialogMotion(
         if (clipRoundedCorners) {
             val radiusDp = PredictiveBackMath.computeScaleCornerRadiusDp(currentScale)
             if (radiusDp > 0.25f) {
-                shape = RoundedCornerShape(radiusDp.dp)
+                val quantizedDp = ((radiusDp * 2f).toInt() / 2f).dp
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(quantizedDp)
                 shadowElevation = (14.dp * (radiusDp / 32f)).toPx()
                 clip = true
             }
@@ -539,7 +541,7 @@ fun ExpressiveStaggeredReveal(
         if (reducedMotion) {
             visible = true
         } else {
-            val scaledDelay = ExpressiveMotion.scaledDuration((delayMillis * 0.65f).toInt(), speedScale, false)
+            val scaledDelay = ExpressiveMotion.scaledDuration((delayMillis * 0.45f).toInt(), speedScale, false)
             if (scaledDelay > 0) delay(scaledDelay.toLong())
             visible = true
         }
@@ -916,7 +918,7 @@ fun Modifier.liquidGlassBackdrop(
             fallbackColorEffect(HazeColorEffect.tint(shadeOverlay))
         }
     }
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = remember(cornerRadius) { ContinuousRoundedCornerShape(cornerRadius) }
 
     return this.then(
         Modifier
@@ -1174,10 +1176,10 @@ fun ExpressiveMorphSurface(
             isSelected -> 14.dp
             else -> 22.dp
         },
-        animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
+        animationSpec = ExpressiveMotion.scaledSpring(0.78f, 680f, speedScale, reducedMotion),
         label = "corner_morph_fast"
     )
-    val effectiveShape = shape ?: RoundedCornerShape(cornerRadius)
+    val effectiveShape = shape ?: ContinuousRoundedCornerShape(cornerRadius)
 
     // Responsive bouncy press scale
     val scale by animateFloatAsState(
@@ -1579,7 +1581,7 @@ fun ExpressiveMorphButton(
     }
     val cornerRadius by animateDpAsState(
         targetValue = targetCornerRadius,
-        animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
+        animationSpec = ExpressiveMotion.scaledSpring(0.78f, 680f, speedScale, reducedMotion),
         label = "expressive_corner_radius"
     )
 
@@ -1591,7 +1593,7 @@ fun ExpressiveMorphButton(
 
     val horizontalPadding by animateDpAsState(
         targetValue = if (isSelected || isPressed) 18.dp else 13.dp,
-        animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
+        animationSpec = ExpressiveMotion.scaledSpring(0.86f, 680f, speedScale, reducedMotion),
         label = "expressive_padding"
     )
 
@@ -1687,7 +1689,7 @@ fun ExpressiveMorphButton(
                                 Color.White.copy(alpha = 0.25f)
                             )
                         ),
-                        shape = RoundedCornerShape(cornerRadius)
+                        shape = ContinuousRoundedCornerShape(cornerRadius)
                     )
             )
         }
@@ -1702,7 +1704,7 @@ fun ExpressiveMorphButton(
         Surface(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(cornerRadius),
+            shape = ContinuousRoundedCornerShape(cornerRadius),
             color = containerColor,
             contentColor = contentColor,
             border = effectiveBorder,
@@ -1859,7 +1861,7 @@ fun ExpressiveChip(
                                 Color.White.copy(alpha = 0.25f)
                             )
                         ),
-                        shape = RoundedCornerShape(cornerRadius)
+                        shape = ContinuousRoundedCornerShape(cornerRadius)
                     )
             )
         }
@@ -1874,7 +1876,7 @@ fun ExpressiveChip(
         Surface(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(cornerRadius),
+            shape = ContinuousRoundedCornerShape(cornerRadius),
             color = containerColor,
             contentColor = contentColor,
             border = effectiveBorder,
@@ -1956,24 +1958,24 @@ private class ExpressiveButtonGroupScopeImpl(
         val innerCornerTarget = if (isSelected || isPressed) 16.dp else 6.dp
         val innerCorner by animateDpAsState(
             targetValue = innerCornerTarget,
-            animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
+            animationSpec = ExpressiveMotion.scaledSpring(0.78f, 680f, speedScale, reducedMotion),
             label = "segmented_inner_corner"
         )
 
         val outerStart = if (index == 0) 24.dp else innerCorner
         val outerEnd = if (index == totalItems - 1 && totalItems > 1) 24.dp else innerCorner
 
-        val shape = RoundedCornerShape(
+        val shape = ContinuousRoundedCornerShape(
             topStart = outerStart,
-            bottomStart = outerStart,
             topEnd = outerEnd,
-            bottomEnd = outerEnd
+            bottomEnd = outerEnd,
+            bottomStart = outerStart
         )
 
         val paddingTarget = if (isSelected || isPressed) 18.dp else 12.dp
         val horizontalPadding by animateDpAsState(
             targetValue = paddingTarget,
-            animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
+            animationSpec = ExpressiveMotion.scaledSpring(0.86f, 680f, speedScale, reducedMotion),
             label = "segmented_padding"
         )
 
@@ -2075,7 +2077,7 @@ private class ExpressiveButtonGroupScopeImpl(
                                     Color.White.copy(alpha = 0.25f)
                                 )
                             ),
-                            shape = RoundedCornerShape(outerStart)
+                            shape = shape
                         )
                 )
             }
@@ -2378,7 +2380,7 @@ fun LiquidDropdownMenu(
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 0.dp),
     properties: PopupProperties = PopupProperties(focusable = true),
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(20.dp),
+    shape: androidx.compose.ui.graphics.Shape = ContinuousRoundedCornerShape(22.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isLiquid = LocalIsLiquidTheme.current
@@ -2389,19 +2391,21 @@ fun LiquidDropdownMenu(
 
     if (isLiquid) {
         val accentColor = palette.primary
-        val panelAlpha = (glassOpacity + 0.34f).coerceIn(0.32f, 0.88f)
+        // DropdownMenu lives in a separate Android Popup window that cannot sample live Haze blur,
+        // so keep a high-legibility frosted tint that prevents sharp underlying text bleed-through.
+        val panelAlpha = (glassOpacity + 0.62f).coerceIn(0.92f, 0.97f)
         val menuBgBrush = if (isLight) {
             Brush.linearGradient(
                 colors = listOf(
-                    Color(0xFFDBEAFE).copy(alpha = panelAlpha),
+                    Color(0xFFF1F5F9).copy(alpha = panelAlpha),
                     Color(0xFFE2E8F0).copy(alpha = panelAlpha)
                 )
             )
         } else {
             Brush.linearGradient(
                 colors = listOf(
-                    Color(0xFF0B1220).copy(alpha = panelAlpha),
-                    Color(0xFF141E30).copy(alpha = panelAlpha)
+                    Color(0xFF0E1626).copy(alpha = panelAlpha),
+                    Color(0xFF162135).copy(alpha = panelAlpha)
                 )
             )
         }
@@ -2413,18 +2417,18 @@ fun LiquidDropdownMenu(
                 .shadow(
                     elevation = 16.dp,
                     shape = shape,
-                    spotColor = accentColor.copy(alpha = 0.35f),
-                    ambientColor = Color.Black
+                    spotColor = accentColor.copy(alpha = 0.28f),
+                    ambientColor = Color.Black.copy(alpha = 0.65f)
                 )
                 .clip(shape)
                 .background(menuBgBrush)
                 .border(
-                    width = 1.2.dp,
+                    width = 1.dp,
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            accentColor.copy(alpha = 0.75f),
-                            Color.White.copy(alpha = 0.45f),
-                            accentColor.copy(alpha = 0.35f)
+                            accentColor.copy(alpha = 0.52f),
+                            Color.White.copy(alpha = if (isLight) 0.72f else 0.26f),
+                            accentColor.copy(alpha = 0.24f)
                         )
                     ),
                     shape = shape
@@ -2441,7 +2445,7 @@ fun LiquidDropdownMenu(
                 LocalContentColor provides if (isLight) Color(0xFF0F172A) else Color.White
             ) {
                 Column(
-                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
                     content = content
                 )
             }
@@ -2450,8 +2454,9 @@ fun LiquidDropdownMenu(
         val materialBlur = LocalMaterialBlurEnabled.current
         val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
         val specularRim = rememberUnifiedSpecularRim(isLightTone = isLight, strong = false)
+        // Popup windows do not inherit Activity Haze blur; keep surface frosted and readable.
         val menuColor = if (materialBlur) {
-            themedSettingsCardColor().copy(alpha = (materialTintAlpha + 0.12f).coerceIn(0.38f, 0.90f))
+            themedSettingsCardColor().copy(alpha = (materialTintAlpha + 0.42f).coerceIn(0.92f, 0.97f))
         } else {
             themedSettingsCardColor()
         }
@@ -2470,9 +2475,13 @@ fun LiquidDropdownMenu(
             shape = shape,
             containerColor = menuColor,
             tonalElevation = 0.dp,
-            shadowElevation = if (materialBlur) 10.dp else 6.dp,
-            content = content
-        )
+            shadowElevation = if (materialBlur) 12.dp else 8.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                content = content
+            )
+        }
     }
 }
 
@@ -2498,37 +2507,33 @@ fun LiquidDropdownMenuItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val itemShape = RoundedCornerShape(12.dp)
+    val itemShape = ContinuousRoundedCornerShape(14.dp)
     val preset = LocalLiquidGlowPreset.current
     val palette = remember(preset) { getMeshGlowPalette(preset) }
     val accentColor = palette.primary
 
     val itemBgColor = when {
         !isLiquid -> when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isM3BlurActive) 0.78f else 1f)
-            isPressed -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (isM3BlurActive) 0.72f else 1f)
-            isM3BlurActive -> themedSettingsSubCardColor()
+            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isM3BlurActive) 0.88f else 1f)
+            isPressed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
             else -> Color.Transparent
         }
-        isPressed -> accentColor.copy(alpha = 0.28f)
+        isPressed -> accentColor.copy(alpha = 0.24f)
         isSelected -> accentColor.copy(alpha = 0.20f)
-        isLight -> Color.White.copy(alpha = 0.45f)
-        else -> Color(0xFF1E293B).copy(alpha = 0.45f)
+        else -> Color.Transparent
     }
 
     val itemBorder = when {
-        isLiquid && (isPressed || isSelected) -> BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
-        isLiquid -> BorderStroke(0.8.dp, Color.White.copy(alpha = if (isLight) 0.55f else 0.16f))
-        isM3BlurActive && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-        isM3BlurActive -> BorderStroke(0.7.dp, Color.White.copy(alpha = if (isLight) 0.42f else 0.12f))
-        isPureWhite && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+        isLiquid && isSelected -> BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
+        isM3BlurActive && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        isPureWhite && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f))
         else -> null
     }
 
     val textColor = when {
         !isLiquid -> if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
         isSelected -> accentColor.ensureWcagContrastOver(
-            if (isLight) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            if (isLight) Color(0xFFF1F5F9) else Color(0xFF0E1626),
             ContrastEngine.WCAG_NORMAL_TEXT_AA
         )
         isLight -> Color(0xFF090D16)
@@ -2536,33 +2541,29 @@ fun LiquidDropdownMenuItem(
     }
 
     val menuRefBg = when {
-        isLiquid && isLight -> Color(0xFFDBEAFE)
-        isLiquid -> Color(0xFF0F172A)
+        isLiquid && isLight -> Color(0xFFF1F5F9)
+        isLiquid -> Color(0xFF0E1626)
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val accessibleAccent = accentColor.ensureWcagContrastOver(menuRefBg, ContrastEngine.WCAG_UI_COMPONENT_AA)
 
     Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        enabled = enabled,
+        interactionSource = interactionSource,
         shape = itemShape,
         color = itemBgColor,
         border = itemBorder,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp)
-            .clip(itemShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onClick()
-                }
-            )
+            .padding(vertical = 1.dp)
     ) {
         Row(
             modifier = Modifier
-                .defaultMinSize(minHeight = 44.dp)
+                .defaultMinSize(minHeight = 48.dp)
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -2715,7 +2716,7 @@ fun applyAndroid16DialogWindowBlur(
 @Composable
 fun Modifier.android16BackdropBlur(
     cornerRadius: Dp = 24.dp,
-    shape: Shape = RoundedCornerShape(cornerRadius),
+    shape: Shape = ContinuousRoundedCornerShape(cornerRadius),
     useBackgroundOnly: Boolean = false,
     hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current),
     blurRadius: Dp? = null,
@@ -2783,7 +2784,7 @@ fun Modifier.android16BackdropBlur(
 
 /**
  * Android 16 / 17 Material 3 Expressive real-time translucent tonal blur layer for bars, dialogs, and cards.
- * Uses Haze 1.7.2 live backdrop sampling when a [hazeState] is present in the window,
+ * Uses Haze 2.2.0 live backdrop sampling when a [hazeState] is present in the window,
  * plus a subtle specular frost sheen; disabled cleanly when Material Blur is turned off.
  */
 @Composable
@@ -2800,7 +2801,7 @@ fun Material3ExpressiveBlurBackdrop(
     val blurEnabled = LocalMaterialBlurEnabled.current
     if (isLiquid || !blurEnabled) return
 
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = ContinuousRoundedCornerShape(cornerRadius)
     val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
 
@@ -2854,7 +2855,7 @@ fun ExpressiveModalSurface(
     val isM3BlurActive = !isLiquid && materialBlurEnabled
     val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     val colorful = LocalThemeColorfulPalette.current
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = ContinuousRoundedCornerShape(cornerRadius)
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = strongRim)
     val modalHazeState = if (useBackgroundOnly) {
         LocalBackgroundHazeState.current

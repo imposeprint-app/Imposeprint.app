@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -13,6 +15,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import com.example.ui.theme.ExpressiveMotion
+import com.example.ui.theme.rememberAnimationSpeedScale
+import com.example.ui.theme.rememberIsReducedMotionEnabled
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -448,9 +453,17 @@ fun WeaveyGreetingBanner(
                     lineHeight = 20.sp
                 )
 
+                val speechReducedMotion = rememberIsReducedMotionEnabled()
+                val speechSpeedScale = rememberAnimationSpeedScale()
                 AnimatedContent(
                     targetState = activeSpeech,
-                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                    transitionSpec = {
+                        ContentTransform(
+                            targetContentEnter = fadeIn(ExpressiveMotion.scaledTween(180, speechSpeedScale, speechReducedMotion)),
+                            initialContentExit = fadeOut(ExpressiveMotion.scaledTween(130, speechSpeedScale, speechReducedMotion)),
+                            sizeTransform = SizeTransform(clip = true)
+                        )
+                    },
                     label = "weavey_speech_bubble"
                 ) { speechText ->
                     Text(
@@ -518,12 +531,12 @@ fun WeaveyCompactStrip(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = chipBg,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 tapCount += 1
@@ -565,9 +578,17 @@ fun WeaveyCompactStrip(
                         fontSize = 10.sp
                     )
                 }
+                val compactReducedMotion = rememberIsReducedMotionEnabled()
+                val compactSpeedScale = rememberAnimationSpeedScale()
                 AnimatedContent(
                     targetState = activeLine,
-                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+                    transitionSpec = {
+                        ContentTransform(
+                            targetContentEnter = fadeIn(ExpressiveMotion.scaledTween(160, compactSpeedScale, compactReducedMotion)),
+                            initialContentExit = fadeOut(ExpressiveMotion.scaledTween(120, compactSpeedScale, compactReducedMotion)),
+                            sizeTransform = SizeTransform(clip = true)
+                        )
+                    },
                     label = "weavey_compact_speech"
                 ) { line ->
                     Text(

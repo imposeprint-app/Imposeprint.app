@@ -117,7 +117,9 @@ import androidx.compose.ui.graphics.luminance
 import com.example.ui.theme.LocalBackdropHazeState
 import com.example.ui.theme.LocalBackgroundHazeState
 import com.example.ui.theme.LocalThemeColorfulPalette
+import com.example.ui.theme.PredictiveBackMath
 import com.example.ui.theme.SafePredictiveBackHandler
+import com.example.ui.theme.liveRoundedCornerClip
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
 import com.example.util.tr
@@ -175,11 +177,23 @@ fun OnboardingTutorialDialog(
         ) {
             onDismiss()
         }
+        val onboardingCornerProvider = remember(predictiveBackState) {
+            { PredictiveBackMath.computeCornerRadiusDp(predictiveBackState.visualProgress) }
+        }
+        val onboardingRimColor = if (MaterialTheme.colorScheme.background.luminance() <= 0.5f || (isLiquid && !LocalIsLiquidLightTone.current)) {
+            Color.White.copy(alpha = 0.24f)
+        } else {
+            Color.Black.copy(alpha = 0.14f)
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(120f)
-                .predictiveBackTransform(predictiveBackState, clipCorners = true)
+                .predictiveBackTransform(predictiveBackState, clipCorners = false)
+                .liveRoundedCornerClip(
+                    cornerDpProvider = onboardingCornerProvider,
+                    rimColor = onboardingRimColor
+                )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -203,10 +217,10 @@ fun OnboardingTutorialDialog(
                 materialBlurRadius.coerceAtMost(28f).dp
             }
             val veilColor = when {
-                isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.14f) else Color(0xFF060B16).copy(alpha = 0.16f)
-                isPureWhite -> Color(0xFFF8FAFC).copy(alpha = (materialTintAlpha - 0.22f).coerceIn(0.10f, 0.56f))
-                isDarkSurface -> Color(0xFF141B26).copy(alpha = (materialTintAlpha - 0.24f).coerceIn(0.10f, 0.54f))
-                else -> MaterialTheme.colorScheme.background.copy(alpha = (materialTintAlpha - 0.22f).coerceIn(0.10f, 0.56f))
+                isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.44f) else Color(0xFF060B16).copy(alpha = 0.46f)
+                isPureWhite -> Color(0xFFF8FAFC).copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
+                isDarkSurface -> Color(0xFF141B26).copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
+                else -> MaterialTheme.colorScheme.background.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
             }
             val onboardingBlurStyle = remember(blurDp, veilColor) {
                 HazeBlurStyle {
@@ -637,7 +651,7 @@ private fun OnboardingTutorialContent(
 
                     // Interactive Playground Card tailored to each of the 8 steps
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                         color = cardBg,
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier.fillMaxWidth()
@@ -1142,12 +1156,12 @@ private fun OnboardingTutorialContent(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(18.dp),
+                                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                                             color = if (demoLongPressTriggered) MaterialTheme.colorScheme.primaryContainer else innerChipBg,
                                             border = BorderStroke(1.5.dp, accent),
                                             modifier = Modifier
                                                 .defaultMinSize(minWidth = 126.dp, minHeight = 52.dp)
-                                                .clip(RoundedCornerShape(18.dp))
+                                                .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                                                 .combinedClickable(
                                                     onClick = {
                                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

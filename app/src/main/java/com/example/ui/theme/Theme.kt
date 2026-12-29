@@ -27,6 +27,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import android.provider.Settings
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -537,6 +543,7 @@ val LocalIsLightSystemBars = compositionLocalOf { false }
 val LocalThemeColorfulPalette = staticCompositionLocalOf { ThemeColorfulPalette() }
 val LocalAppAnimationsEnabled = staticCompositionLocalOf { true }
 val LocalAppAnimationScale = staticCompositionLocalOf { 1.0f }
+val LocalSystemReducedMotion = staticCompositionLocalOf { false }
 
 val LocalIsLiquidTheme = staticCompositionLocalOf { false }
 val LocalLiquidGlowPreset = staticCompositionLocalOf { "liquid_glass" }
@@ -819,6 +826,33 @@ fun AppTheme(
     content: @Composable () -> Unit
 ) {
     val baseContext = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val systemReducedMotionState = remember(baseContext) {
+        mutableStateOf(
+            runCatching {
+                Settings.Global.getFloat(
+                    baseContext.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                ) == 0f
+            }.getOrDefault(false)
+        )
+    }
+    DisposableEffect(lifecycleOwner, baseContext) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                systemReducedMotionState.value = runCatching {
+                    Settings.Global.getFloat(
+                        baseContext.contentResolver,
+                        Settings.Global.ANIMATOR_DURATION_SCALE,
+                        1f
+                    ) == 0f
+                }.getOrDefault(false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val selectedLangTag by com.example.util.LocaleHelper.selectedLocaleTag.collectAsStateWithLifecycle()
     val rawThemeId = themeId ?: themeMode.themeId
     val effectiveThemeId = if (rawThemeId.equals("pure_black_dark", ignoreCase = true)) "studio_pro_dark" else rawThemeId
@@ -1224,6 +1258,7 @@ fun AppTheme(
         LocalBackgroundInfographicConfig provides backgroundInfographicConfig,
         LocalAppAnimationsEnabled provides animationsEnabled,
         LocalAppAnimationScale provides animationSpeedScale.coerceIn(0.5f, 1.5f),
+        LocalSystemReducedMotion provides systemReducedMotionState.value,
         LocalOverscrollFactory provides null
     ) {
         MaterialTheme(

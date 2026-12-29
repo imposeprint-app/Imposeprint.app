@@ -512,7 +512,7 @@ fun PaletteLivePreviewCard(
     val subtleCol = Color(appearance.borderSubtle)
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = bgCol,
         border = BorderStroke(1.4.dp, outlineCol.copy(alpha = 0.72f)),
         modifier = modifier
@@ -1041,7 +1041,7 @@ fun BuiltInPaletteCustomizerDialog(
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = navBottom + 20.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                     color = themedSettingsCardColor(),
                     border = BorderStroke(1.dp, themedSettingsBorderColor()),
                     modifier = Modifier.fillMaxWidth()
@@ -1094,7 +1094,7 @@ fun CustomPaletteCreatorAndManager(
     val selectedPreset = customPalettes.find { it.id == editingPaletteId } ?: customPalettes.firstOrNull()
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = themedSettingsCardColor(),
         border = BorderStroke(
             width = if (isCustomThemeSelected) 1.6.dp else 1.dp,

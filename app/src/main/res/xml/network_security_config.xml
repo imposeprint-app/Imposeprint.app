@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Allow cleartext IPP (HTTP/631) communication to local Wi-Fi / LAN printers -->
+    <!-- Enforce HTTPS for all known remote update and service domains -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">google.com</domain>
+    </domain-config>
+    <!-- Allow cleartext IPP (HTTP/631) and eSCL scanning to arbitrary local LAN printer IPs / .local mDNS hosts -->
     <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

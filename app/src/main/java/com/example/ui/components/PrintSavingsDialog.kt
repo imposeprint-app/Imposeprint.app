@@ -955,7 +955,7 @@ fun PrintSavingsDialog(
                             AnimatedContent(
                                 targetState = effectiveConfig.isEcoMode,
                                 transitionSpec = {
-                                    fadeIn(ExpressiveMotion.fastSpatial) togetherWith fadeOut(ExpressiveMotion.fastSpatial)
+                                    fadeIn(ExpressiveMotion.navigationFade) togetherWith fadeOut(androidx.compose.animation.core.tween(100))
                                 },
                                 label = "eco_mode_button_label"
                             ) { ecoActive ->

@@ -304,7 +304,6 @@ object EsclScannerManager {
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun resolveScannerService(
         appCtx: Context,
         manager: NsdManager,
@@ -316,6 +315,7 @@ object EsclScannerManager {
                 resolved.hostAddresses.firstOrNull { it.hostAddress?.contains('.') == true }?.hostAddress
                     ?: resolved.hostAddresses.firstOrNull()?.hostAddress
             } else {
+                @Suppress("DEPRECATION")
                 resolved.host?.hostAddress
             } ?: return
 
@@ -372,6 +372,7 @@ object EsclScannerManager {
                     callback
                 )
             } else {
+                @Suppress("DEPRECATION")
                 manager.resolveService(
                     serviceInfo,
                     object : NsdManager.ResolveListener {

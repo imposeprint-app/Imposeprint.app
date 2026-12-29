@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.provider.Settings
 import com.example.util.AppLogger
 import com.example.model.PaperSize
 import com.example.model.PdfOptimizationPreset
@@ -51,7 +52,14 @@ enum class PrintStationProtocol(val label: String, val defaultPort: Int) {
 data class InstalledPrintPlugin(
     val label: String,
     val packageName: String,
-    val serviceName: String
+    val serviceName: String,
+    val isEnabled: Boolean = true
+)
+
+data class InstalledThirdPartyPrintApp(
+    val label: String,
+    val packageName: String,
+    val isKnownPrinterApp: Boolean = false
 )
 
 enum class PrinterLiveStatus(val label: String, val shortLabel: String) {
@@ -238,7 +246,8 @@ data class PrintStationPrinter(
     val fallbackRawPort: Int = 0,
     val advertisedPdls: List<String> = emptyList(),
     val isManual: Boolean = false,
-    val isAvailable: Boolean = true
+    val isAvailable: Boolean = true,
+    val uuid: String = ""
 ) {
     val isSystemPluginBackend: Boolean get() = protocol == PrintStationProtocol.SYSTEM_PLUGINS
     val isEncrypted: Boolean get() = protocol == PrintStationProtocol.IPPS || fallbackIppsPort > 0
@@ -344,7 +353,8 @@ data class PrintDispatchResult(
     val suggestRasterFallback: Boolean = false,
     val remoteJobId: Int = -1,
     val remoteJobUri: String = "",
-    val errorCode: String = ""
+    val errorCode: String = "",
+    val payloadSent: Boolean = false
 )
 
 data class IppJobResponseInfo(
@@ -401,6 +411,10 @@ object PrintStationManager {
     private val manualPrintersMap = ConcurrentHashMap<String, PrintStationPrinter>()
     private val activeDispatchJobs = ConcurrentHashMap<String, Job>()
     private val activeSockets = ConcurrentHashMap<String, Socket>()
+    private val lastSystemHandoffMsByJobId = ConcurrentHashMap<String, Long>()
+    private val legacyResolveQueue = ArrayDeque<Pair<NsdServiceInfo, String>>()
+    private var legacyResolveInFlight = false
+    private val legacyResolveTimeoutJobs = mutableListOf<Job>()
 
     @Volatile
     private var initialized = false
@@ -415,6 +429,9 @@ object PrintStationManager {
 
     private val _installedPlugins = MutableStateFlow<List<InstalledPrintPlugin>>(emptyList())
     val installedPlugins: StateFlow<List<InstalledPrintPlugin>> = _installedPlugins.asStateFlow()
+
+    private val _installedPrintApps = MutableStateFlow<List<InstalledThirdPartyPrintApp>>(emptyList())
+    val installedPrintApps: StateFlow<List<InstalledThirdPartyPrintApp>> = _installedPrintApps.asStateFlow()
 
     private val _printers = MutableStateFlow<List<PrintStationPrinter>>(listOf(systemPluginBackendPrinter))
     val printers: StateFlow<List<PrintStationPrinter>> = _printers.asStateFlow()
@@ -456,6 +473,43 @@ object PrintStationManager {
         (discoveredPrintersByHost.values + manualPrintersMap.values)
             .distinctBy { it.host }
 
+    private val KNOWN_PRINTER_APP_KEYWORDS = listOf(
+        "mopria", "epson", "canon", "brother", "nokoprint", "printhand",
+        "pantum", "xerox", "kyocera", "lexmark", "ricoh", "konica",
+        "samsung", "rawbt", "hammermill", "airprint", "printservice",
+        "printer", "spooler", "iprint", "print"
+    )
+    private val KNOWN_PRINTER_APP_TOKENS = setOf("hp", "sharp")
+    private val TOKEN_SPLIT_REGEX = Regex("[^a-z0-9]+")
+
+    internal fun isKnownThirdPartyPrinterApp(label: String, packageName: String): Boolean {
+        val hay = "${label.lowercase()} ${packageName.lowercase()}"
+        if (KNOWN_PRINTER_APP_KEYWORDS.any { hay.contains(it) }) return true
+        val tokens = hay.split(TOKEN_SPLIT_REGEX)
+        return tokens.any { it in KNOWN_PRINTER_APP_TOKENS }
+    }
+
+    internal fun normalizeHostKey(rawHost: String): String {
+        val stripped = rawHost.trim()
+            .removePrefix("[")
+            .removeSuffix("]")
+            .substringBefore('%')
+            .trimEnd('.')
+            .lowercase()
+        return stripped
+    }
+
+    internal fun normalizeUuidKey(rawUuid: String): String =
+        rawUuid.trim()
+            .lowercase()
+            .removePrefix("urn:uuid:")
+            .removePrefix("uuid:")
+            .takeIf { it.length >= 8 }
+            .orEmpty()
+
+    private fun isIpv4Address(host: String): Boolean =
+        host.count { it == '.' } == 3 && host.all { it.isDigit() || it == '.' }
+
     fun refreshInstalledPrintPlugins(context: Context, force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!force && now - lastPluginRefreshMs < 15_000L && _installedPlugins.value.isNotEmpty()) {
@@ -463,36 +517,112 @@ object PrintStationManager {
         }
         lastPluginRefreshMs = now
         try {
-            val pm = context.applicationContext.packageManager
+            val appCtx = context.applicationContext
+            val pm = appCtx.packageManager
+            val enabledRaw = runCatching {
+                Settings.Secure.getString(appCtx.contentResolver, "enabled_print_services").orEmpty()
+            }.getOrDefault("")
+            val enabledComponents = enabledRaw.split(':')
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .toSet()
+
             val intent = Intent("android.printservice.PrintService")
+            val legacyFlags = PackageManager.GET_META_DATA or PackageManager.MATCH_ALL
             val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(0))
+                pm.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(legacyFlags.toLong()))
             } else {
                 @Suppress("DEPRECATION")
-                pm.queryIntentServices(intent, 0)
+                pm.queryIntentServices(intent, legacyFlags)
             }
             val plugins = resolved
                 .mapNotNull { info ->
                     val svc = info.serviceInfo ?: return@mapNotNull null
-                    if (svc.packageName == context.packageName) return@mapNotNull null
-                    val label = runCatching { info.loadLabel(pm)?.toString()?.trim() }
+                    if (svc.packageName == appCtx.packageName) return@mapNotNull null
+                    val serviceLabel = runCatching { info.loadLabel(pm).toString().trim() }
                         .getOrNull()
-                        .takeIf { !it.isNullOrBlank() }
-                        ?: svc.packageName
+                        ?.takeIf { it.isNotBlank() }
+                    val appLabel = runCatching { pm.getApplicationLabel(svc.applicationInfo).toString().trim() }
+                        .getOrNull()
+                        ?.takeIf { it.isNotBlank() }
+                    val label = serviceLabel ?: appLabel ?: svc.packageName
+                    val componentKey = "${svc.packageName}/${svc.name}"
+                    val shortComponentKey = if (svc.name.startsWith(svc.packageName)) {
+                        "${svc.packageName}/${svc.name.removePrefix(svc.packageName)}"
+                    } else {
+                        componentKey
+                    }
+                    // If enabled_print_services is unreadable/empty on a restricted ROM, keep as enabled=true
+                    // rather than falsely warning every plugin is disabled.
+                    val isEnabled = enabledComponents.isEmpty() ||
+                        componentKey in enabledComponents ||
+                        shortComponentKey in enabledComponents ||
+                        enabledComponents.any { it.startsWith("${svc.packageName}/") }
                     InstalledPrintPlugin(
                         label = label,
                         packageName = svc.packageName,
-                        serviceName = svc.name
+                        serviceName = svc.name,
+                        isEnabled = isEnabled
                     )
                 }
                 .distinctBy { it.packageName + "/" + it.serviceName }
-                .sortedBy { it.label.lowercase() }
+                .sortedWith(compareByDescending<InstalledPrintPlugin> { it.isEnabled }.thenBy { it.label.lowercase() })
 
             _installedPlugins.value = plugins
-            val summary = if (plugins.isNotEmpty()) {
-                "System Menu • ${plugins.joinToString(", ") { it.label }}"
+
+            // Also detect third-party PDF printing companion apps (e.g., HP Smart, NokoPrint, PrintHand, Canon PRINT)
+            val sendIntent = Intent(Intent.ACTION_SEND).apply { type = "application/pdf" }
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(android.net.Uri.parse("content://example/document.pdf"), "application/pdf")
+            }
+            val actFlags = PackageManager.MATCH_DEFAULT_ONLY or PackageManager.MATCH_ALL
+            val sendApps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(sendIntent, PackageManager.ResolveInfoFlags.of(actFlags.toLong()))
             } else {
-                "Opens Android System Print Menu (Installed Print Services, Save as PDF)"
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(sendIntent, actFlags)
+            }
+            val viewApps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(viewIntent, PackageManager.ResolveInfoFlags.of(actFlags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(viewIntent, actFlags)
+            }
+            val pluginPackages = plugins.map { it.packageName }.toSet()
+            val detectedPrintApps = (sendApps + viewApps)
+                .mapNotNull { info ->
+                    val act = info.activityInfo ?: return@mapNotNull null
+                    if (act.packageName == appCtx.packageName) return@mapNotNull null
+                    val appLabel = runCatching {
+                        pm.getApplicationLabel(act.applicationInfo).toString().trim()
+                    }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val isKnown = isKnownThirdPartyPrinterApp(appLabel, act.packageName)
+                    if (!isKnown) return@mapNotNull null
+                    InstalledThirdPartyPrintApp(
+                        label = appLabel,
+                        packageName = act.packageName,
+                        isKnownPrinterApp = act.packageName in pluginPackages || isKnown
+                    )
+                }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase() }
+            _installedPrintApps.value = detectedPrintApps
+
+            val enabledCount = plugins.count { it.isEnabled }
+            val summary = when {
+                plugins.isNotEmpty() -> {
+                    val names = plugins.joinToString(", ") {
+                        if (it.isEnabled) it.label else "${it.label} (Off)"
+                    }
+                    if (enabledCount < plugins.size) {
+                        "System Menu • $enabledCount/${plugins.size} on • $names"
+                    } else {
+                        "System Menu • $names"
+                    }
+                }
+                detectedPrintApps.isNotEmpty() ->
+                    "System Menu • Apps: ${detectedPrintApps.take(4).joinToString(", ") { it.label }}"
+                else -> "Opens Android System Print Menu (Installed Print Services, Save as PDF)"
             }
             systemPluginBackendPrinter = systemPluginBackendPrinter.copy(description = summary)
             rebuildPrintersList()
@@ -569,6 +699,10 @@ object PrintStationManager {
 
     private fun stopDiscoveryInternal() {
         val manager = nsdManager
+        legacyResolveQueue.clear()
+        legacyResolveInFlight = false
+        legacyResolveTimeoutJobs.forEach { it.cancel() }
+        legacyResolveTimeoutJobs.clear()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             activeServiceCallbacks.forEach { cb ->
                 try {
@@ -620,87 +754,251 @@ object PrintStationManager {
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .distinctBy { it.lowercase() }
+        val mergedUuid = normalizeUuidKey(incoming.uuid).ifBlank { normalizeUuidKey(existing.uuid) }
         val primary = if (protocolPriority(incoming.protocol) >= protocolPriority(existing.protocol)) {
             incoming
         } else {
             existing
         }
+        // Prefer IPv4 address over IPv6 when merging dual-stack announcements for the same physical printer
+        val chosenHost = when {
+            isIpv4Address(primary.host) -> primary.host
+            isIpv4Address(existing.host) -> existing.host
+            isIpv4Address(incoming.host) -> incoming.host
+            else -> primary.host
+        }
         val bestName = listOf(primary.name, existing.name, incoming.name)
             .firstOrNull { it.isNotBlank() && !it.startsWith("Network Printer") }
             ?: primary.name
+        val normHost = normalizeHostKey(chosenHost)
         return primary.copy(
-            id = "lan_${primary.host}",
+            id = if (existing.isManual && !incoming.isManual) "lan_$normHost" else if (existing.isManual && incoming.isManual) existing.id else "lan_$normHost",
             name = bestName,
+            host = chosenHost,
             fallbackIppPort = bestIppPort,
             fallbackIppsPort = bestIppsPort,
             fallbackRawPort = bestRawPort,
             advertisedPdls = mergedPdls,
-            description = "${primary.protocol.label} • ${primary.host}:${primary.port}"
+            description = "${primary.protocol.label} • $chosenHost:${primary.port}",
+            uuid = mergedUuid
         )
     }
 
-    @Suppress("DEPRECATION")
+    internal fun deduplicatePrintersList(
+        discovered: Collection<PrintStationPrinter>,
+        manual: Collection<PrintStationPrinter>
+    ): List<PrintStationPrinter> {
+        val mergedByKey = LinkedHashMap<String, PrintStationPrinter>()
+        fun findMatchingKey(candidate: PrintStationPrinter): String? {
+            val normHost = normalizeHostKey(candidate.host)
+            val normUuid = normalizeUuidKey(candidate.uuid)
+            if (normHost.isNotBlank()) {
+                if (mergedByKey.containsKey("host:$normHost")) return "host:$normHost"
+                val byHostValue = mergedByKey.entries.firstOrNull {
+                    normalizeHostKey(it.value.host) == normHost
+                }
+                if (byHostValue != null) return byHostValue.key
+            }
+            if (normUuid.isNotBlank()) {
+                val byUuid = mergedByKey.entries.firstOrNull {
+                    normalizeUuidKey(it.value.uuid) == normUuid
+                }
+                if (byUuid != null) return byUuid.key
+            }
+            return null
+        }
+
+        fun putMerged(matchKey: String, merged: PrintStationPrinter) {
+            val newKey = "host:${normalizeHostKey(merged.host).ifBlank { merged.id }}"
+            if (newKey != matchKey) {
+                mergedByKey.remove(matchKey)
+            }
+            mergedByKey[newKey] = merged
+        }
+
+        for (p in discovered.sortedBy { it.name.lowercase() }) {
+            val matchKey = findMatchingKey(p)
+            if (matchKey != null) {
+                putMerged(matchKey, mergeDiscoveredPrinter(mergedByKey[matchKey], p))
+            } else {
+                val key = "host:${normalizeHostKey(p.host).ifBlank { p.id }}"
+                mergedByKey[key] = p
+            }
+        }
+        for (m in manual.sortedBy { it.name.lowercase() }) {
+            val matchKey = findMatchingKey(m)
+            if (matchKey != null) {
+                // Keep live discovered TLS/capabilities while merging manual fallback ports
+                val existing = mergedByKey[matchKey]!!
+                putMerged(
+                    matchKey,
+                    mergeDiscoveredPrinter(existing, m).copy(
+                        isManual = true,
+                        id = existing.id
+                    )
+                )
+            } else {
+                val key = "host:${normalizeHostKey(m.host).ifBlank { m.id }}"
+                mergedByKey[key] = m
+            }
+        }
+        return mergedByKey.values.sortedBy { it.name.lowercase() }
+    }
+
+    internal fun shouldAllowProtocolFallback(result: PrintDispatchResult): Boolean =
+        !result.success &&
+            !result.payloadSent &&
+            result.remoteJobId <= 0 &&
+            result.errorCode != "TLS-PIN"
+
+    private fun pumpLegacyResolveQueue(appContext: Context, manager: NsdManager) {
+        val next = synchronized(nsdLock) {
+            if (legacyResolveInFlight || legacyResolveQueue.isEmpty()) return
+            legacyResolveInFlight = true
+            legacyResolveQueue.removeFirst()
+        }
+        val (serviceInfo, serviceType) = next
+        val timeoutJob = scope.launch {
+            delay(4500L)
+            synchronized(nsdLock) {
+                if (legacyResolveInFlight) {
+                    legacyResolveInFlight = false
+                }
+            }
+            pumpLegacyResolveQueue(appContext, manager)
+        }
+        synchronized(nsdLock) { legacyResolveTimeoutJobs.add(timeoutJob) }
+        try {
+            @Suppress("DEPRECATION")
+            manager.resolveService(
+                serviceInfo,
+                object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                        timeoutJob.cancel()
+                        synchronized(nsdLock) {
+                            legacyResolveTimeoutJobs.remove(timeoutJob)
+                            legacyResolveInFlight = false
+                            if (errorCode == NsdManager.FAILURE_ALREADY_ACTIVE) {
+                                legacyResolveQueue.addLast(info to serviceType)
+                            }
+                        }
+                        pumpLegacyResolveQueue(appContext, manager)
+                    }
+
+                    override fun onServiceResolved(resolved: NsdServiceInfo) {
+                        timeoutJob.cancel()
+                        synchronized(nsdLock) {
+                            legacyResolveTimeoutJobs.remove(timeoutJob)
+                            legacyResolveInFlight = false
+                        }
+                        registerResolvedPrinter(appContext, resolved, serviceType)
+                        pumpLegacyResolveQueue(appContext, manager)
+                    }
+                }
+            )
+        } catch (t: Throwable) {
+            timeoutJob.cancel()
+            synchronized(nsdLock) {
+                legacyResolveTimeoutJobs.remove(timeoutJob)
+                legacyResolveInFlight = false
+            }
+            AppLogger.w(TAG, "Failed to resolve NSD printer ${serviceInfo.serviceName}", t)
+            pumpLegacyResolveQueue(appContext, manager)
+        }
+    }
+
+    private fun registerResolvedPrinter(
+        appContext: Context,
+        resolved: NsdServiceInfo,
+        serviceType: String
+    ): Boolean {
+        val rawHostAddress = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            resolved.hostAddresses.firstOrNull { it.hostAddress?.contains('.') == true }?.hostAddress
+                ?: resolved.hostAddresses.firstOrNull()?.hostAddress
+        } else {
+            @Suppress("DEPRECATION")
+            resolved.host?.hostAddress
+        } ?: return false
+
+        val cleanHost = rawHostAddress.substringBefore('%').trim()
+        val normHost = normalizeHostKey(cleanHost)
+        if (normHost.isBlank()) return false
+
+        val isIpps = serviceType.contains("_ipps.")
+        val isRaw = serviceType.contains("pdl")
+        val protocol = when {
+            isRaw -> PrintStationProtocol.RAW_9100
+            isIpps -> PrintStationProtocol.IPPS
+            else -> PrintStationProtocol.IPP
+        }
+        val port = resolved.port.takeIf { it > 0 } ?: protocol.defaultPort
+        val attrs = resolved.attributes
+        val rpRaw = attrs?.get("rp")?.toString(StandardCharsets.UTF_8)?.trim().orEmpty()
+        val resourcePath = when {
+            rpRaw.isBlank() -> "/ipp/print"
+            rpRaw.startsWith("/") -> rpRaw
+            else -> "/$rpRaw"
+        }
+        val pdlRaw = attrs?.get("pdl")?.toString(StandardCharsets.UTF_8).orEmpty()
+        val pdls = pdlRaw.split(",")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+        val txtUuid = (attrs?.get("UUID") ?: attrs?.get("uuid"))
+            ?.toString(StandardCharsets.UTF_8)
+            .orEmpty()
+            .let(::normalizeUuidKey)
+        val friendlyName = resolved.serviceName.trim()
+            .ifBlank { attrs?.get("ty")?.toString(StandardCharsets.UTF_8)?.trim().orEmpty() }
+            .ifBlank { "Network Printer ($cleanHost)" }
+
+        val incoming = PrintStationPrinter(
+            id = "lan_$normHost",
+            name = friendlyName,
+            description = "${protocol.label} • $cleanHost:$port",
+            protocol = protocol,
+            host = cleanHost,
+            port = port,
+            resourcePath = resourcePath,
+            fallbackIppPort = if (protocol == PrintStationProtocol.IPP) port else 0,
+            fallbackIppsPort = if (protocol == PrintStationProtocol.IPPS) port else 0,
+            fallbackRawPort = if (isRaw) port else 0,
+            advertisedPdls = pdls,
+            isManual = false,
+            isAvailable = true,
+            uuid = txtUuid
+        )
+        // Deduplicate by matching UUID across IPv4/IPv6 announcements as well as normalized host
+        val existingUuidKey = if (txtUuid.isNotBlank()) {
+            discoveredPrintersByHost.entries.firstOrNull {
+                normalizeUuidKey(it.value.uuid) == txtUuid
+            }?.key
+        } else null
+        val targetKey = existingUuidKey ?: normHost
+        val merged = discoveredPrintersByHost.compute(targetKey) { _, existing ->
+            mergeDiscoveredPrinter(existing, incoming)
+        }
+        // If merged host upgraded from IPv6 to IPv4, re-key cleanly to avoid split entries
+        if (merged != null) {
+            val mergedKey = normalizeHostKey(merged.host)
+            if (mergedKey.isNotBlank() && mergedKey != targetKey) {
+                discoveredPrintersByHost.remove(targetKey)
+                discoveredPrintersByHost[mergedKey] = merged
+            }
+        }
+        rebuildPrintersList()
+        // Automatically scan individual printer capabilities in background once discovered
+        if (merged != null && !_printerCapabilities.value.containsKey(merged.id)) {
+            scanPrinterCapabilitiesAsync(appContext, merged, forceRefresh = false)
+        }
+        return isIpv4Address(cleanHost)
+    }
+
     private fun resolveDiscoveredService(
         appContext: Context,
         manager: NsdManager,
         serviceInfo: NsdServiceInfo,
         serviceType: String
     ) {
-        fun registerResolved(resolved: NsdServiceInfo) {
-            val hostAddress = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                resolved.hostAddresses.firstOrNull { it.hostAddress?.contains('.') == true }?.hostAddress
-                    ?: resolved.hostAddresses.firstOrNull()?.hostAddress
-            } else {
-                resolved.host?.hostAddress
-            } ?: return
-
-            val isIpps = serviceType.contains("_ipps.")
-            val isRaw = serviceType.contains("pdl")
-            val protocol = when {
-                isRaw -> PrintStationProtocol.RAW_9100
-                isIpps -> PrintStationProtocol.IPPS
-                else -> PrintStationProtocol.IPP
-            }
-            val port = resolved.port.takeIf { it > 0 } ?: protocol.defaultPort
-            val rpBytes = resolved.attributes?.get("rp")
-            val rpRaw = rpBytes?.toString(StandardCharsets.UTF_8)?.trim().orEmpty()
-            val resourcePath = when {
-                rpRaw.isBlank() -> "/ipp/print"
-                rpRaw.startsWith("/") -> rpRaw
-                else -> "/$rpRaw"
-            }
-            val pdlRaw = resolved.attributes?.get("pdl")
-                ?.toString(StandardCharsets.UTF_8)
-                .orEmpty()
-            val pdls = pdlRaw.split(",")
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-
-            val incoming = PrintStationPrinter(
-                id = "lan_$hostAddress",
-                name = resolved.serviceName.ifBlank { "Network Printer ($hostAddress)" },
-                description = "${protocol.label} • $hostAddress:$port",
-                protocol = protocol,
-                host = hostAddress,
-                port = port,
-                resourcePath = resourcePath,
-                fallbackIppPort = if (protocol == PrintStationProtocol.IPP) port else 0,
-                fallbackIppsPort = if (protocol == PrintStationProtocol.IPPS) port else 0,
-                fallbackRawPort = if (isRaw) port else 0,
-                advertisedPdls = pdls,
-                isManual = false,
-                isAvailable = true
-            )
-            val merged = discoveredPrintersByHost.compute(hostAddress) { _, existing ->
-                mergeDiscoveredPrinter(existing, incoming)
-            }
-            rebuildPrintersList()
-            // Automatically scan individual printer capabilities in background once discovered
-            if (merged != null && !_printerCapabilities.value.containsKey(merged.id)) {
-                scanPrinterCapabilitiesAsync(appContext, merged, forceRefresh = false)
-            }
-        }
-
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 val callback = object : NsdManager.ServiceInfoCallback {
@@ -708,12 +1006,14 @@ object PrintStationManager {
                         synchronized(nsdLock) { activeServiceCallbacks.remove(this) }
                     }
                     override fun onServiceUpdated(updated: NsdServiceInfo) {
-                        registerResolved(updated)
-                        try {
-                            manager.unregisterServiceInfoCallback(this)
-                        } catch (_: Throwable) {
+                        val gotIpv4 = registerResolvedPrinter(appContext, updated, serviceType)
+                        if (gotIpv4) {
+                            try {
+                                manager.unregisterServiceInfoCallback(this)
+                            } catch (_: Throwable) {
+                            }
+                            synchronized(nsdLock) { activeServiceCallbacks.remove(this) }
                         }
-                        synchronized(nsdLock) { activeServiceCallbacks.remove(this) }
                     }
 
                     override fun onServiceLost() = Unit
@@ -727,16 +1027,20 @@ object PrintStationManager {
                     nsdExecutor,
                     callback
                 )
-            } else {
-                manager.resolveService(
-                    serviceInfo,
-                    object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) = Unit
-                        override fun onServiceResolved(resolved: NsdServiceInfo) {
-                            registerResolved(resolved)
-                        }
+                // Clean up dual-stack IPv6-only listeners automatically after 5 seconds
+                scope.launch {
+                    delay(5000L)
+                    try {
+                        manager.unregisterServiceInfoCallback(callback)
+                    } catch (_: Throwable) {
                     }
-                )
+                    synchronized(nsdLock) { activeServiceCallbacks.remove(callback) }
+                }
+            } else {
+                synchronized(nsdLock) {
+                    legacyResolveQueue.addLast(serviceInfo to serviceType)
+                }
+                pumpLegacyResolveQueue(appContext, manager)
             }
         } catch (t: Throwable) {
             AppLogger.w(TAG, "Failed to resolve NSD printer ${serviceInfo.serviceName}", t)
@@ -835,8 +1139,11 @@ object PrintStationManager {
             }
         }
         val effectiveProto = if (protocol == PrintStationProtocol.SYSTEM_PLUGINS) PrintStationProtocol.IPPS else protocol
+        val normHost = normalizeHostKey(cleanHost)
+        val existingManual = manualPrintersMap.values.firstOrNull { normalizeHostKey(it.host) == normHost }
+        val printerId = existingManual?.id ?: "manual_${UUID.randomUUID().toString().take(8)}"
         val printer = PrintStationPrinter(
-            id = "manual_${UUID.randomUUID().toString().take(8)}",
+            id = printerId,
             name = cleanName,
             description = "${effectiveProto.label} • $cleanHost:$safePort",
             protocol = effectiveProto,
@@ -858,7 +1165,13 @@ object PrintStationManager {
 
     fun removeManualPrinter(context: Context, printerId: String) {
         ensureInitialized(context)
-        if (manualPrintersMap.remove(printerId) != null) {
+        val target = manualPrintersMap.remove(printerId)
+            ?: _printers.value.find { it.id == printerId && it.isManual }?.let { p ->
+                val norm = normalizeHostKey(p.host)
+                val key = manualPrintersMap.entries.firstOrNull { normalizeHostKey(it.value.host) == norm }?.key
+                key?.let { manualPrintersMap.remove(it) }
+            }
+        if (target != null) {
             persistManualPrinters(context.applicationContext)
             rebuildPrintersList()
         }
@@ -866,8 +1179,7 @@ object PrintStationManager {
 
     private fun rebuildPrintersList() {
         val list = buildList {
-            addAll(discoveredPrintersByHost.values.sortedBy { it.name.lowercase() })
-            addAll(manualPrintersMap.values.sortedBy { it.name.lowercase() })
+            addAll(deduplicatePrintersList(discoveredPrintersByHost.values, manualPrintersMap.values))
             add(systemPluginBackendPrinter)
         }
         _printers.value = list
@@ -1060,12 +1372,12 @@ object PrintStationManager {
             printer = targetPrinter
         )
 
-        // Secure-first dispatch: IPPS (:443 TLS) -> IPP (:631) fallback if TLS unsupported on older firmware,
-        // while strictly refusing to downgrade on a TLS-PIN certificate mismatch.
+        // Secure-first dispatch: IPPS (:443 TLS) -> IPP (:631) fallback ONLY if connection/handshake
+        // failed before any document bytes were transmitted or accepted (never duplicate-print!).
         var result = when (targetPrinter.protocol) {
             PrintStationProtocol.IPPS -> {
                 val tlsRes = sendSmartIppJob(appCtx, job, file, targetPrinter, useTls = true)
-                if (!tlsRes.success && targetPrinter.fallbackIppPort > 0 && tlsRes.errorCode != "TLS-PIN") {
+                if (shouldAllowProtocolFallback(tlsRes) && targetPrinter.fallbackIppPort > 0) {
                     val ippTarget = targetPrinter.copy(
                         protocol = PrintStationProtocol.IPP,
                         port = targetPrinter.fallbackIppPort
@@ -1093,7 +1405,7 @@ object PrintStationManager {
                     val tlsRes = sendSmartIppJob(appCtx, job, file, ippsTarget, useTls = true)
                     when {
                         tlsRes.success -> tlsRes
-                        tlsRes.errorCode == "TLS-PIN" -> tlsRes
+                        !shouldAllowProtocolFallback(tlsRes) -> tlsRes
                         else -> sendSmartIppJob(appCtx, job, file, targetPrinter, useTls = false)
                     }
                 } else {
@@ -1134,7 +1446,11 @@ object PrintStationManager {
         targetPrinter: PrintStationPrinter,
         onComplete: ((PrintDispatchResult) -> Unit)? = null
     ) {
-        activeDispatchJobs[job.id]?.cancel()
+        // Prevent duplicate concurrent dispatch of the exact same job (avoids printing twice).
+        if (activeDispatchJobs[job.id]?.isActive == true) {
+            AppLogger.d(TAG, "Ignoring duplicate dispatch for active job ${job.id}")
+            return
+        }
         val coroutineJob = scope.launch {
             try {
                 val res = dispatchJob(context, job, targetPrinter)
@@ -1280,6 +1596,16 @@ object PrintStationManager {
             )
             return launched
         }
+        if (activeDispatchJobs[job.id]?.isActive == true) {
+            onComplete?.invoke(
+                PrintDispatchResult(
+                    success = false,
+                    message = "This job is already being sent to the printer.",
+                    job = job
+                )
+            )
+            return false
+        }
         val resetJob = job.copy(
             printerId = targetPrinter.id,
             printerName = targetPrinter.name,
@@ -1299,6 +1625,13 @@ object PrintStationManager {
     fun handoffJobToSystemSpooler(context: Context, job: PrintStationJob): Boolean {
         val file = File(job.filePath)
         if (!file.exists() || file.length() == 0L) return false
+        val now = System.currentTimeMillis()
+        val prev = lastSystemHandoffMsByJobId[job.id]
+        if (prev != null && (now - prev) in 0L until 2500L) {
+            AppLogger.d(TAG, "Ignoring duplicate system spooler handoff for job ${job.id}")
+            return true
+        }
+        lastSystemHandoffMsByJobId[job.id] = now
         val launched = PdfPrintHelper.printPdfFile(
             context = context,
             file = file,
@@ -1312,6 +1645,8 @@ object PrintStationManager {
         )
         if (launched) {
             markJobDispatchedViaSystemPlugin(context, job.id)
+        } else {
+            lastSystemHandoffMsByJobId.remove(job.id)
         }
         return launched
     }
@@ -2164,6 +2499,7 @@ object PrintStationManager {
         val scheme = if (useTls) "ipps" else "ipp"
         val ippUri = "$scheme://${printer.host}:${printer.port}$normalizedPath"
         var socket: Socket? = null
+        var payloadUploaded = false
         return try {
             val effectiveDuplex = if (effectiveCaps.supportsSides(job.duplexMode.ippSidesValue)) {
                 job.duplexMode
@@ -2240,6 +2576,8 @@ object PrintStationManager {
                 }
             }
             out.flush()
+            // All document bytes reached the printer stream; never re-send via fallback protocol.
+            payloadUploaded = true
 
             // Properly framed HTTP/1.1 response read (returns immediately on Content-Length / chunked end!)
             val (httpCode, bodyBytes) = readHttpIppResponse(socket.getInputStream())
@@ -2280,14 +2618,19 @@ object PrintStationManager {
                     streamLabel = streamLabel,
                     secTag = secTag
                 )
-                return confirmMsg.copy(remoteJobId = remoteId, remoteJobUri = remoteUri)
+                return confirmMsg.copy(
+                    remoteJobId = remoteId,
+                    remoteJobUri = remoteUri,
+                    payloadSent = true
+                )
             } else if (ippStatus == 0x040A || (ippStatus == 0x040B && !isPreRasterized)) {
                 val diag = PrinterErrorCatalog.diagnoseIppStatus(ippStatus, httpCode, brand, printer.name, effectiveCaps.stateReasons)
                 PrintDispatchResult(
                     success = false,
                     message = diag.compactMessage,
                     suggestRasterFallback = !isPreRasterized,
-                    errorCode = diag.code
+                    errorCode = diag.code,
+                    payloadSent = true
                 )
             } else {
                 val diag = PrinterErrorCatalog.diagnoseIppStatus(ippStatus, httpCode, brand, printer.name, effectiveCaps.stateReasons)
@@ -2295,7 +2638,8 @@ object PrintStationManager {
                     success = false,
                     message = diag.compactMessage,
                     suggestRasterFallback = false,
-                    errorCode = diag.code
+                    errorCode = diag.code,
+                    payloadSent = true
                 )
             }
         } catch (t: Throwable) {
@@ -2306,7 +2650,8 @@ object PrintStationManager {
                 success = false,
                 message = diag.compactMessage,
                 suggestRasterFallback = false,
-                errorCode = diag.code
+                errorCode = diag.code,
+                payloadSent = payloadUploaded
             )
         } finally {
             activeSockets.remove(job.id)

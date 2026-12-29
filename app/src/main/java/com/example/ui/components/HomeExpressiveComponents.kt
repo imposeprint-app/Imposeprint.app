@@ -269,10 +269,10 @@ fun ExpressiveGlassHeader(
                 fadeIn(tween(90)) togetherWith fadeOut(tween(90))
             } else {
                 val toSearch = targetState
-                (slideInHorizontally(animationSpec = ExpressiveMotion.navigationOffset) { if (toSearch) it / 7 else -it / 7 } +
+                ((slideInHorizontally(animationSpec = ExpressiveMotion.navigationOffset) { if (toSearch) it / 7 else -it / 7 } +
                     fadeIn(ExpressiveMotion.navigationFade)) togetherWith
-                    (slideOutHorizontally(animationSpec = ExpressiveMotion.navigationOffset) { if (toSearch) -it / 7 else it / 7 } +
-                        fadeOut(ExpressiveMotion.fastSpatial))
+                    (slideOutHorizontally(animationSpec = tween(120)) { if (toSearch) -it / 7 else it / 7 } +
+                        fadeOut(tween(110)))) using androidx.compose.animation.SizeTransform(clip = true)
             }
         },
         modifier = modifier
@@ -288,15 +288,15 @@ fun ExpressiveGlassHeader(
                         modifier = Modifier
                             .matchParentSize()
                             .zIndex(0f)
-                            .liquidFrostedPanel(cornerRadius = 26.dp, borderAlpha = 0.42f, isButton = false, useBackgroundOnly = true)
-                            .border(1.dp, glassBorder, RoundedCornerShape(26.dp))
+                            .liquidFrostedPanel(cornerRadius = 24.dp, borderAlpha = 0.42f, isButton = false, useBackgroundOnly = true)
+                            .border(1.dp, glassBorder, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp))
                     )
                 } else if (isM3BlurActive) {
                     Material3ExpressiveBlurBackdrop(
                         modifier = Modifier
                             .matchParentSize()
                             .zIndex(0f),
-                        cornerRadius = 20.dp,
+                        cornerRadius = 24.dp,
                         baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         accentColor = MaterialTheme.colorScheme.primary,
                         useBackgroundOnly = true,
@@ -304,7 +304,7 @@ fun ExpressiveGlassHeader(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                     color = themedFloatingGlassTintColor(
                         defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         isFloatingBar = true
@@ -939,8 +939,7 @@ internal fun HomeFilterSortDropdown(
 
     LiquidDropdownMenu(
         expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(18.dp)
+        onDismissRequest = onDismiss
     ) {
         Text(
             text = tr("Category"),
@@ -1051,7 +1050,7 @@ fun StudioLaunchCard(
     val isLightTone = LocalIsLiquidLightTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
-    val cardShape = RoundedCornerShape(22.dp)
+    val cardShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp)
 
     val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
     val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant

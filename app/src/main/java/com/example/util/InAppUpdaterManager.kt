@@ -1427,19 +1427,25 @@ object InAppUpdaterManager {
     ): ApkCompatibilityCheck {
         return try {
             val pm = context.packageManager
-            @Suppress("DEPRECATION")
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 PackageManager.GET_SIGNING_CERTIFICATES
             } else {
+                @Suppress("DEPRECATION")
                 PackageManager.GET_SIGNATURES
             }
 
-            @Suppress("DEPRECATION")
-            val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
-                ?: return ApkCompatibilityCheck.Conflict(
-                    reason = ApkConflictReason.CORRUPT_ARCHIVE,
-                    message = "Unable to parse APK manifest. The release file may be corrupted."
+            val archiveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageArchiveInfo(
+                    apkFile.absolutePath,
+                    PackageManager.PackageInfoFlags.of(flags.toLong())
                 )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+            } ?: return ApkCompatibilityCheck.Conflict(
+                reason = ApkConflictReason.CORRUPT_ARCHIVE,
+                message = "Unable to parse APK manifest. The release file may be corrupted."
+            )
 
             if (archiveInfo.packageName != context.packageName) {
                 return ApkCompatibilityCheck.Conflict(
@@ -1456,8 +1462,15 @@ object InAppUpdaterManager {
                 )
             }
 
-            @Suppress("DEPRECATION")
-            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            val installedInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(flags.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, flags)
+            }
             val installedVersionCode = PackageInfoCompat.getLongVersionCode(installedInfo)
             val incomingVersionCode = PackageInfoCompat.getLongVersionCode(archiveInfo)
 
@@ -1495,7 +1508,6 @@ object InAppUpdaterManager {
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun extractCertSha256Set(packageInfo: PackageInfo): Set<String> {
         val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val signingInfo = packageInfo.signingInfo
@@ -1507,6 +1519,7 @@ object InAppUpdaterManager {
                 else -> emptyList()
             }
         } else {
+            @Suppress("DEPRECATION")
             packageInfo.signatures?.toList().orEmpty()
         }
 

@@ -1012,7 +1012,7 @@ fun LiveSettingsThemePreviewCard(
     val subColor = if (isLiquidTheme && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
         color = surfaceBg,
         border = BorderStroke(
             1.dp,
@@ -1151,7 +1151,7 @@ fun LiveAppUnitsCostPreviewCard(
     val sampleSheetCost = String.format(Locale.US, "%s%.2f", currencySymbol, costPerSheet * 10f)
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
         color = surfaceBg,
         border = BorderStroke(
             1.dp,

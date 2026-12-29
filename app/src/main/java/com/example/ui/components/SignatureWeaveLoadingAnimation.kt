@@ -15,7 +15,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import com.example.ui.theme.predictiveBackTransform
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.zIndex
@@ -539,10 +541,11 @@ fun SignatureWeaveDialog(
                             if (reducedMotion) {
                                 fadeIn(tween(90)) togetherWith fadeOut(tween(80))
                             } else {
-                                (slideInVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { it / 3 } +
-                                    fadeIn(animationSpec = ExpressiveMotion.fastSpatial)) togetherWith
-                                    (slideOutVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { -it / 3 } +
-                                        fadeOut(animationSpec = ExpressiveMotion.fastSpatial))
+                                (slideInVertically(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { it / 3 } +
+                                    fadeIn(animationSpec = ExpressiveMotion.navigationFade)) togetherWith
+                                    (slideOutVertically(animationSpec = tween(115)) { -it / 3 } +
+                                        fadeOut(animationSpec = tween(100))) using
+                                    androidx.compose.animation.SizeTransform(clip = true)
                             }
                         },
                         label = "prepress_stage_subtitle"
@@ -589,46 +592,46 @@ fun SignatureWeaveDialog(
     }
 
     if (useInlineOverlay) {
-        BackHandler(enabled = onDismissRequest != null) {
-            onDismissRequest?.let { dialogController.dismiss(it) }
+        val predictiveBackState = com.example.ui.theme.rememberPredictiveBackState()
+        com.example.ui.theme.SafePredictiveBackHandler(
+            enabled = onDismissRequest != null,
+            state = predictiveBackState
+        ) {
+            onDismissRequest?.let { dialogController.dismissFromPredictiveBack(it) }
         }
         val belowHaze = LocalBackgroundHazeState.current
         val isBlurActive = isLiquid || materialBlurEnabled
-        val motionProgress = dialogController.alpha.value.coerceIn(0f, 1f)
-        val scrimAlpha = ((if (isBlurActive) 0.24f else 0.38f) * motionProgress).coerceIn(0f, 0.44f)
-        val scrimTint = Color.Black.copy(alpha = scrimAlpha)
         val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
-        val blurDp = if (isLiquid) {
-            (((LocalLiquidBlurRadius.current / 75f) * 26f).coerceIn(10f, 28f) * motionProgress).coerceAtLeast(1f).dp
+        val canRenderOverlayBlur = isBlurActive && windowBlurReady && !disableHeavyShaders && belowHaze != null
+        val baseScrimAlpha = if (isBlurActive) 0.24f else 0.38f
+        val fixedBlurDp = if (isLiquid) {
+            ((LocalLiquidBlurRadius.current / 75f) * 26f).coerceIn(10f, 28f).dp
         } else {
-            (LocalMaterialBlurRadius.current.coerceIn(8f, 28f) * 0.85f * motionProgress).coerceAtLeast(1f).dp
+            (LocalMaterialBlurRadius.current.coerceIn(8f, 28f) * 0.85f).coerceAtLeast(1f).dp
         }
-        val scrimBlurStyle = remember(blurDp, scrimTint) {
+        val scrimTint = Color.Black.copy(alpha = baseScrimAlpha)
+        val scrimBlurStyle = remember(fixedBlurDp, scrimTint) {
             HazeBlurStyle {
                 blurEnabled(true)
                 backgroundColor(Color.Transparent)
-                blurRadius(blurDp)
+                blurRadius(fixedBlurDp)
                 noiseFactor(0f)
                 colorEffects(listOf(HazeColorEffect.tint(scrimTint)))
                 fallbackColorEffect(HazeColorEffect.tint(scrimTint))
+            }
+        }
+        val scrimAlphaMultiplier = remember(dialogController, predictiveBackState) {
+            {
+                (dialogController.alpha.value.coerceIn(0f, 1f) *
+                    com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
+                    .coerceIn(0f, 1f)
             }
         }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(140f)
-                .then(
-                    if (isBlurActive && windowBlurReady && !disableHeavyShaders && belowHaze != null && motionProgress > 0.01f) {
-                        Modifier.hazeBlur(
-                            input = HazeInput.Sources(belowHaze),
-                            style = scrimBlurStyle,
-                            performanceMode = HazePerformanceMode.Default
-                        )
-                    } else {
-                        Modifier.background(scrimTint)
-                    }
-                )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -636,24 +639,79 @@ fun SignatureWeaveDialog(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            dialogBody()
+            if (canRenderOverlayBlur && belowHaze != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(0f)
+                        .graphicsLayer { alpha = scrimAlphaMultiplier() }
+                        .hazeBlur(
+                            input = HazeInput.Sources(belowHaze),
+                            style = scrimBlurStyle,
+                            performanceMode = HazePerformanceMode.Default
+                        )
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(0f)
+                        .drawBehind {
+                            val p = scrimAlphaMultiplier()
+                            if (p > 0.005f) {
+                                drawRect(Color.Black.copy(alpha = baseScrimAlpha * p))
+                            }
+                        }
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .zIndex(1f)
+                    .predictiveBackTransform(predictiveBackState, clipCorners = false)
+            ) {
+                dialogBody()
+            }
         }
     } else {
         val dialogBlurPx = LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
+        val fallbackBackState = com.example.ui.theme.rememberPredictiveBackState()
         Dialog(
             onDismissRequest = { onDismissRequest?.let { dialogController.dismiss(it) } },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
         ) {
             val dialogView = androidx.compose.ui.platform.LocalView.current
             androidx.compose.runtime.SideEffect {
                 val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+                runCatching { dialogWindow?.setDimAmount(0f) }
                 applyAndroid16DialogWindowBlur(
                     window = dialogWindow,
                     enabled = isLiquid || materialBlurEnabled,
                     blurRadiusPx = dialogBlurPx
                 )
             }
-            dialogBody()
+            com.example.ui.theme.SafePredictiveBackHandler(
+                enabled = onDismissRequest != null,
+                state = fallbackBackState
+            ) {
+                onDismissRequest?.let { dialogController.dismissFromPredictiveBack(it) }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val p = (dialogController.alpha.value.coerceIn(0f, 1f) *
+                            com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(fallbackBackState.visualProgress))
+                            .coerceIn(0f, 1f)
+                        if (p > 0.005f) {
+                            drawRect(Color.Black.copy(alpha = 0.38f * p))
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(modifier = Modifier.predictiveBackTransform(fallbackBackState, clipCorners = false)) {
+                    dialogBody()
+                }
+            }
         }
     }
 }

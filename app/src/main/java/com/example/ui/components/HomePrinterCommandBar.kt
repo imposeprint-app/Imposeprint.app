@@ -281,9 +281,7 @@ fun HomePrinterCommandBar(
                         PrintStationManager.scanPrinterCapabilitiesAsync(context, it, forceRefresh = true)
                     }
                 },
-                modifier = Modifier
-                    .size(36.dp)
-                    .testTag("home_printer_bar_refresh")
+                modifier = Modifier.testTag("home_printer_bar_refresh")
             ) {
                 if (isScanning) {
                     CircularProgressIndicator(

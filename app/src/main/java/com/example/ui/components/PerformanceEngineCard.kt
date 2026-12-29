@@ -72,7 +72,7 @@ fun PerformanceEngineCard(
     val cacheCleanText = tr("Cache clean")
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = surfaceBg,
         border = BorderStroke(1.dp, borderStroke),
         modifier = modifier.fillMaxWidth()

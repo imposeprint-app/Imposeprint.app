@@ -340,7 +340,7 @@ fun HomeBarCustomizerDialog(
                 ) {
                     // LEFT CONTROLS RAIL (matches new on-canvas tactile capsule style)
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                         color = when {
                             isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.56f) else Color.White.copy(alpha = 0.10f)
                             isM3BlurCustomizer -> themedSettingsSubCardColor()
@@ -359,7 +359,7 @@ fun HomeBarCustomizerDialog(
                                 if (isLiquid || isM3BlurCustomizer) {
                                     Modifier.android16BackdropBlur(
                                         cornerRadius = 24.dp,
-                                        shape = RoundedCornerShape(24.dp),
+                                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                                         useBackgroundOnly = true
                                     )
                                 } else Modifier
@@ -705,7 +705,7 @@ fun HomeBarCustomizerDialog(
                     // Floating Capsule Bottom Action Controls
                     val stackFooterActions = LocalDensity.current.fontScale >= 1.28f
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(28.dp),
                         tonalElevation = if (isPureWhite) 0.dp else 4.dp,
                         shadowElevation = if (isPureWhite) 0.dp else 5.dp,
                         color = when {
@@ -862,7 +862,7 @@ private fun HomeBarItemsManagerSection(
     Column(modifier = Modifier.fillMaxSize()) {
         // Live Preview Capsule matching new on-canvas module slot border
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
             color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(1.25.dp, accentColor.copy(alpha = 0.35f)),
             modifier = Modifier
@@ -1017,7 +1017,7 @@ private fun HomeBarItemsManagerSection(
                     val index = itemsList.indexOf(id)
                     val item = allItems.find { it.id == id } ?: return@items
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                         color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth()
@@ -1291,7 +1291,7 @@ private fun HomeUniversalCatalogSection(
                 val isPinnedBottom = currentBottomBar.contains(item.id)
 
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                     color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
                     border = BorderStroke(
                         if (isPinnedTop || isPinnedBottom) 1.25.dp else 1.dp,

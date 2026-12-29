@@ -147,7 +147,7 @@ fun EmptyStateView(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Button(
                         onClick = onImportDocument,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                         colors = themedButtonColors(colorful.primary),
                         border = themedButtonBorder(colorful.primary),
                         contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
@@ -177,7 +177,7 @@ fun EmptyStateView(
 
                     OutlinedButton(
                         onClick = onLoadSample,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                         colors = themedOutlinedButtonColors(colorful.secondary),
                         border = themedOutlinedButtonBorder(colorful.secondary),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),

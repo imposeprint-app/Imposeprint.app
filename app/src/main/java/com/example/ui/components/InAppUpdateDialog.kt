@@ -305,7 +305,7 @@ fun InAppUpdateDialog(
                         val chColor = if (channel == UpdateChannel.BETA) colorful.amber else colorful.emerald
                         val isM3BlurUpdate = !isLiquid && LocalMaterialBlurEnabled.current
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                             color = when {
                                 isLiquid && isSelected -> chColor.copy(alpha = if (isLightTone) 0.20f else 0.28f)
                                 isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.12f)
@@ -319,7 +319,7 @@ fun InAppUpdateDialog(
                             ),
                             modifier = tileModifier
                                 .defaultMinSize(minHeight = 64.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                                 .then(
                                     if (!isSelected && (isLiquid || isM3BlurUpdate)) {
                                         Modifier.android16BackdropBlur(

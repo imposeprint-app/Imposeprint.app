@@ -82,12 +82,11 @@ import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.example.ui.theme.ProvideClampedFontScale
-import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.ensureWcagContrastOver
 import com.example.ui.theme.getMeshGlowPalette
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberAnimationSpeedScale
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
@@ -239,8 +238,8 @@ fun VibrantSettingsEditorialHeader(
                     color = backBtnBg,
                     border = backBtnBorder,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(44.dp)
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .testTag(navigationTestTag)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -433,17 +432,6 @@ fun StudioSettingsCategoryListView(
                             .fillMaxWidth()
                             .tactileSpringPress(overviewInteraction, pressedScale = 0.985f)
                             .clip(overviewShape)
-                            .then(
-                                when {
-                                    isLiquid -> Modifier.liquidFrostedPanel(cornerRadius = 22.dp, isButton = false)
-                                    isM3BlurHub -> Modifier.android16BackdropBlur(
-                                        cornerRadius = 22.dp,
-                                        shape = overviewShape,
-                                        useBackgroundOnly = true
-                                    )
-                                    else -> Modifier
-                                }
-                            )
                             .clickable(
                                 interactionSource = overviewInteraction,
                                 indication = androidx.compose.material3.ripple(bounded = true)
@@ -514,17 +502,6 @@ fun StudioSettingsCategoryListView(
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 54.dp)
                             .clip(searchShape)
-                            .then(
-                                when {
-                                    isLiquid -> Modifier.liquidFrostedPanel(cornerRadius = 22.dp, isButton = false)
-                                    isM3BlurHub -> Modifier.android16BackdropBlur(
-                                        cornerRadius = 22.dp,
-                                        shape = searchShape,
-                                        useBackgroundOnly = true
-                                    )
-                                    else -> Modifier
-                                }
-                            )
                             .testTag("settings_hub_search_bar")
                     ) {
                         Row(
@@ -568,10 +545,7 @@ fun StudioSettingsCategoryListView(
                             }
                             AnimatedVisibility(visible = searchQuery.isNotEmpty()) {
                                 IconButton(
-                                    onClick = { searchQuery = "" },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .size(28.dp)
+                                    onClick = { searchQuery = "" }
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
@@ -646,10 +620,11 @@ fun StudioSettingsCategoryListView(
                         if (reducedMotion || speedScale <= 0f) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            (fadeIn(ExpressiveMotion.scaledTween(180, speedScale, false)) +
-                                slideInVertically(ExpressiveMotion.scaledSpring(0.68f, 480f, speedScale, false)) { it / 14 } +
-                                scaleIn(initialScale = 0.98f, animationSpec = ExpressiveMotion.scaledSpring(0.68f, 480f, speedScale, false))) togetherWith
-                                fadeOut(ExpressiveMotion.scaledTween(120, speedScale, false))
+                            (fadeIn(ExpressiveMotion.scaledTween(160, speedScale, false)) +
+                                slideInVertically(ExpressiveMotion.scaledSpring(0.86f, 600f, speedScale, false)) { it / 14 } +
+                                scaleIn(initialScale = 0.98f, animationSpec = ExpressiveMotion.scaledSpring(0.88f, 600f, speedScale, false))) togetherWith
+                                fadeOut(ExpressiveMotion.scaledTween(110, speedScale, false)) using
+                                androidx.compose.animation.SizeTransform(clip = true)
                         }
                     },
                     label = "settings_hub_filter_transition"
@@ -662,22 +637,12 @@ fun StudioSettingsCategoryListView(
                             if (groupedFilteredSubItems.isEmpty()) {
                                 val isM3BlurEmpty = !isLiquid && LocalMaterialBlurEnabled.current
                                 Surface(
-                                    shape = RoundedCornerShape(22.dp),
+                                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                     color = rowCardBg,
                                     border = if (isLiquid || isM3BlurEmpty) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(22.dp))
-                                        .then(
-                                            if (isLiquid || isM3BlurEmpty) {
-                                                Modifier.android16BackdropBlur(
-                                                    cornerRadius = 22.dp,
-                                                    useBackgroundOnly = true
-                                                )
-                                            } else {
-                                                Modifier
-                                            }
-                                        )
+                                        .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
                                 ) {
                                     Column(
                                         modifier = Modifier
@@ -748,7 +713,7 @@ fun StudioSettingsCategoryListView(
                                             ) {
                                                 rowGroups.forEach { grp ->
                                                     val rowDelay = (staggerIndex++ * 24).coerceAtMost(140)
-                                                    val itemShape = RoundedCornerShape(18.dp)
+                                                    val itemShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp)
                                                     val interaction = remember { MutableInteractionSource() }
                                                     val isGroupSelected = selectedIndex != null && categories.any {
                                                         it.index == selectedIndex && it.groupId == grp.groupId
@@ -775,17 +740,6 @@ fun StudioSettingsCategoryListView(
                                                                     .fillMaxWidth()
                                                                     .tactileSpringPress(interaction, pressedScale = 0.985f)
                                                                     .clip(itemShape)
-                                                                    .then(
-                                                                        if (isLiquid || isM3BlurGroup) {
-                                                                            Modifier.android16BackdropBlur(
-                                                                                cornerRadius = 18.dp,
-                                                                                shape = itemShape,
-                                                                                useBackgroundOnly = true
-                                                                            )
-                                                                        } else {
-                                                                            Modifier
-                                                                        }
-                                                                    )
                                                                     .clickable(
                                                                         interactionSource = interaction,
                                                                         indication = androidx.compose.material3.ripple(bounded = true)
@@ -884,17 +838,6 @@ fun StudioSettingsCategoryListView(
                                                         .fillMaxWidth()
                                                         .tactileSpringPress(interaction, pressedScale = 0.985f)
                                                         .clip(itemShape)
-                                                        .then(
-                                                            if (isLiquid || isM3BlurGroup) {
-                                                                Modifier.android16BackdropBlur(
-                                                                    cornerRadius = 20.dp,
-                                                                    shape = itemShape,
-                                                                    useBackgroundOnly = true
-                                                                )
-                                                            } else {
-                                                                Modifier
-                                                            }
-                                                        )
                                                         .clickable(
                                                             interactionSource = interaction,
                                                             indication = androidx.compose.material3.ripple(bounded = true)
@@ -1085,7 +1028,7 @@ private fun VibrantSettingsSectionStack(
 
         val adaptiveMetrics = LocalStudioAdaptiveMetrics.current
         if (adaptiveMetrics.supportsSplitPane) {
-            val itemShape = RoundedCornerShape(18.dp)
+            val itemShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp)
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1125,17 +1068,6 @@ private fun VibrantSettingsSectionStack(
                                             .fillMaxWidth()
                                             .tactileSpringPress(interaction, pressedScale = 0.985f)
                                             .clip(itemShape)
-                                            .then(
-                                                if (!isSelected && (isLiquid || isM3BlurRow)) {
-                                                    Modifier.android16BackdropBlur(
-                                                        cornerRadius = 18.dp,
-                                                        shape = itemShape,
-                                                        useBackgroundOnly = true
-                                                    )
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
                                             .clickable(
                                                 interactionSource = interaction,
                                                 indication = androidx.compose.material3.ripple(bounded = true)
@@ -1246,17 +1178,6 @@ private fun VibrantSettingsSectionStack(
                             .fillMaxWidth()
                             .tactileSpringPress(interaction, pressedScale = 0.985f)
                             .clip(itemShape)
-                            .then(
-                                if (!isSelected && (isLiquid || isM3BlurRow)) {
-                                    Modifier.android16BackdropBlur(
-                                        cornerRadius = 20.dp,
-                                        shape = itemShape,
-                                        useBackgroundOnly = true
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
                             .clickable(
                                 interactionSource = interaction,
                                 indication = androidx.compose.material3.ripple(bounded = true)
@@ -1376,7 +1297,6 @@ private fun VibrantSettingsIconBadge(
             .size(sizeDp.dp)
             .clip(badgeShape)
             .background(bgBrush, badgeShape)
-            .clip(badgeShape)
     ) {
         Surface(
             shape = badgeShape,
@@ -1413,10 +1333,10 @@ private fun VibrantPillChip(
     val interaction = remember { MutableInteractionSource() }
     val selectedTextColor = accent.bestContrastingForeground()
 
-    val isM3BlurChip = !isLiquid && LocalMaterialBlurEnabled.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .defaultMinSize(minHeight = 36.dp)
             .tactileSpringPress(interaction, pressedScale = 0.96f)
             .clip(CircleShape)
@@ -1427,23 +1347,10 @@ private fun VibrantPillChip(
                         CircleShape
                     )
                 } else {
-                    Modifier
-                        .then(
-                            if (isLiquid || isM3BlurChip) {
-                                Modifier.android16BackdropBlur(
-                                    cornerRadius = 18.dp,
-                                    shape = CircleShape,
-                                    useBackgroundOnly = true,
-                                    isButton = true
-                                )
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .background(
-                            themedSettingsSubCardColor(),
-                            CircleShape
-                        )
+                    Modifier.background(
+                        themedSettingsSubCardColor(),
+                        CircleShape
+                    )
                 }
             )
             .clickable(
@@ -1475,21 +1382,21 @@ private fun VibrantPillChip(
     }
 }
 
-private fun segmentedRowShape(index: Int, total: Int): RoundedCornerShape {
+private fun segmentedRowShape(index: Int, total: Int): androidx.compose.ui.graphics.Shape {
     return when {
-        total <= 1 -> RoundedCornerShape(22.dp)
-        index == 0 -> RoundedCornerShape(
+        total <= 1 -> dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp)
+        index == 0 -> dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
             topStart = 22.dp,
             topEnd = 22.dp,
-            bottomStart = 6.dp,
-            bottomEnd = 6.dp
+            bottomEnd = 6.dp,
+            bottomStart = 6.dp
         )
-        index == total - 1 -> RoundedCornerShape(
+        index == total - 1 -> dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
             topStart = 6.dp,
             topEnd = 6.dp,
-            bottomStart = 22.dp,
-            bottomEnd = 22.dp
+            bottomEnd = 22.dp,
+            bottomStart = 22.dp
         )
-        else -> RoundedCornerShape(6.dp)
+        else -> dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(6.dp)
     }
 }

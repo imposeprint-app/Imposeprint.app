@@ -273,7 +273,7 @@ fun PrepressGlossaryDialog(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = titleColor,
                             unfocusedTextColor = titleColor,
@@ -381,7 +381,7 @@ fun PrepressGlossaryDialog(
                                     accentBorder = if (isExpanded) catAccent else null,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(22.dp))
+                                        .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
                                         .clickable {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             expandedItemId = if (isExpanded) null else item.id

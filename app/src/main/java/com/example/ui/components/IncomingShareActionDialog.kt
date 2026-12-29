@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
@@ -78,6 +78,8 @@ import com.example.ui.theme.ContrastEngine
 import com.example.ui.theme.LocalIsLiquidLightTone
 import com.example.ui.theme.LocalIsLiquidTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
+import com.example.ui.theme.expressiveDialogMotion
+import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.computeStudioAdaptiveMetrics
@@ -109,7 +111,17 @@ fun IncomingShareActionDialog(
     val isBlurActive = isLiquid || LocalMaterialBlurEnabled.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
 
-    BackHandler(enabled = true, onBack = onDismiss)
+    val dialogMotion = com.example.ui.theme.rememberExpressiveDialogController()
+    val predictiveBackState = com.example.ui.theme.rememberPredictiveBackState()
+    val dismissAnimated: () -> Unit = { dialogMotion.dismiss(onDismiss) }
+    val dismissFromBackGesture: () -> Unit = { dialogMotion.dismissFromPredictiveBack(onDismiss) }
+
+    com.example.ui.theme.SafePredictiveBackHandler(
+        enabled = true,
+        state = predictiveBackState
+    ) {
+        dismissFromBackGesture()
+    }
 
     val cardBase = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     val effectiveCardBg = if (isBlurActive) cardBase.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -126,14 +138,23 @@ fun IncomingShareActionDialog(
     val printFailedMsg = tr("Could not open system print dialog for this file.")
     val shareFailedMsg = tr("Unable to open Android Share Sheet.")
 
+    val baseScrimAlpha = if (isBlurActive) 0.36f else 0.52f
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (isBlurActive) 0.36f else 0.52f))
+            .drawBehind {
+                val scrimAlpha = (baseScrimAlpha *
+                    dialogMotion.alpha.value.coerceIn(0f, 1f) *
+                    com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
+                    .coerceIn(0f, 0.65f)
+                if (scrimAlpha > 0.005f) {
+                    drawRect(Color.Black.copy(alpha = scrimAlpha))
+                }
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = onDismiss
+                onClick = dismissAnimated
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding()
@@ -144,7 +165,7 @@ fun IncomingShareActionDialog(
         val adaptive = computeStudioAdaptiveMetrics(maxWidth, maxHeight)
         val useSplit = adaptive.supportsSplitPane && !isStaging && stagedFiles.isNotEmpty()
         val cardMaxWidth = if (useSplit) adaptive.dialogMaxWidth.coerceAtLeast(560.dp) else 460.dp
-        val cardShape = RoundedCornerShape(28.dp)
+        val cardShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(28.dp)
 
         Box(
             modifier = Modifier
@@ -152,6 +173,8 @@ fun IncomingShareActionDialog(
                 .widthIn(max = cardMaxWidth)
                 .fillMaxWidth()
                 .heightIn(max = (maxHeight * adaptive.dialogMaxHeightFraction).coerceAtLeast(220.dp))
+                .expressiveDialogMotion(dialogMotion, clipRoundedCorners = false)
+                .predictiveBackTransform(predictiveBackState, clipCorners = false)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -215,7 +238,7 @@ fun IncomingShareActionDialog(
                             )
                         }
                         Surface(
-                            onClick = onDismiss,
+                            onClick = dismissAnimated,
                             shape = CircleShape,
                             color = themedSettingsSubCardColor(),
                             modifier = Modifier
@@ -267,7 +290,7 @@ fun IncomingShareActionDialog(
                                 color = MaterialTheme.colorScheme.error
                             )
                             OutlinedButton(
-                                onClick = onDismiss,
+                                onClick = dismissAnimated,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
                                 Text(tr("Close"))
@@ -389,7 +412,7 @@ private fun IncomingFilePreviewTile(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = subCardBg,
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier.fillMaxWidth()

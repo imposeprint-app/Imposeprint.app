@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -132,35 +133,53 @@ fun StudioOverlaySlot(
 
     val dialogMotion = rememberExpressiveDialogController()
     val predictiveBackState = rememberPredictiveBackState()
+    val internalBackState = rememberPredictiveBackState()
+    val hasBackOverride = entry.onBackOverrideState != null
     val dismissAnimated: () -> Unit = { dialogMotion.dismiss { entry.onDismissRequestState() } }
     val dismissFromBackGesture: () -> Unit = { dialogMotion.dismissFromPredictiveBack { entry.onDismissRequestState() } }
 
+    androidx.compose.runtime.LaunchedEffect(hasBackOverride) {
+        if (hasBackOverride) {
+            predictiveBackState.reset()
+        } else {
+            internalBackState.reset()
+        }
+    }
+
     SafePredictiveBackHandler(
         enabled = isTopmost,
-        state = predictiveBackState
+        state = if (hasBackOverride) internalBackState else predictiveBackState
     ) {
         val backOverride = entry.onBackOverrideState
         if (backOverride != null) backOverride() else dismissFromBackGesture()
     }
 
     if (entry.isFullScreenState) {
-        val scrimAlpha = (0.34f *
-            dialogMotion.alpha.value.coerceIn(0f, 1f) *
-            PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
-            .coerceIn(0f, 0.45f)
+        val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
+        val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
+        val shouldCaptureLayerHaze = isBlurActive && windowBlurReady && !disableHeavyShaders && !isTopmost
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(entry.layerHazeState, zIndex = 0f)
-        ) {
-            if (scrimAlpha > 0.005f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = scrimAlpha))
+                .then(
+                    if (shouldCaptureLayerHaze) Modifier.hazeSource(entry.layerHazeState, zIndex = 0f)
+                    else Modifier
                 )
-            }
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val scrimAlpha = (0.34f *
+                            dialogMotion.alpha.value.coerceIn(0f, 1f) *
+                            PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
+                            .coerceIn(0f, 0.45f)
+                        if (scrimAlpha > 0.005f) {
+                            drawRect(Color.Black.copy(alpha = scrimAlpha))
+                        }
+                    }
+            )
 
             val cornerDpProvider = remember(predictiveBackState, dialogMotion) {
                 {
@@ -184,6 +203,11 @@ fun StudioOverlaySlot(
                 }
             }
 
+            val cornerRimColor = if (isDarkSurface || (isLiquid && !isLightTone)) {
+                Color.White.copy(alpha = 0.26f)
+            } else {
+                Color.Black.copy(alpha = 0.14f)
+            }
             Box(
                 modifier = entry.modifierState
                     .fillMaxSize()
@@ -191,7 +215,7 @@ fun StudioOverlaySlot(
                     .predictiveBackTransform(predictiveBackState, clipCorners = false)
                     .graphicsLayer {
                         val rDp = cornerDpProvider()
-                        if (rDp > 0.25f) {
+                        if (!isBlurActive && rDp > 0.25f) {
                             shape = shadowShapeCache.get(rDp)
                             shadowElevation = (16.dp * (rDp / 32f).coerceIn(0f, 1f)).toPx()
                             clip = false
@@ -200,7 +224,10 @@ fun StudioOverlaySlot(
                             clip = false
                         }
                     }
-                    .liveRoundedCornerClip(cornerDpProvider)
+                    .liveRoundedCornerClip(
+                        cornerDpProvider = cornerDpProvider,
+                        rimColor = cornerRimColor
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -208,21 +235,18 @@ fun StudioOverlaySlot(
                     )
             ) {
                 val studioBgHazeState = rememberHazeState()
-                val backSoften = (1f - predictiveBackState.visualProgress * 0.25f).coerceIn(0.75f, 1f)
-                val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
-                val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
                 val studioBlurDp = if (isLiquid) {
-                    (((liquidBlurRadius / 75f) * 26f).coerceIn(12f, 28f) * backSoften).coerceAtLeast(1f).dp
+                    ((liquidBlurRadius / 75f) * 26f).coerceIn(14f, 28f).dp
                 } else {
-                    (materialBlurRadius.coerceAtMost(28f) * backSoften).coerceAtLeast(1f).dp
+                    materialBlurRadius.coerceIn(12f, 28f).dp
                 }
                 val veilColor = when {
-                    isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.14f) else Color(0xFF060B16).copy(alpha = 0.16f)
-                    isPureWhite -> Color(0xFFF8FAFC).copy(alpha = (materialTintAlpha - 0.22f).coerceIn(0.10f, 0.56f))
-                    isDarkSurface -> Color(0xFF141B26).copy(alpha = (materialTintAlpha - 0.24f).coerceIn(0.10f, 0.54f))
-                    else -> MaterialTheme.colorScheme.background.copy(alpha = (materialTintAlpha - 0.22f).coerceIn(0.10f, 0.56f))
+                    isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.44f) else Color(0xFF060B16).copy(alpha = 0.46f)
+                    isPureWhite -> Color(0xFFF8FAFC).copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
+                    isDarkSurface -> Color(0xFF141B26).copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
+                    else -> MaterialTheme.colorScheme.background.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                 }
-                val fullStudioBlurStyle = remember(studioBlurDp, veilColor, isDarkSurface) {
+                val fullStudioBlurStyle = remember(studioBlurDp, veilColor) {
                     HazeBlurStyle {
                         blurEnabled(true)
                         backgroundColor(Color.Transparent)
@@ -312,12 +336,11 @@ fun StudioOverlaySlot(
     } else {
         val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
-        val scrimProgress = (dialogMotion.alpha.value.coerceIn(0f, 1f) *
-            PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
-            .coerceIn(0f, 1f)
-        val modalBlurDp = ((if (isLiquid) ((liquidBlurRadius / 75f) * 26f).coerceIn(10f, 28f) else materialBlurRadius.coerceAtMost(28f)) *
-            0.85f * scrimProgress).coerceAtLeast(1f).dp
-        val modalScrimColor = Color.Black.copy(alpha = (if (isBlurActive) 0.24f else 0.44f) * scrimProgress)
+        val canRenderModalBlur = isBlurActive && windowBlurReady && !disableHeavyShaders
+        val baseModalBlurDp = (if (isLiquid) ((liquidBlurRadius / 75f) * 26f).coerceIn(10f, 28f) else materialBlurRadius.coerceAtMost(28f)) * 0.85f
+        val modalBlurDp = baseModalBlurDp.coerceAtLeast(1f).dp
+        val baseScrimAlpha = if (isBlurActive) 0.24f else 0.44f
+        val modalScrimColor = Color.Black.copy(alpha = baseScrimAlpha)
         val modalBlurStyle = remember(modalBlurDp, modalScrimColor) {
             HazeBlurStyle {
                 blurEnabled(true)
@@ -328,35 +351,48 @@ fun StudioOverlaySlot(
                 fallbackColorEffect(HazeColorEffect.tint(modalScrimColor))
             }
         }
+        val scrimProgressProvider = remember(dialogMotion, predictiveBackState) {
+            {
+                (dialogMotion.alpha.value.coerceIn(0f, 1f) *
+                    PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
+                    .coerceIn(0f, 1f)
+            }
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (isBlurActive && windowBlurReady && !disableHeavyShaders) {
+                    if (canRenderModalBlur && !isTopmost) {
                         Modifier.hazeSource(entry.layerHazeState, zIndex = 0f)
                     } else {
                         Modifier
                     }
                 )
         ) {
-            if (isBlurActive && windowBlurReady && !disableHeavyShaders && scrimProgress > 0.01f) {
+            if (canRenderModalBlur) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(0f)
+                        .graphicsLayer { alpha = scrimProgressProvider() }
                         .hazeBlur(
                             input = HazeInput.Sources(belowHazeState),
                             style = modalBlurStyle,
                             performanceMode = HazePerformanceMode.Default
                         )
                 )
-            } else if (scrimProgress > 0.005f) {
+            } else {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(0f)
-                        .background(modalScrimColor)
+                        .drawBehind {
+                            val p = scrimProgressProvider()
+                            if (p > 0.005f) {
+                                drawRect(Color.Black.copy(alpha = baseScrimAlpha * p))
+                            }
+                        }
                 )
             }
 
@@ -459,26 +495,37 @@ fun FullScreenStudioDialog(
             )
         }
 
+        val internalBackState = rememberPredictiveBackState()
+        val hasBackOverride = onBackOverride != null
+        androidx.compose.runtime.LaunchedEffect(hasBackOverride) {
+            if (hasBackOverride) {
+                predictiveBackState.reset()
+            } else {
+                internalBackState.reset()
+            }
+        }
         SafePredictiveBackHandler(
             enabled = true,
-            state = predictiveBackState
+            state = if (hasBackOverride) internalBackState else predictiveBackState
         ) {
             if (onBackOverride != null) onBackOverride() else dismissFromBackGesture()
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            // Reactive scrim that fades proportionally as the user swipes back
-            val scrimAlpha = (0.38f *
-                dialogMotion.alpha.value.coerceIn(0f, 1f) *
-                PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
-                .coerceIn(0f, 0.5f)
-            if (scrimAlpha > 0.005f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = scrimAlpha))
-                )
-            }
+            // Reactive scrim driven in draw phase so predictive-back gestures trigger zero recomposition
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val scrimAlpha = (0.38f *
+                            dialogMotion.alpha.value.coerceIn(0f, 1f) *
+                            PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
+                            .coerceIn(0f, 0.5f)
+                        if (scrimAlpha > 0.005f) {
+                            drawRect(Color.Black.copy(alpha = scrimAlpha))
+                        }
+                    }
+            )
 
             val fallbackCornerDpProvider = remember(predictiveBackState, dialogMotion) {
                 {
@@ -518,7 +565,14 @@ fun FullScreenStudioDialog(
                             clip = false
                         }
                     }
-                    .liveRoundedCornerClip(fallbackCornerDpProvider)
+                    .liveRoundedCornerClip(
+                        cornerDpProvider = fallbackCornerDpProvider,
+                        rimColor = if (MaterialTheme.colorScheme.background.luminance() <= 0.5f) {
+                            Color.White.copy(alpha = 0.22f)
+                        } else {
+                            Color.Black.copy(alpha = 0.12f)
+                        }
+                    )
             ) {
                 val studioBgHazeState = rememberHazeState()
                 Box(

@@ -40,6 +40,10 @@ object PdfPrintHelper {
 
     private const val TAG = "PdfPrintHelper"
     private const val STREAM_BUFFER_BYTES = 65536
+    private const val DUPLICATE_PRINT_WINDOW_MS = 1500L
+    private val printLaunchLock = Any()
+    @Volatile private var lastPrintJobKey: String = ""
+    @Volatile private var lastPrintLaunchMs: Long = 0L
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val printIoScope: CoroutineScope =
@@ -356,6 +360,16 @@ object PdfPrintHelper {
         }
 
         val cleanJobName = jobName.ifBlank { "Imposition Document" }
+        val launchKey = "${file.absolutePath}|$cleanJobName|${file.length()}|${file.lastModified()}"
+        val nowMs = System.currentTimeMillis()
+        synchronized(printLaunchLock) {
+            if (launchKey == lastPrintJobKey && (nowMs - lastPrintLaunchMs) in 0L until DUPLICATE_PRINT_WINDOW_MS) {
+                AppLogger.d(TAG, "Ignoring duplicate print request for ${file.name} within ${DUPLICATE_PRINT_WINDOW_MS}ms")
+                return true
+            }
+            lastPrintJobKey = launchKey
+            lastPrintLaunchMs = nowMs
+        }
         val appCtx = context.applicationContext ?: context
         val activity = context.findActivity()?.takeUnless { it.isFinishing || it.isDestroyed }
         val printManager = (activity?.getSystemService(Context.PRINT_SERVICE) as? PrintManager)

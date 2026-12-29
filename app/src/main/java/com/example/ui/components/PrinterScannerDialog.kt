@@ -183,7 +183,7 @@ fun ScanSourceChooserDialog(
                         onChoosePhoneCamera()
                     },
                     interactionSource = phoneInteraction,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                     color = optionBg,
                     border = BorderStroke(1.dp, optionBorder),
                     modifier = Modifier
@@ -237,7 +237,7 @@ fun ScanSourceChooserDialog(
                         onChoosePrinterScanner()
                     },
                     interactionSource = printerInteraction,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                     color = optionBg,
                     border = BorderStroke(1.1.dp, accent.copy(alpha = 0.50f)),
                     modifier = Modifier
@@ -509,7 +509,7 @@ fun PrinterScannerDialog(
                     val text = statusBanner?.second ?: scanProgress.errorMessage.orEmpty()
                     val tint = if (isOk) positive else danger
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                         color = tint.copy(alpha = 0.14f),
                         border = BorderStroke(0.9.dp, tint.copy(alpha = 0.4f)),
                         modifier = Modifier
@@ -561,7 +561,7 @@ fun PrinterScannerDialog(
                     if (scanProgress.isScanning) {
                         item(key = "active_scan_progress") {
                             Surface(
-                                shape = RoundedCornerShape(22.dp),
+                                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                 color = accentContainer,
                                 border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
                                 modifier = Modifier.fillMaxWidth()

@@ -475,16 +475,6 @@ internal fun <T> Ios26SegmentedControl(
         color = palette.controlTrackBg,
         border = BorderStroke(0.8.dp, palette.hairline),
         modifier = modifier
-            .clip(CircleShape)
-            .then(
-                if (isGlassBlur) {
-                    Modifier.android16BackdropBlur(
-                        cornerRadius = 22.dp,
-                        shape = CircleShape,
-                        useBackgroundOnly = true
-                    )
-                } else Modifier
-            )
     ) {
         Row(
             modifier = Modifier
@@ -552,17 +542,6 @@ internal fun Ios26PillChip(
             .tactileSpringPress(
                 interactionSource = chipInteraction,
                 pressedScale = 0.92f
-            )
-            .clip(CircleShape)
-            .then(
-                if (!selected && isGlassBlur) {
-                    Modifier.android16BackdropBlur(
-                        cornerRadius = 19.dp,
-                        shape = CircleShape,
-                        useBackgroundOnly = true,
-                        isButton = true
-                    )
-                } else Modifier
             )
             .clickable(
                 interactionSource = chipInteraction,

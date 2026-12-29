@@ -97,6 +97,8 @@ fun CustomGridDialog(
     val colorful = LocalThemeColorfulPalette.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val reducedMotion = com.example.ui.theme.rememberIsReducedMotionEnabled()
+    val speedScale = com.example.ui.theme.rememberAnimationSpeedScale()
 
     val gridPreviewSection: @Composable (Modifier) -> Unit = { previewMod ->
         StudioGlassCard(
@@ -112,7 +114,7 @@ fun CustomGridDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
                     border = BorderStroke(
                         1.dp,
@@ -172,20 +174,24 @@ fun CustomGridDialog(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                     color = colorful.emerald.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, colorful.emerald.copy(alpha = 0.55f))
                 ) {
                     AnimatedContent(
                         targetState = totalSlots,
                         transitionSpec = {
-                            val up = targetState >= initialState
-                            (slideInVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { if (up) it / 2 else -it / 2 } +
-                                fadeIn(ExpressiveMotion.fastSpatial) +
-                                scaleIn(initialScale = 0.92f, animationSpec = ExpressiveMotion.bouncyScale)) togetherWith (
-                                slideOutVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { if (up) -it / 2 else it / 2 } +
-                                    fadeOut(ExpressiveMotion.fastSpatial)
-                                )
+                            if (reducedMotion || speedScale <= 0f) {
+                                androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                            } else {
+                                val up = targetState >= initialState
+                                (slideInVertically(animationSpec = ExpressiveMotion.scaledSpring(0.84f, 700f, speedScale, false)) { if (up) it / 2 else -it / 2 } +
+                                    fadeIn(ExpressiveMotion.scaledSpring(0.94f, 860f, speedScale, false)) +
+                                    scaleIn(initialScale = 0.92f, animationSpec = ExpressiveMotion.scaledSpring(0.48f, 780f, speedScale, false))) togetherWith (
+                                    slideOutVertically(animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false)) { if (up) -it / 2 else it / 2 } +
+                                        fadeOut(ExpressiveMotion.scaledTween(95, speedScale, false))
+                                    ) using androidx.compose.animation.SizeTransform(clip = true)
+                            }
                         },
                         label = "grid_total_slots"
                     ) { slots ->
@@ -231,12 +237,16 @@ fun CustomGridDialog(
                         AnimatedContent(
                             targetState = cols,
                             transitionSpec = {
-                                val up = targetState >= initialState
-                                (slideInVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { if (up) it / 2 else -it / 2 } +
-                                    fadeIn(ExpressiveMotion.fastSpatial)) togetherWith (
-                                    slideOutVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { if (up) -it / 2 else it / 2 } +
-                                        fadeOut(ExpressiveMotion.fastSpatial)
-                                    )
+                                if (reducedMotion || speedScale <= 0f) {
+                                    androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                } else {
+                                    val up = targetState >= initialState
+                                    (slideInVertically(animationSpec = ExpressiveMotion.scaledSpring(0.84f, 700f, speedScale, false)) { if (up) it / 2 else -it / 2 } +
+                                        fadeIn(ExpressiveMotion.scaledSpring(0.94f, 860f, speedScale, false))) togetherWith (
+                                        slideOutVertically(animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false)) { if (up) -it / 2 else it / 2 } +
+                                            fadeOut(ExpressiveMotion.scaledTween(95, speedScale, false))
+                                        ) using androidx.compose.animation.SizeTransform(clip = true)
+                                }
                             },
                             label = "cols_count"
                         ) { cCount ->
@@ -315,12 +325,16 @@ fun CustomGridDialog(
                         AnimatedContent(
                             targetState = rows,
                             transitionSpec = {
-                                val up = targetState >= initialState
-                                (slideInVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { if (up) it / 2 else -it / 2 } +
-                                    fadeIn(ExpressiveMotion.fastSpatial)) togetherWith (
-                                    slideOutVertically(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { if (up) -it / 2 else it / 2 } +
-                                        fadeOut(ExpressiveMotion.fastSpatial)
-                                    )
+                                if (reducedMotion || speedScale <= 0f) {
+                                    androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                } else {
+                                    val up = targetState >= initialState
+                                    (slideInVertically(animationSpec = ExpressiveMotion.scaledSpring(0.84f, 700f, speedScale, false)) { if (up) it / 2 else -it / 2 } +
+                                        fadeIn(ExpressiveMotion.scaledSpring(0.94f, 860f, speedScale, false))) togetherWith (
+                                        slideOutVertically(animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false)) { if (up) -it / 2 else it / 2 } +
+                                            fadeOut(ExpressiveMotion.scaledTween(95, speedScale, false))
+                                        ) using androidx.compose.animation.SizeTransform(clip = true)
+                                }
                             },
                             label = "rows_count"
                         ) { rCount ->
@@ -462,12 +476,12 @@ fun CustomGridDialog(
                         onClick = dismissAnimated,
                         colors = themedOutlinedButtonColors(accent = colorful.coral),
                         border = themedOutlinedButtonBorder(colorful.coral),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                         modifier = Modifier
                             .weight(1f)
                             .widthIn(max = 220.dp)
                             .defaultMinSize(minHeight = 50.dp)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                             .then(
                                 if (isLiquid || isM3BlurGrid) {
                                     Modifier.android16BackdropBlur(
@@ -488,7 +502,7 @@ fun CustomGridDialog(
                         },
                         colors = themedButtonColors(accent = colorful.cyan),
                         border = themedButtonBorder(accent = colorful.cyan),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                         modifier = Modifier
                             .weight(1.4f)
                             .widthIn(max = 320.dp)

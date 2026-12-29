@@ -619,7 +619,7 @@ private fun AboutAppTabContent(
             accentBorder = colorful.emerald,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
                 .clickable(onClick = onOpenLegalAndSecurity)
         ) {
             Row(

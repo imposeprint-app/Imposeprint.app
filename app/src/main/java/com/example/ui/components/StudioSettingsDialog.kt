@@ -620,15 +620,17 @@ fun StudioSettingsDialog(
                             androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                         } else {
                             val dir = if (targetState.id >= initialState.id) 1 else -1
-                            (slideInHorizontally(
-                                animationSpec = ExpressiveMotion.scaledSpring(0.66f, 440f, speedScale, false)
+                            ((slideInHorizontally(
+                                animationSpec = ExpressiveMotion.scaledSpring(0.88f, 680f, speedScale, false)
                             ) { dir * it / 10 } +
-                                fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.90f, 540f, speedScale, false))) togetherWith (
+                                fadeIn(animationSpec = ExpressiveMotion.scaledTween(130, speedScale, false))) togetherWith (
                                 slideOutHorizontally(
-                                    animationSpec = ExpressiveMotion.scaledSpring(0.66f, 440f, speedScale, false)
+                                    animationSpec = ExpressiveMotion.scaledTween(120, speedScale, false)
                                 ) { -dir * it / 10 } +
-                                    fadeOut(animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false))
-                                )
+                                    fadeOut(animationSpec = ExpressiveMotion.scaledTween(105, speedScale, false))
+                                )).apply {
+                                targetContentZIndex = if (dir > 0) 1f else -1f
+                            } using androidx.compose.animation.SizeTransform(clip = true)
                         }
                     },
                     modifier = contentModifier,
@@ -1455,9 +1457,7 @@ fun StudioSettingsDialog(
                                     color = detailCardBg,
                                     border = if (isLiquid || isM3BlurActive) BorderStroke(1.1.dp, specularRim) else BorderStroke(1.dp, dialogBorderColor.copy(alpha = 0.5f)),
                                     shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 2.dp,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .then(if (isLiquid) Modifier.liquidFrostedPanel(cornerRadius = detailCornerRadius, isButton = false) else Modifier)
+                                    modifier = Modifier.fillMaxSize()
                                 ) {
                                     renderSubpartContent(selectedSubpart, Modifier.fillMaxSize())
                                 }
@@ -1490,23 +1490,25 @@ fun StudioSettingsDialog(
                                 }
                                 val forward = targetDepth >= initialDepth
                                 val dir = if (forward) 1 else -1
-                                (slideInHorizontally(
-                                    ExpressiveMotion.scaledSpring(0.72f, 720f, speedScale, false)
+                                ((slideInHorizontally(
+                                    ExpressiveMotion.scaledSpring(0.88f, 700f, speedScale, false)
                                 ) { dir * it / 5 } +
                                     scaleIn(
                                         initialScale = 0.97f,
-                                        animationSpec = ExpressiveMotion.scaledSpring(0.74f, 740f, speedScale, false)
+                                        animationSpec = ExpressiveMotion.scaledSpring(0.88f, 720f, speedScale, false)
                                     ) +
-                                    fadeIn(ExpressiveMotion.scaledSpring(0.92f, 840f, speedScale, false))) togetherWith (
+                                    fadeIn(ExpressiveMotion.scaledTween(130, speedScale, false))) togetherWith (
                                     slideOutHorizontally(
-                                        ExpressiveMotion.scaledSpring(0.74f, 740f, speedScale, false)
+                                        ExpressiveMotion.scaledTween(125, speedScale, false)
                                     ) { -dir * it / 7 } +
                                         scaleOut(
                                             targetScale = 0.98f,
                                             animationSpec = ExpressiveMotion.scaledTween(105, speedScale, false)
                                         ) +
-                                        fadeOut(ExpressiveMotion.scaledTween(100, speedScale, false))
-                                    )
+                                        fadeOut(ExpressiveMotion.scaledTween(95, speedScale, false))
+                                    )).apply {
+                                    targetContentZIndex = if (forward) 1f else -1f
+                                } using androidx.compose.animation.SizeTransform(clip = true)
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
@@ -1623,7 +1625,12 @@ fun StudioSettingsDialog(
                                     )
                                     if (isLiquid) {
                                         Surface(
-                                            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 22.dp, bottomEnd = 22.dp),
+                                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
+                                                topStart = 26.dp,
+                                                topEnd = 26.dp,
+                                                bottomEnd = 22.dp,
+                                                bottomStart = 22.dp
+                                            ),
                                             color = detailCardBg,
                                             border = BorderStroke(1.1.dp, specularRim),
                                             modifier = Modifier
@@ -1635,7 +1642,6 @@ fun StudioSettingsDialog(
                                                     top = 4.dp,
                                                     bottom = navBarBottom + 8.dp
                                                 )
-                                                .liquidFrostedPanel(cornerRadius = 26.dp, isButton = false)
                                         ) {
                                             renderSubpartContent(openSubpartState, Modifier.fillMaxSize())
                                         }
@@ -1933,7 +1939,7 @@ private fun CustomisationHubContent(
 
             val appearanceCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = cardBg,
                     border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier.fillMaxWidth()
@@ -2015,8 +2021,8 @@ private fun CustomisationHubContent(
                                     }
                                     AnimatedVisibility(
                                         visible = isDarkQuickSelected,
-                                        enter = fadeIn(ExpressiveMotion.fastSpatial) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
-                                        exit = fadeOut(ExpressiveMotion.fastSpatial) + scaleOut()
+                                        enter = fadeIn(ExpressiveMotion.navigationFade) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
+                                        exit = fadeOut(androidx.compose.animation.core.tween(110)) + scaleOut()
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
@@ -2081,8 +2087,8 @@ private fun CustomisationHubContent(
                                     }
                                     AnimatedVisibility(
                                         visible = isFullLightSelected,
-                                        enter = fadeIn(ExpressiveMotion.fastSpatial) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
-                                        exit = fadeOut(ExpressiveMotion.fastSpatial) + scaleOut()
+                                        enter = fadeIn(ExpressiveMotion.navigationFade) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
+                                        exit = fadeOut(androidx.compose.animation.core.tween(110)) + scaleOut()
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
@@ -2328,7 +2334,7 @@ private fun CustomisationHubContent(
             // 3. MENU BARS & UI TEXT SCALING CARD
             val barsAndScaleCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = cardBg,
                     border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier.fillMaxWidth()
@@ -2589,7 +2595,7 @@ private fun CustomisationHubContent(
 
             val palettesGalleryHeaderCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = cardBg,
                     border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier.fillMaxWidth()
@@ -2793,9 +2799,10 @@ private fun CustomisationHubContent(
                     if (customReducedMotion || customSpeedScale <= 0f) {
                         androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                     } else {
-                        (fadeIn(ExpressiveMotion.scaledTween(170, customSpeedScale, false)) +
-                            scaleIn(initialScale = 0.98f, animationSpec = ExpressiveMotion.scaledSpring(0.62f, 520f, customSpeedScale, false))) togetherWith
-                            fadeOut(ExpressiveMotion.scaledTween(120, customSpeedScale, false))
+                        (fadeIn(ExpressiveMotion.scaledTween(160, customSpeedScale, false)) +
+                            scaleIn(initialScale = 0.98f, animationSpec = ExpressiveMotion.scaledSpring(0.88f, 620f, customSpeedScale, false))) togetherWith
+                            fadeOut(ExpressiveMotion.scaledTween(110, customSpeedScale, false)) using
+                            androidx.compose.animation.SizeTransform(clip = true)
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -3106,8 +3113,8 @@ private fun ThemeCard(
                     }
                     AnimatedVisibility(
                         visible = isSelected,
-                        enter = fadeIn(ExpressiveMotion.fastSpatial) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
-                        exit = fadeOut(ExpressiveMotion.fastSpatial) + scaleOut()
+                        enter = fadeIn(ExpressiveMotion.navigationFade) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
+                        exit = fadeOut(androidx.compose.animation.core.tween(110)) + scaleOut()
                     ) {
                         Surface(
                             shape = CircleShape,
@@ -3214,7 +3221,7 @@ private fun AppSettingsContent(
 
             val languageCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier
@@ -3280,7 +3287,7 @@ private fun AppSettingsContent(
 
             val workspaceUnitsCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -3347,7 +3354,7 @@ private fun AppSettingsContent(
 
             val customBarsQuickCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -3446,7 +3453,7 @@ private fun AppSettingsContent(
 
             val paperCostCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -3538,7 +3545,7 @@ private fun AppSettingsContent(
 
             val defaultMetadataLinkCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -3875,7 +3882,7 @@ private fun ImpositionSettingsContent(
                     prefs.applyToSheetConfig(SheetConfig())
                 }
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                     color = if (isLiquid) {
                         Color.White.copy(alpha = if (isLightTone) 0.56f else 0.14f)
                     } else {
@@ -3948,7 +3955,7 @@ private fun ImpositionSettingsContent(
             // CARD 1: PREPRESS PRESET PROFILES & DEFAULT SHEET LAYOUT
             val sheetLayoutCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -4088,8 +4095,8 @@ private fun ImpositionSettingsContent(
                                         }
                                         AnimatedVisibility(
                                             visible = isSelected,
-                                            enter = fadeIn(ExpressiveMotion.fastSpatial) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
-                                            exit = fadeOut(ExpressiveMotion.fastSpatial) + scaleOut()
+                                            enter = fadeIn(ExpressiveMotion.navigationFade) + scaleIn(animationSpec = ExpressiveMotion.bouncyScale),
+                                            exit = fadeOut(androidx.compose.animation.core.tween(110)) + scaleOut()
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.CheckCircle,
@@ -4145,7 +4152,7 @@ private fun ImpositionSettingsContent(
             // CARD 2: MARGINS & INTER-PAGE GUTTER SPACING
             val marginsGutterCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -4208,7 +4215,7 @@ private fun ImpositionSettingsContent(
             // CARD 3: BLEED, SAFE ZONE & PRINT MARKS
             val bleedMarksCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -4373,7 +4380,7 @@ private fun ImpositionSettingsContent(
             // CARD 4: ODD FINAL PAGE FIT, PRINTER SLUG & WATERMARK STAMP
             val oddSlugWatermarkCard: @Composable () -> Unit = {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                     color = liquidSurfaceBg,
                     border = BorderStroke(1.dp, liquidBorderStroke),
                     modifier = Modifier.fillMaxWidth()
@@ -4527,9 +4534,10 @@ private fun ImpositionSettingsContent(
                     if (impReducedMotion || impSpeedScale <= 0f) {
                         androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                     } else {
-                        (fadeIn(ExpressiveMotion.scaledTween(170, impSpeedScale, false)) +
-                            scaleIn(initialScale = 0.98f, animationSpec = ExpressiveMotion.scaledSpring(0.62f, 520f, impSpeedScale, false))) togetherWith
-                            fadeOut(ExpressiveMotion.scaledTween(120, impSpeedScale, false))
+                        (fadeIn(ExpressiveMotion.scaledTween(160, impSpeedScale, false)) +
+                            scaleIn(initialScale = 0.98f, animationSpec = ExpressiveMotion.scaledSpring(0.88f, 620f, impSpeedScale, false))) togetherWith
+                            fadeOut(ExpressiveMotion.scaledTween(110, impSpeedScale, false)) using
+                            androidx.compose.animation.SizeTransform(clip = true)
                     }
                 },
                 modifier = Modifier.fillMaxSize(),

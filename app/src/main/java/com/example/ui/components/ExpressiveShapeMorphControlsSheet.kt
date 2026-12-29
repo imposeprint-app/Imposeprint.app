@@ -283,7 +283,7 @@ fun ExpressiveShapeMorphControlsDialog(
                             ExpressiveMorphUiSection.entries.forEach { section ->
                                 val isBlocked = morphConfig.isSectionBlocked(section)
                                 Surface(
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                                     color = if (isBlocked) {
                                         MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isLiquid && !isLightTone) 0.34f else 0.55f)
                                     } else {
@@ -296,7 +296,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(18.dp))
+                                        .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                                         .clickable {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             onUpdateConfig(morphConfig.toggleSectionBlocked(section))
@@ -497,7 +497,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 dismissAnimated()
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                             colors = themedButtonColors(colorful.primary),
                             border = themedButtonBorder(colorful.primary),
                             modifier = Modifier

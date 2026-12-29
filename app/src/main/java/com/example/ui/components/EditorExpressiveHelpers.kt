@@ -341,9 +341,9 @@ internal fun ExpressiveActionChip(
                         fadeIn(tween(70)) togetherWith fadeOut(tween(50))
                     } else {
                         (scaleIn(initialScale = 0.84f, animationSpec = ExpressiveMotion.controlPress) +
-                            fadeIn(ExpressiveMotion.fastSpatial)) togetherWith
-                            (scaleOut(targetScale = 0.84f, animationSpec = ExpressiveMotion.fastSpatial) +
-                                fadeOut(ExpressiveMotion.fastSpatial))
+                            fadeIn(ExpressiveMotion.navigationFade)) togetherWith
+                            (scaleOut(targetScale = 0.84f, animationSpec = tween(90)) +
+                                fadeOut(tween(90)))
                     }
                 },
                 label = "action_chip_icon"

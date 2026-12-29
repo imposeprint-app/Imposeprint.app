@@ -1059,16 +1059,16 @@ fun PdfEditorScreen(
                         visible = !isFocusMode && !workspaceLayout.isMinimized(WorkspaceModuleId.BOTTOM_DOCK),
                         enter = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.EnterTransition.None
                             else slideInHorizontally(
-                                animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, speedScale, false)
+                                animationSpec = ExpressiveMotion.scaledSpring(0.86f, 560f, speedScale, false)
                             ) {
                                 if (workspaceLayout.inspectorOnLeft) -it else it
-                            } + fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false)),
+                            } + fadeIn(animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false)),
                         exit = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.ExitTransition.None
                             else slideOutHorizontally(
-                                animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, speedScale, false)
+                                animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false)
                             ) {
                                 if (workspaceLayout.inspectorOnLeft) -it else it
-                            } + fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false))
+                            } + fadeOut(animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false))
                     ) {
                         val preferredWideWidth = workspaceLayout.inspectorWidthDp.dp.coerceIn(
                             if (isCompactLandscapeHeight) 204.dp else 240.dp,
@@ -1080,7 +1080,7 @@ fun PdfEditorScreen(
                         }
                         val inspectorWidth by animateDpAsState(
                             targetValue = targetInspectorWidth,
-                            animationSpec = ExpressiveMotion.scaledSpring(0.62f, 460f, speedScale, reducedMotion),
+                            animationSpec = ExpressiveMotion.scaledSpring(0.88f, 600f, speedScale, reducedMotion),
                             label = "inspector_width"
                         )
                         WorkspaceEditableModuleSlot(
@@ -1204,12 +1204,12 @@ fun PdfEditorScreen(
                         visible = !isFocusMode && !workspaceLayout.isMinimized(WorkspaceModuleId.PAGES_STRIP),
                         enter = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.EnterTransition.None
                             else slideInHorizontally(
-                                animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, speedScale, false)
-                            ) { -it } + fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false)),
+                                animationSpec = ExpressiveMotion.scaledSpring(0.86f, 560f, speedScale, false)
+                            ) { -it } + fadeIn(animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false)),
                         exit = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.ExitTransition.None
                             else slideOutHorizontally(
-                                animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, speedScale, false)
-                            ) { -it } + fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false))
+                                animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false)
+                            ) { -it } + fadeOut(animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false))
                     ) {
                         WorkspaceEditableModuleSlot(
                             moduleId = WorkspaceModuleId.PAGES_STRIP,
@@ -1656,17 +1656,17 @@ fun PdfEditorScreen(
                                         androidx.compose.animation.EnterTransition.None
                                     } else {
                                         slideInVertically(
-                                            animationSpec = ExpressiveMotion.scaledSpring(0.68f, 360f, speedScale, false)
+                                            animationSpec = ExpressiveMotion.scaledSpring(0.86f, 520f, speedScale, false)
                                         ) { it / 2 } +
-                                            fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.90f, 540f, speedScale, false))
+                                            fadeIn(animationSpec = ExpressiveMotion.scaledTween(140, speedScale, false))
                                     },
                                     exit = if (reducedMotion || speedScale <= 0f) {
                                         androidx.compose.animation.ExitTransition.None
                                     } else {
                                         slideOutVertically(
-                                            animationSpec = ExpressiveMotion.scaledSpring(0.68f, 360f, speedScale, false)
+                                            animationSpec = ExpressiveMotion.scaledTween(135, speedScale, false)
                                         ) { it / 2 } +
-                                            fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false))
+                                            fadeOut(animationSpec = ExpressiveMotion.scaledTween(110, speedScale, false))
                                     }
                                 ) {
                                     WorkspaceEditableModuleSlot(
@@ -1839,16 +1839,16 @@ fun PdfEditorScreen(
             enter = if (focusReducedMotion || focusSpeedScale <= 0f) {
                 androidx.compose.animation.EnterTransition.None
             } else {
-                fadeIn(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, focusSpeedScale, false)) +
-                    scaleIn(initialScale = 0.82f, animationSpec = ExpressiveMotion.scaledSpring(0.46f, 520f, focusSpeedScale, false)) +
-                    slideInVertically(animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, focusSpeedScale, false)) { it / 2 }
+                fadeIn(animationSpec = ExpressiveMotion.scaledTween(130, focusSpeedScale, false)) +
+                    scaleIn(initialScale = 0.86f, animationSpec = ExpressiveMotion.scaledSpring(0.80f, 620f, focusSpeedScale, false)) +
+                    slideInVertically(animationSpec = ExpressiveMotion.scaledSpring(0.86f, 560f, focusSpeedScale, false)) { it / 2 }
             },
             exit = if (focusReducedMotion || focusSpeedScale <= 0f) {
                 androidx.compose.animation.ExitTransition.None
             } else {
-                fadeOut(animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, focusSpeedScale, false)) +
-                    scaleOut(targetScale = 0.86f, animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, focusSpeedScale, false)) +
-                    slideOutVertically(animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, focusSpeedScale, false)) { it / 2 }
+                fadeOut(animationSpec = ExpressiveMotion.scaledTween(105, focusSpeedScale, false)) +
+                    scaleOut(targetScale = 0.88f, animationSpec = ExpressiveMotion.scaledTween(115, focusSpeedScale, false)) +
+                    slideOutVertically(animationSpec = ExpressiveMotion.scaledTween(120, focusSpeedScale, false)) { it / 2 }
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)

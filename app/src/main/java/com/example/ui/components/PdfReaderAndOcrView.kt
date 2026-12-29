@@ -124,6 +124,7 @@ import com.example.ui.theme.ExpressiveMorphSurface
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.expressiveDialogMotion
+import androidx.compose.ui.draw.drawBehind
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.themedButtonBorder
 import com.example.ui.theme.themedButtonColors
@@ -879,13 +880,19 @@ fun PdfReaderAndOcrView(
                         editDialogController.dismissFromPredictiveBack { showEditSheet = false }
                     }
                     val baseScrim = if (isLiquid || isM3BlurDialog) 0.24f else 0.44f
-                    val scrimAlpha = baseScrim * com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(
-                        editPredictiveBackState.visualProgress
-                    )
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = scrimAlpha))
+                            .drawBehind {
+                                val scrimAlpha = (baseScrim *
+                                    editDialogController.alpha.value.coerceIn(0f, 1f) *
+                                    com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(
+                                        editPredictiveBackState.visualProgress
+                                    )).coerceIn(0f, 0.55f)
+                                if (scrimAlpha > 0.005f) {
+                                    drawRect(Color.Black.copy(alpha = scrimAlpha))
+                                }
+                            }
                             .clickable(
                                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                                 indication = null,
@@ -1131,9 +1138,16 @@ fun PdfReaderAndOcrView(
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
                 val isM3BlurSheet = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
                 val sheetBlurPx = com.example.ui.theme.LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
+                val sheetShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
+                    topStart = 28.dp,
+                    topEnd = 28.dp,
+                    bottomEnd = 0.dp,
+                    bottomStart = 0.dp
+                )
                 ModalBottomSheet(
                     onDismissRequest = { showEditSheet = false },
                     sheetState = sheetState,
+                    shape = sheetShape,
                     containerColor = when {
                         isLiquid -> Color.Transparent
                         isM3BlurSheet -> com.example.ui.theme.themedFloatingGlassTintColor(
@@ -1163,24 +1177,24 @@ fun PdfReaderAndOcrView(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .zIndex(0f)
-                                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                                    .clip(sheetShape)
                                     .background(
                                         if (isLightToneSheet) Color.White.copy(alpha = 0.72f)
                                         else Color(0xFF0F172A).copy(alpha = 0.68f)
                                     )
                                     .liquidFrostedPanel(
-                                        cornerRadius = 24.dp,
+                                        cornerRadius = 28.dp,
                                         blurRadius = 45f,
                                         borderAlpha = 0.35f
                                     )
-                                    .border(1.2.dp, sheetSpecularRim, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                                    .border(1.2.dp, sheetSpecularRim, sheetShape)
                             )
                         } else if (isM3BlurSheet) {
                             com.example.ui.theme.Material3ExpressiveBlurBackdrop(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .zIndex(0f),
-                                cornerRadius = 24.dp,
+                                cornerRadius = 28.dp,
                                 baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 accentColor = MaterialTheme.colorScheme.primary,
                                 useBackgroundOnly = true

@@ -160,7 +160,7 @@ internal fun SettingsBackupRestoreCard(
     val colorful = LocalThemeColorfulPalette.current
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = surfaceBg,
         border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.38f)),
         modifier = Modifier

@@ -141,6 +141,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -234,7 +235,7 @@ fun ImpositionInspectorPanel(
     val isPosterNToN = config.impositionOrder == ImpositionOrder.POSTER_TILING_ALL
     val isPosterActive = isPoster1ToN || isPosterNToN
     val inspectorCorner = 22.dp
-    val inspectorShape = RoundedCornerShape(inspectorCorner)
+    val inspectorShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(inspectorCorner)
 
     Surface(
         shape = inspectorShape,
@@ -297,6 +298,7 @@ fun ImpositionInspectorPanel(
                     },
                     border = if (isLiquid) BorderStroke(1.dp, specularRim) else null,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(44.dp)
                         .testTag("inspector_expand_button")
                 ) {
@@ -340,7 +342,9 @@ fun ImpositionInspectorPanel(
                             isTabSel -> BorderStroke(1.dp, tint.copy(alpha = 0.8f))
                             else -> null
                         },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -368,6 +372,7 @@ fun ImpositionInspectorPanel(
                     },
                     border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(42.dp)
                         .testTag("inspector_open_custom_grid")
                 ) {
@@ -389,6 +394,7 @@ fun ImpositionInspectorPanel(
                     },
                     border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(42.dp)
                         .testTag("inspector_open_bar_customizer")
                 ) {
@@ -410,6 +416,7 @@ fun ImpositionInspectorPanel(
                     },
                     border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(42.dp)
                         .testTag("inspector_open_bleed_marks")
                 ) {
@@ -452,6 +459,7 @@ fun ImpositionInspectorPanel(
                             },
                             border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .size(38.dp)
                                 .testTag("inspector_collapse_button")
                         ) {
@@ -483,7 +491,7 @@ fun ImpositionInspectorPanel(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     Surface(
                         onClick = onOpenCustomGrid,
@@ -494,6 +502,7 @@ fun ImpositionInspectorPanel(
                         },
                         border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(36.dp)
                             .testTag("inspector_open_custom_grid")
                     ) {
@@ -515,6 +524,7 @@ fun ImpositionInspectorPanel(
                         },
                         border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(36.dp)
                             .testTag("inspector_open_bar_customizer")
                     ) {
@@ -536,6 +546,7 @@ fun ImpositionInspectorPanel(
                         },
                         border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(36.dp)
                             .testTag("inspector_open_bleed_marks_header")
                     ) {
@@ -1497,12 +1508,12 @@ private fun InspectorStepperRow(
                             } else {
                                 val dir = if (targetState >= initialState) -1 else 1
                                 (slideInVertically(
-                                    animationSpec = ExpressiveMotion.scaledSpring(0.7f, 500f, stepperSpeedScale, false)
-                                ) { dir * it } + fadeIn(ExpressiveMotion.scaledSpring(0.58f, 680f, stepperSpeedScale, false))) togetherWith (
+                                    animationSpec = ExpressiveMotion.scaledSpring(0.86f, 620f, stepperSpeedScale, false)
+                                ) { dir * it } + fadeIn(ExpressiveMotion.scaledTween(110, stepperSpeedScale, false))) togetherWith (
                                     slideOutVertically(
-                                        animationSpec = ExpressiveMotion.scaledSpring(0.7f, 500f, stepperSpeedScale, false)
-                                    ) { -dir * it } + fadeOut(ExpressiveMotion.scaledSpring(0.58f, 680f, stepperSpeedScale, false))
-                                    )
+                                        animationSpec = ExpressiveMotion.scaledTween(100, stepperSpeedScale, false)
+                                    ) { -dir * it } + fadeOut(ExpressiveMotion.scaledTween(90, stepperSpeedScale, false))
+                                    ) using androidx.compose.animation.SizeTransform(clip = true)
                             }
                         },
                         label = "stepper_value_anim"

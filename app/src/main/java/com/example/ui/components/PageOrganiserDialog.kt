@@ -547,18 +547,6 @@ fun PageOrganiserDialog(
                                 .height(dockBtnHeight)
                                 .tactileSpringPress(addInteraction, pressedScale = 0.95f)
                                 .clip(CircleShape)
-                                .then(
-                                    if (isLiquid || isM3BlurOrganiser) {
-                                        Modifier.android16BackdropBlur(
-                                            cornerRadius = 26.dp,
-                                            shape = CircleShape,
-                                            useBackgroundOnly = true,
-                                            isButton = true
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                )
                                 .background(addBg, CircleShape)
                                 .then(
                                     if (isLiquid || isM3BlurOrganiser) {
@@ -685,18 +673,6 @@ private fun OrganiserToolbarPill(
             .defaultMinSize(minHeight = 42.dp)
             .tactileSpringPress(interaction, pressedScale = 0.94f)
             .clip(CircleShape)
-            .then(
-                if (!selected && (isLiquid || isM3BlurPill)) {
-                    Modifier.android16BackdropBlur(
-                        cornerRadius = 21.dp,
-                        shape = CircleShape,
-                        useBackgroundOnly = true,
-                        isButton = true
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .background(bgBrush, CircleShape)
             .then(
                 if (isLiquid || (!selected && isM3BlurPill)) {
@@ -850,7 +826,7 @@ private fun OrganiserExpressivePageCard(
         ExpressiveMorphSurface(
             onClick = onCardClick,
             isSelected = isSelected,
-            shape = RoundedCornerShape(22.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = cardBg,
             border = if ((isLiquid || isM3BlurCard) && !isSelected && !isDragged && !isDropTarget) {
                 BorderStroke(1.dp, specularRim)
@@ -861,16 +837,6 @@ private fun OrganiserExpressivePageCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(cardHeight)
-                .then(
-                    if (isLiquid || isM3BlurCard) {
-                        Modifier.android16BackdropBlur(
-                            cornerRadius = 22.dp,
-                            useBackgroundOnly = true
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
                 .testTag("organiser_card_$index")
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -1024,8 +990,8 @@ private fun OrganiserExpressivePageCard(
                         },
                         enabled = index > 0,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -1040,8 +1006,8 @@ private fun OrganiserExpressivePageCard(
                             onRotateSingle()
                         },
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.RotateRight,
@@ -1056,8 +1022,8 @@ private fun OrganiserExpressivePageCard(
                             onDuplicateSingle()
                         },
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
@@ -1073,8 +1039,8 @@ private fun OrganiserExpressivePageCard(
                         },
                         enabled = totalCount > 1,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,

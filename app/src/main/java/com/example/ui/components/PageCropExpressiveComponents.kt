@@ -179,12 +179,14 @@ internal fun PageCropExpressiveStudio(
                         fadeIn(tween(100)) togetherWith fadeOut(tween(90))
                     } else {
                         val dir = if (targetState >= initialState) 1 else -1
-                        (slideInHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { dir * it / 4 } +
-                            fadeIn(animationSpec = ExpressiveMotion.fastSpatial) +
-                            scaleIn(initialScale = 0.96f, animationSpec = ExpressiveMotion.defaultSpatial)) togetherWith (
-                            slideOutHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { -dir * it / 4 } +
-                                fadeOut(animationSpec = ExpressiveMotion.fastSpatial)
-                            )
+                        ((slideInHorizontally(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { dir * it / 4 } +
+                            fadeIn(animationSpec = ExpressiveMotion.navigationFade) +
+                            scaleIn(initialScale = 0.96f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.88f, stiffness = 680f))) togetherWith (
+                            slideOutHorizontally(animationSpec = tween(125)) { -dir * it / 4 } +
+                                fadeOut(animationSpec = tween(105))
+                            )).apply {
+                            targetContentZIndex = if (dir > 0) 1f else -1f
+                        } using androidx.compose.animation.SizeTransform(clip = true)
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -271,11 +273,13 @@ internal fun PageCropExpressiveStudio(
                     } else {
                         val forward = targetState.ordinal >= initialState.ordinal
                         val dir = if (forward) 1 else -1
-                        (slideInHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { dir * it / 4 } +
-                            fadeIn(animationSpec = ExpressiveMotion.fastSpatial)) togetherWith (
-                            slideOutHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { -dir * it / 4 } +
-                                fadeOut(animationSpec = ExpressiveMotion.fastSpatial)
-                            )
+                        ((slideInHorizontally(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { dir * it / 4 } +
+                            fadeIn(animationSpec = ExpressiveMotion.navigationFade)) togetherWith (
+                            slideOutHorizontally(animationSpec = tween(120)) { -dir * it / 4 } +
+                                fadeOut(animationSpec = tween(100))
+                            )).apply {
+                            targetContentZIndex = if (forward) 1f else -1f
+                        } using androidx.compose.animation.SizeTransform(clip = true)
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

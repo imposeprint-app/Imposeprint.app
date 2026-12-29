@@ -141,26 +141,14 @@ internal fun ExportGlassSurface(
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
     }
 
-    Box(modifier = modifier) {
-        if (isLiquid) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
-                    .liquidFrostedPanel(cornerRadius = cornerRadius, borderAlpha = 0.34f, isButton = false)
-            )
-        }
-        Surface(
-            shape = RoundedCornerShape(cornerRadius),
-            color = bgColor,
-            border = border,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .zIndex(1f)
-        ) {
-            content()
-        }
+    Surface(
+        shape = RoundedCornerShape(cornerRadius),
+        color = bgColor,
+        border = border,
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        content()
     }
 }
 
@@ -1916,13 +1904,12 @@ internal fun ExportExpressivePreviewFrame(
     val isLightTone = LocalIsLiquidLightTone.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
 
-    val frameShape = RoundedCornerShape(22.dp)
+    val frameShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp)
     if (isLiquid) {
         Box(
             modifier = modifier
                 .clip(frameShape)
-                .liquidFrostedPanel(cornerRadius = 22.dp, borderAlpha = 0.36f, isButton = false)
-                .background(Color.White.copy(alpha = if (isLightTone) 0.42f else 0.14f), frameShape)
+                .background(Color.White.copy(alpha = if (isLightTone) 0.48f else 0.16f), frameShape)
                 .border(1.3.dp, specularRim, frameShape)
                 .padding(8.dp),
             contentAlignment = Alignment.Center

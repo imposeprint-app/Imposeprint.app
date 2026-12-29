@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -288,7 +289,7 @@ fun WorkspaceDragDropHost(
             val hasValidTarget = dragState.hoveredZone != null
 
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                 color = when {
                     isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.90f else 0.34f)
                     hasValidTarget -> MaterialTheme.colorScheme.primaryContainer
@@ -394,11 +395,11 @@ fun WorkspaceEditFloatingBar(
     AnimatedVisibility(
         visible = visible,
         enter = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.EnterTransition.None else slideInVertically(
-            animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, speedScale, false)
-        ) { -it } + fadeIn(ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false)),
+            animationSpec = ExpressiveMotion.scaledSpring(0.86f, 560f, speedScale, false)
+        ) { -it } + fadeIn(ExpressiveMotion.scaledTween(130, speedScale, false)),
         exit = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.ExitTransition.None else slideOutVertically(
-            animationSpec = ExpressiveMotion.scaledSpring(0.64f, 460f, speedScale, false)
-        ) { -it } + fadeOut(ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false)),
+            animationSpec = ExpressiveMotion.scaledTween(130, speedScale, false)
+        ) { -it } + fadeOut(ExpressiveMotion.scaledTween(105, speedScale, false)),
         modifier = modifier
     ) {
         val barBg = when {
@@ -564,101 +565,103 @@ fun WorkspaceEditableElementChrome(
                 .border(
                     width = 1.2.dp,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp)
                 )
                 .padding(2.dp)
         ) {
             content()
         }
 
-        // Top-Start Corner: Small crisp `−` minus delete badge
+        // Top-Start Corner: Small crisp `−` minus delete badge with 48dp touch target
         if (canDelete && onDelete != null) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.error,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
-                shadowElevation = 4.dp,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .graphicsLayer {
-                        translationX = -7f
-                        translationY = -7f
-                    }
-                    .size(22.dp)
                     .zIndex(8f)
-                    .clip(CircleShape)
-                    .clickable {
+                    .offset(x = (-15).dp, y = (-15).dp)
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onDelete()
                     }
                     .testTag("workspace_delete_btn_$elementKey")
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = "${tr("Remove")} $label",
-                        tint = MaterialTheme.colorScheme.onError,
-                        modifier = Modifier.size(14.dp)
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Remove,
+                            contentDescription = "${tr("Remove")} $label",
+                            tint = MaterialTheme.colorScheme.onError,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
         }
 
-        // Top-End Corner: Small crisp Shape Morph Block / Allow toggle badge
+        // Top-End Corner: Small crisp Shape Morph Block / Allow toggle badge with 48dp touch target
         if (onToggleMorphBlock != null) {
-            Surface(
-                shape = CircleShape,
-                color = if (isMorphBlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                border = BorderStroke(
-                    1.5.dp,
-                    if (isMorphBlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.outlineVariant
-                ),
-                shadowElevation = 4.dp,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .graphicsLayer {
-                        translationX = 7f
-                        translationY = -7f
-                    }
-                    .size(22.dp)
                     .zIndex(8f)
-                    .clip(CircleShape)
-                    .clickable {
+                    .offset(x = 15.dp, y = (-15).dp)
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleMorphBlock()
                     }
                     .testTag("workspace_block_shape_btn_$elementKey")
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isMorphBlocked) Icons.Default.Lock else Icons.Default.AutoAwesome,
-                        contentDescription = if (isMorphBlocked) {
-                            "${tr("Unblock shape morph for")} $label"
-                        } else {
-                            "${tr("Block shape morph for")} $label"
-                        },
-                        tint = if (isMorphBlocked) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(12.dp)
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = if (isMorphBlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (isMorphBlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isMorphBlocked) Icons.Default.Lock else Icons.Default.AutoAwesome,
+                            contentDescription = if (isMorphBlocked) {
+                                "${tr("Unblock shape morph for")} $label"
+                            } else {
+                                "${tr("Block shape morph for")} $label"
+                            },
+                            tint = if (isMorphBlocked) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
         }
 
-        // Bottom-End Corner: Live directional drag-to-resize handle
+        // Bottom-End Corner: Live directional drag-to-resize handle with 48dp touch target
         if (onResizeDeltaDp != null) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
-                shadowElevation = 4.dp,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .graphicsLayer {
-                        translationX = 7f
-                        translationY = 7f
-                    }
-                    .size(22.dp)
                     .zIndex(8f)
+                    .offset(x = 15.dp, y = 15.dp)
+                    .size(48.dp)
                     .pointerInput(elementKey) {
                         detectDragGestures(
                             onDragStart = {
@@ -674,13 +677,21 @@ fun WorkspaceEditableElementChrome(
                     }
                     .testTag("workspace_resize_handle_$elementKey")
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.ZoomOutMap,
-                        contentDescription = "${tr("Resize")} $label",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(12.dp)
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.ZoomOutMap,
+                            contentDescription = "${tr("Resize")} $label",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
         }
@@ -763,7 +774,7 @@ fun WorkspaceEditableModuleSlot(
                         .border(
                             width = outlineWidth,
                             color = outlineColor,
-                            shape = RoundedCornerShape(26.dp)
+                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
                         )
                 } else {
                     Modifier
@@ -805,30 +816,37 @@ fun WorkspaceEditableModuleSlot(
         if (isEditMode) {
             // Top-Start Corner: Small crisp `−` minus delete badge for this entire panel/dock
             if (canDeleteThisModule) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.error,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
-                    shadowElevation = 5.dp,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(start = 6.dp, top = 2.dp)
-                        .size(26.dp)
+                        .offset(x = (-5).dp, y = (-9).dp)
+                        .size(48.dp)
                         .zIndex(10f)
-                        .clip(CircleShape)
-                        .clickable {
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onDeleteModule()
                         }
                         .testTag("workspace_delete_module_${moduleId.id}")
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Remove,
-                            contentDescription = "${tr("Delete")} ${tr(moduleId.label)}",
-                            tint = MaterialTheme.colorScheme.onError,
-                            modifier = Modifier.size(16.dp)
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.error,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                        shadowElevation = 5.dp,
+                        modifier = Modifier.size(26.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Remove,
+                                contentDescription = "${tr("Delete")} ${tr(moduleId.label)}",
+                                tint = MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -843,34 +861,41 @@ fun WorkspaceEditableModuleSlot(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 if (onToggleSectionMorphBlock != null) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isSectionMorphBlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isSectionMorphBlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.outlineVariant
-                        ),
-                        shadowElevation = 4.dp,
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .clickable {
+                            .size(48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleSectionMorphBlock()
                             }
                             .testTag("workspace_block_section_shape_${moduleId.id}")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isSectionMorphBlocked) Icons.Default.Lock else Icons.Default.AutoAwesome,
-                                contentDescription = if (isSectionMorphBlocked) {
-                                    "${tr("Allow shape morph for")} ${tr(moduleId.label)}"
-                                } else {
-                                    "${tr("Block shape morph for")} ${tr(moduleId.label)}"
-                                },
-                                tint = if (isSectionMorphBlocked) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(13.dp)
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isSectionMorphBlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSectionMorphBlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isSectionMorphBlocked) Icons.Default.Lock else Icons.Default.AutoAwesome,
+                                    contentDescription = if (isSectionMorphBlocked) {
+                                        "${tr("Allow shape morph for")} ${tr(moduleId.label)}"
+                                    } else {
+                                        "${tr("Block shape morph for")} ${tr(moduleId.label)}"
+                                    },
+                                    tint = if (isSectionMorphBlocked) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -940,15 +965,12 @@ fun WorkspaceEditableModuleSlot(
             }
 
             // Bottom-End Corner: Live directional corner resize handle for this panel/dock
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
-                shadowElevation = 5.dp,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 6.dp, bottom = 2.dp)
-                    .size(26.dp)
+                    .offset(x = 5.dp, y = 9.dp)
+                    .size(48.dp)
                     .zIndex(10f)
                     .pointerInput(moduleId) {
                         detectDragGestures(
@@ -978,13 +1000,21 @@ fun WorkspaceEditableModuleSlot(
                     }
                     .testTag("workspace_resize_module_${moduleId.id}")
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.ZoomOutMap,
-                        contentDescription = "${tr("Resize")} ${tr(moduleId.label)}",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(14.dp)
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                    shadowElevation = 5.dp,
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.ZoomOutMap,
+                            contentDescription = "${tr("Resize")} ${tr(moduleId.label)}",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1024,11 +1054,11 @@ fun WorkspaceAddPaletteDrawer(
     AnimatedVisibility(
         visible = visible,
         enter = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.EnterTransition.None else slideInVertically(
-            animationSpec = ExpressiveMotion.scaledSpring(0.66f, 440f, speedScale, false)
-        ) { it } + fadeIn(ExpressiveMotion.scaledSpring(0.62f, 460f, speedScale, false)),
+            animationSpec = ExpressiveMotion.scaledSpring(0.86f, 540f, speedScale, false)
+        ) { it } + fadeIn(ExpressiveMotion.scaledTween(140, speedScale, false)),
         exit = if (reducedMotion || speedScale <= 0f) androidx.compose.animation.ExitTransition.None else slideOutVertically(
-            animationSpec = ExpressiveMotion.scaledSpring(0.66f, 440f, speedScale, false)
-        ) { it } + fadeOut(ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, false)),
+            animationSpec = ExpressiveMotion.scaledTween(135, speedScale, false)
+        ) { it } + fadeOut(ExpressiveMotion.scaledTween(110, speedScale, false)),
         modifier = modifier
     ) {
         val drawerBg = when {
@@ -1040,7 +1070,12 @@ fun WorkspaceAddPaletteDrawer(
         val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
 
         Surface(
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
+                topStart = 28.dp,
+                topEnd = 28.dp,
+                bottomEnd = 0.dp,
+                bottomStart = 0.dp
+            ),
             color = drawerBg,
             border = when {
                 isLiquid -> BorderStroke(1.2.dp, specularRim)

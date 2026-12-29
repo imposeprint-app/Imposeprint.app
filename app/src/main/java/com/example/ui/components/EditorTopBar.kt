@@ -149,7 +149,7 @@ fun EditorLanguageSelectorPill(
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 showMenu = true
             },
-            shape = RoundedCornerShape(20.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
             color = if (isPureWhite) {
                 Color.White
             } else {

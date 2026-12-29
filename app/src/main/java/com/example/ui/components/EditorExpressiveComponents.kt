@@ -308,7 +308,7 @@ fun EditorExpressiveTopCard(
             )
         }
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
             color = cardBg,
             border = when {
                 isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
@@ -454,7 +454,7 @@ fun EditorExpressiveTopCard(
                                         width = if (isTopDropHovered) 2.dp else 1.2.dp,
                                         color = if (isTopDropHovered) MaterialTheme.colorScheme.tertiary
                                         else MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                                        shape = RoundedCornerShape(18.dp)
+                                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp)
                                     )
                                     .padding(horizontal = 4.dp, vertical = 3.dp)
                             } else {
@@ -1128,7 +1128,7 @@ fun EditorExpressiveLandscapeTopBar(
                 )
             }
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                 color = cardBg,
                 border = when {
                     isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
@@ -1827,10 +1827,10 @@ private fun ExpressiveEditorCircleButton(
                     if (reducedMotion) {
                         fadeIn(tween(80)) togetherWith fadeOut(tween(80))
                     } else {
-                        (scaleIn(initialScale = 0.84f, animationSpec = ExpressiveMotion.fastSpatial) +
-                            fadeIn(ExpressiveMotion.fastSpatial)) togetherWith
-                            (scaleOut(targetScale = 0.84f, animationSpec = ExpressiveMotion.fastSpatial) +
-                                fadeOut(ExpressiveMotion.fastSpatial))
+                        (scaleIn(initialScale = 0.84f, animationSpec = ExpressiveMotion.navigationFade) +
+                            fadeIn(ExpressiveMotion.navigationFade)) togetherWith
+                            (scaleOut(targetScale = 0.84f, animationSpec = tween(90)) +
+                                fadeOut(tween(90)))
                     }
                 },
                 label = "editor_circle_icon_swap"
@@ -2815,7 +2815,7 @@ fun EditorExpressiveBottomDock(
             )
         }
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(28.dp),
             color = dockBg,
             border = when {
                 isLiquid || isM3BlurActive -> BorderStroke(1.1.dp, specularRim)
@@ -3146,7 +3146,7 @@ fun EditorExpressiveBottomDock(
                                             width = if (isBottomDropHovered) 2.dp else 1.2.dp,
                                             color = if (isBottomDropHovered) MaterialTheme.colorScheme.tertiary
                                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                                            shape = RoundedCornerShape(18.dp)
+                                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp)
                                         )
                                         .padding(horizontal = 4.dp, vertical = 3.dp)
                                 } else {

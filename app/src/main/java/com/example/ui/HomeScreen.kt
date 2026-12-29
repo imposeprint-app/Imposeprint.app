@@ -757,7 +757,7 @@ fun HomeScreen(
                                         if (filteredRecents.isEmpty()) {
                                             item(key = "landscape_recents_empty") {
                                                 Surface(
-                                                    shape = RoundedCornerShape(22.dp),
+                                                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                                     color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                                     border = BorderStroke(
                                                         1.dp,
@@ -825,7 +825,7 @@ fun HomeScreen(
                                         if (filteredDrafts.isEmpty()) {
                                             item(key = "landscape_drafts_empty") {
                                                 Surface(
-                                                    shape = RoundedCornerShape(22.dp),
+                                                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                                     color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                                     border = BorderStroke(
                                                         1.dp,
@@ -1117,7 +1117,7 @@ fun HomeScreen(
                             if (filteredRecents.isEmpty()) {
                                 item(key = "recents_empty_inline") {
                                     Surface(
-                                        shape = RoundedCornerShape(22.dp),
+                                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                         color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                         border = BorderStroke(
                                             1.dp,
@@ -1187,7 +1187,7 @@ fun HomeScreen(
                             if (filteredDrafts.isEmpty()) {
                                 item(key = "drafts_empty_inline") {
                                     Surface(
-                                        shape = RoundedCornerShape(22.dp),
+                                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                         color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                         border = BorderStroke(
                                             1.dp,
@@ -1333,7 +1333,12 @@ fun HomeScreen(
                 onDismissRequest = { showCreateSurface = false },
                 sheetState = createSheetState,
                 sheetMaxWidth = Dp.Unspecified,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
+                    topStart = 28.dp,
+                    topEnd = 28.dp,
+                    bottomEnd = 0.dp,
+                    bottomStart = 0.dp
+                ),
                 containerColor = sheetContainerColor,
                 tonalElevation = if (isLiquid || isM3BlurActive) 0.dp else 8.dp,
                 dragHandle = if (isLiquid) null else {
@@ -1366,7 +1371,14 @@ fun HomeScreen(
                             modifier = Modifier
                                 .matchParentSize()
                                 .zIndex(0f)
-                                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                                .clip(
+                                    dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
+                                        topStart = 28.dp,
+                                        topEnd = 28.dp,
+                                        bottomEnd = 0.dp,
+                                        bottomStart = 0.dp
+                                    )
+                                )
                         ) {
                             com.example.ui.theme.LiveLiquidMeshBackground(
                                 modifier = Modifier
@@ -1868,7 +1880,7 @@ private fun RecentItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(scaleValue)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
             .combinedClickable(
                 interactionSource = cardInteraction,
                 indication = null,
@@ -1905,8 +1917,8 @@ private fun RecentItemCard(
                         else -> Modifier
                     }
                 )
-                .background(recentCardBackdrop, RoundedCornerShape(cornerRadius))
-                .border(border = recentCardBorder, shape = RoundedCornerShape(cornerRadius))
+                .background(recentCardBackdrop, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
+                .border(border = recentCardBorder, shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
         )
 
         // LAYER 1: Foreground Content
@@ -1997,8 +2009,7 @@ private fun RecentItemCard(
 
                     LiquidDropdownMenu(
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        shape = RoundedCornerShape(20.dp)
+                        onDismissRequest = { showMenu = false }
                     ) {
                         LiquidDropdownMenuItem(
                             text = { Text(com.example.util.tr("Edit in Studio")) },
@@ -2109,7 +2120,7 @@ private fun DraftItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(scaleValue)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
             .combinedClickable(
                 interactionSource = cardInteraction,
                 indication = null,
@@ -2146,8 +2157,8 @@ private fun DraftItemCard(
                         else -> Modifier
                     }
                 )
-                .background(draftCardBackdrop, RoundedCornerShape(cornerRadius))
-                .border(border = draftCardBorder, shape = RoundedCornerShape(cornerRadius))
+                .background(draftCardBackdrop, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
+                .border(border = draftCardBorder, shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
         )
 
         // LAYER 1: Foreground Content
@@ -2248,8 +2259,7 @@ private fun DraftItemCard(
 
                     LiquidDropdownMenu(
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        shape = RoundedCornerShape(20.dp)
+                        onDismissRequest = { showMenu = false }
                     ) {
                         LiquidDropdownMenuItem(
                             text = { Text(com.example.util.tr("Resume Editing")) },
@@ -2366,7 +2376,7 @@ private fun ExpressiveCreationOptionCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(scale)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
             .clickable(interactionSource = interactionSource, indication = null) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
@@ -2387,10 +2397,10 @@ private fun ExpressiveCreationOptionCard(
                         )
                     } else Modifier
                 )
-                .background(cardBackdropColor, RoundedCornerShape(22.dp))
+                .background(cardBackdropColor, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
                 .border(
                     border = cardBorder,
-                    shape = RoundedCornerShape(22.dp)
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp)
                 )
         )
 

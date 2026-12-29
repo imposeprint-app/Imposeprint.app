@@ -236,7 +236,7 @@ fun BackgroundInfographicsCustomizerCard(
     val previewBg = if (isLiquid) liquidPalette.baseBackground else MaterialTheme.colorScheme.background
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
         color = cardBg,
         border = cardBorder,
         modifier = modifier

@@ -75,6 +75,7 @@ import com.example.ui.theme.StudioOverlayEntry
 import com.example.ui.theme.applyAndroid16DialogWindowBlur
 import com.example.ui.theme.expressiveDialogMotion
 import com.example.ui.theme.liquidFrostedPanel
+import androidx.compose.ui.draw.drawBehind
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberExpressiveDialogController
 import com.example.ui.theme.rememberPredictiveBackState
@@ -191,7 +192,7 @@ fun QuickPrintSequencePopup(
                 )
             }
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp),
                 color = containerBg,
                 border = if (isLiquid || isM3BlurActive) {
                     BorderStroke(1.1.dp, specularRim)
@@ -500,7 +501,7 @@ fun QuickPrintSequencePopup(
                                 }
                             },
                             enabled = parseResult.isValid,
-                            shape = RoundedCornerShape(18.dp),
+                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                             colors = themedButtonColors(colorful.primary),
                             border = themedButtonBorder(colorful.primary),
@@ -597,14 +598,18 @@ fun QuickPrintSequencePopup(
         ) {
             dismissFromBackGesture()
         }
-        val scrimAlpha = (0.44f *
-            dialogMotion.alpha.value.coerceIn(0f, 1f) *
-            com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
-            .coerceIn(0f, 0.5f)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = scrimAlpha))
+                .drawBehind {
+                    val scrimAlpha = (0.44f *
+                        dialogMotion.alpha.value.coerceIn(0f, 1f) *
+                        com.example.ui.theme.PredictiveBackMath.computeScrimAlphaMultiplier(predictiveBackState.visualProgress))
+                        .coerceIn(0f, 0.5f)
+                    if (scrimAlpha > 0.005f) {
+                        drawRect(Color.Black.copy(alpha = scrimAlpha))
+                    }
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -634,12 +639,12 @@ private fun QuickPrintModeTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
         color = tileBg,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .defaultMinSize(minHeight = 76.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
             .clickable(enabled = enabled, onClick = onClick)
     ) {
         Column(

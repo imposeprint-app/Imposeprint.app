@@ -542,6 +542,147 @@ class PrintStationManagerTest {
         assertEquals(0.95f, panned.bottom, 0.001f)
     }
 
+    @Test
+    fun normalizeHostKey_and_normalizeUuidKey_stripBracketsZonesDotsAndPrefixes() {
+        assertEquals("fe80::1", PrintStationManager.normalizeHostKey("[fe80::1%wlan0]"))
+        assertEquals("192.168.1.42", PrintStationManager.normalizeHostKey(" 192.168.1.42. "))
+        assertEquals("printer.local", PrintStationManager.normalizeHostKey("PRINTER.local."))
+
+        assertEquals("12345678-abcd-ef00-1111-222233334444", PrintStationManager.normalizeUuidKey("urn:uuid:12345678-ABCD-EF00-1111-222233334444"))
+        assertEquals("abcdef01-2345", PrintStationManager.normalizeUuidKey("UUID:ABCDEF01-2345"))
+        assertEquals("", PrintStationManager.normalizeUuidKey("short"))
+    }
+
+    @Test
+    fun mergeDiscoveredPrinter_dualStackIpv6AndIpv4_prefersIpv4AndMergesUuid() {
+        val ipv6Ipp = PrintStationPrinter(
+            id = "lan_fe80::10",
+            name = "Brother HL-L2350DW",
+            description = "Wi-Fi / LAN IPP • fe80::10:631",
+            protocol = PrintStationProtocol.IPP,
+            host = "fe80::10",
+            port = 631,
+            uuid = "urn:uuid:99887766-5544-3322-1100-aabbccddeeff"
+        )
+        val ipv4Ipps = PrintStationPrinter(
+            id = "lan_192.168.1.77",
+            name = "Network Printer (192.168.1.77)",
+            description = "TLS Secure IPPS • 192.168.1.77:443",
+            protocol = PrintStationProtocol.IPPS,
+            host = "192.168.1.77",
+            port = 443,
+            uuid = "99887766-5544-3322-1100-aabbccddeeff"
+        )
+
+        val merged = PrintStationManager.mergeDiscoveredPrinter(ipv6Ipp, ipv4Ipps)
+        assertEquals("lan_192.168.1.77", merged.id)
+        assertEquals("192.168.1.77", merged.host)
+        assertEquals(PrintStationProtocol.IPPS, merged.protocol)
+        assertEquals(631, merged.fallbackIppPort)
+        assertEquals(443, merged.fallbackIppsPort)
+        assertEquals("Brother HL-L2350DW", merged.name)
+        assertEquals("99887766-5544-3322-1100-aabbccddeeff", merged.uuid)
+    }
+
+    @Test
+    fun deduplicatePrintersList_mergesManualAndDiscoveredByHostOrUuid() {
+        val discoveredIpv6 = PrintStationPrinter(
+            id = "lan_fe80::42",
+            name = "Epson EcoTank L3250",
+            description = "Wi-Fi / LAN IPP • fe80::42:631",
+            protocol = PrintStationProtocol.IPP,
+            host = "fe80::42",
+            port = 631,
+            uuid = "urn:uuid:11112222-3333-4444-5555-666677778888"
+        )
+        val discoveredIpv4 = PrintStationPrinter(
+            id = "lan_192.168.1.25",
+            name = "Epson EcoTank L3250",
+            description = "TLS Secure IPPS • 192.168.1.25:443",
+            protocol = PrintStationProtocol.IPPS,
+            host = "192.168.1.25",
+            port = 443,
+            uuid = "11112222-3333-4444-5555-666677778888"
+        )
+        val manualSameHost = PrintStationPrinter(
+            id = "manual_abc",
+            name = "Office Epson",
+            description = "Manual • 192.168.1.25:9100",
+            protocol = PrintStationProtocol.RAW_9100,
+            host = "192.168.1.25.",
+            port = 9100,
+            isManual = true
+        )
+        val manualOther = PrintStationPrinter(
+            id = "manual_other",
+            name = "Basement Canon",
+            description = "Manual • 192.168.1.90:631",
+            protocol = PrintStationProtocol.IPP,
+            host = "192.168.1.90",
+            port = 631,
+            isManual = true
+        )
+
+        val result = PrintStationManager.deduplicatePrintersList(
+            discovered = listOf(discoveredIpv6, discoveredIpv4),
+            manual = listOf(manualSameHost, manualOther)
+        )
+        assertEquals(2, result.size)
+        val epson = result.first { it.host == "192.168.1.25" }
+        assertEquals("lan_192.168.1.25", epson.id)
+        assertTrue(epson.isManual)
+        assertEquals(PrintStationProtocol.IPPS, epson.protocol)
+        assertEquals(9100, epson.fallbackRawPort)
+        assertEquals(631, epson.fallbackIppPort)
+    }
+
+    @Test
+    fun shouldAllowProtocolFallback_preventsDuplicateSendAfterPayloadUploaded() {
+        val preUploadFailure = PrintDispatchResult(
+            success = false,
+            message = "TLS handshake failed",
+            errorCode = "TLS Handshake Error",
+            payloadSent = false,
+            remoteJobId = -1
+        )
+        assertTrue(PrintStationManager.shouldAllowProtocolFallback(preUploadFailure))
+
+        val postUploadFailure = PrintDispatchResult(
+            success = false,
+            message = "Connection reset reading response",
+            payloadSent = true,
+            remoteJobId = -1
+        )
+        assertTrue(!PrintStationManager.shouldAllowProtocolFallback(postUploadFailure))
+
+        val acceptedWithRemoteJob = PrintDispatchResult(
+            success = false,
+            message = "Warning after accept",
+            payloadSent = false,
+            remoteJobId = 17
+        )
+        assertTrue(!PrintStationManager.shouldAllowProtocolFallback(acceptedWithRemoteJob))
+
+        val tlsPinMismatch = PrintDispatchResult(
+            success = false,
+            message = "Cert changed",
+            errorCode = "TLS-PIN",
+            payloadSent = false,
+            remoteJobId = -1
+        )
+        assertTrue(!PrintStationManager.shouldAllowProtocolFallback(tlsPinMismatch))
+    }
+
+    @Test
+    fun isKnownThirdPartyPrinterApp_matchesPrinterAppsWithoutFalsePositives() {
+        assertTrue(PrintStationManager.isKnownThirdPartyPrinterApp("HP Smart", "com.hp.printercontrol"))
+        assertTrue(PrintStationManager.isKnownThirdPartyPrinterApp("NokoPrint", "com.nokoprint"))
+        assertTrue(PrintStationManager.isKnownThirdPartyPrinterApp("Epson iPrint", "epson.print"))
+        assertTrue(PrintStationManager.isKnownThirdPartyPrinterApp("Sharpdesk Mobile", "jp.co.sharp.print"))
+        assertTrue(!PrintStationManager.isKnownThirdPartyPrinterApp("Snapshot Editor", "com.example.snapshot"))
+        assertTrue(!PrintStationManager.isKnownThirdPartyPrinterApp("Launchpad", "com.example.launchpad"))
+    }
+
     private fun decodePackBits(encoded: ByteArray, bytesPerPixel: Int): IntArray {
         val pixels = mutableListOf<Int>()
         var pos = 0

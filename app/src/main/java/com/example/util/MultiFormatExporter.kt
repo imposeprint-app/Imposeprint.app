@@ -838,7 +838,6 @@ object MultiFormatExporter {
         return bitmap
     }
 
-    @Suppress("DEPRECATION")
     private fun encodeBitmapToBytes(
         bitmap: Bitmap,
         format: ExportFormat,
@@ -870,10 +869,12 @@ object MultiFormatExporter {
                     }
                     bitmap.compress(webpFmt, q, baos)
                 } else {
+                    @Suppress("DEPRECATION")
                     bitmap.compress(Bitmap.CompressFormat.WEBP, q, baos)
                 }
                 if (!encoded || baos.size() == 0) {
                     baos.reset()
+                    @Suppress("DEPRECATION")
                     encoded = bitmap.compress(Bitmap.CompressFormat.WEBP, q, baos)
                 }
                 encoded

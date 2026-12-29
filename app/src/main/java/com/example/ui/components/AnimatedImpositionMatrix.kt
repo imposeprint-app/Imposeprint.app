@@ -74,8 +74,8 @@ fun AnimatedImpositionMatrix(
 
             AnimatedVisibility(
                 visible = isSpineVisible,
-                enter = fadeIn(animationSpec = ExpressiveMotion.fastSpatial) + scaleIn(initialScale = 0.6f, animationSpec = ExpressiveMotion.bouncyScale),
-                exit = fadeOut(animationSpec = ExpressiveMotion.fastSpatial) + scaleOut(targetScale = 0.6f, animationSpec = ExpressiveMotion.fastSpatial),
+                enter = fadeIn(animationSpec = ExpressiveMotion.navigationFade) + scaleIn(initialScale = 0.6f, animationSpec = ExpressiveMotion.bouncyScale),
+                exit = fadeOut(animationSpec = androidx.compose.animation.core.tween(110)) + scaleOut(targetScale = 0.6f, animationSpec = androidx.compose.animation.core.tween(110)),
                 modifier = Modifier.align(Alignment.Center)
             ) {
                 Box(

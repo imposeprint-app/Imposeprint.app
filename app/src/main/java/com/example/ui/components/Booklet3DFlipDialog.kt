@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,8 +128,8 @@ fun Booklet3DFlipEmbeddedView(
         AnimatedContent(
             targetState = currentSpreadLabel,
             transitionSpec = {
-                fadeIn(animationSpec = ExpressiveMotion.fastSpatial) togetherWith
-                    fadeOut(animationSpec = ExpressiveMotion.fastSpatial)
+                fadeIn(animationSpec = ExpressiveMotion.navigationFade) togetherWith
+                    fadeOut(animationSpec = androidx.compose.animation.core.tween(100))
             },
             label = "booklet_spread_title"
         ) { titleText ->
@@ -152,12 +153,14 @@ fun Booklet3DFlipEmbeddedView(
                 transitionSpec = {
                     val forward = targetState >= initialState
                     val dir = if (forward) 1 else -1
-                    (slideInHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { dir * it / 2 } +
-                        scaleIn(initialScale = 0.90f, animationSpec = ExpressiveMotion.defaultSpatial) +
-                        fadeIn(animationSpec = ExpressiveMotion.fastSpatial)) togetherWith
-                        (slideOutHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { -dir * it / 2 } +
-                            scaleOut(targetScale = 0.90f, animationSpec = ExpressiveMotion.fastSpatial) +
-                            fadeOut(animationSpec = ExpressiveMotion.fastSpatial))
+                    ((slideInHorizontally(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { dir * it / 2 } +
+                        scaleIn(initialScale = 0.92f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.88f, stiffness = 680f)) +
+                        fadeIn(animationSpec = ExpressiveMotion.navigationFade)) togetherWith
+                        (slideOutHorizontally(animationSpec = androidx.compose.animation.core.tween(130)) { -dir * it / 2 } +
+                            scaleOut(targetScale = 0.92f, animationSpec = androidx.compose.animation.core.tween(120)) +
+                            fadeOut(animationSpec = androidx.compose.animation.core.tween(110)))).apply {
+                        targetContentZIndex = if (forward) 1f else -1f
+                    } using androidx.compose.animation.SizeTransform(clip = true)
                 },
                 contentAlignment = Alignment.Center,
                 label = "embedded_3d_spread_turn"
@@ -247,17 +250,14 @@ fun Booklet3DFlipEmbeddedView(
             FilledTonalIconButton(
                 onClick = { if (clampedSpreadIndex > 0) currentSpreadIndex = clampedSpreadIndex - 1 },
                 enabled = clampedSpreadIndex > 0,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(40.dp)
-                    .testTag("embedded_3d_prev_btn")
+                modifier = Modifier.testTag("embedded_3d_prev_btn")
             ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Previous Spread"))
             }
 
             if (spreads.size <= 9) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     spreads.forEachIndexed { idx, _ ->
@@ -274,12 +274,17 @@ fun Booklet3DFlipEmbeddedView(
                         )
                         Box(
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(width = dotWidth, height = 6.dp)
-                                .clip(CircleShape)
-                                .background(dotColor)
-                                .clickable { currentSpreadIndex = idx }
-                        )
+                                .defaultMinSize(minWidth = 22.dp, minHeight = 48.dp)
+                                .clickable { currentSpreadIndex = idx },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = dotWidth, height = 6.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                        }
                     }
                 }
             } else {
@@ -301,10 +306,7 @@ fun Booklet3DFlipEmbeddedView(
             FilledTonalIconButton(
                 onClick = { if (clampedSpreadIndex < spreads.lastIndex) currentSpreadIndex = clampedSpreadIndex + 1 },
                 enabled = clampedSpreadIndex < spreads.lastIndex,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(40.dp)
-                    .testTag("embedded_3d_next_btn")
+                modifier = Modifier.testTag("embedded_3d_next_btn")
             ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Next Spread"))
             }

@@ -42,6 +42,9 @@ fun rememberPrintNotificationPermissionRequester(): (onProceed: () -> Unit) -> U
                 val activity = context.findActivity()?.takeUnless { it.isFinishing || it.isDestroyed }
                 if (activity == null) {
                     onProceed()
+                } else if (pendingAction != null) {
+                    // A print permission prompt is already active; ignore duplicate tap.
+                    return@remember
                 } else {
                     pendingAction = onProceed
                     try {

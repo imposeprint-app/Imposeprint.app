@@ -185,7 +185,7 @@ fun MotionAndAnimationsSettingsView(
             // 1. Master Switch Card
             ExpressiveStaggeredReveal(delayMillis = 0, initialOffsetYDp = 12f) {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                     color = cardBg,
                     border = themedSettingsBorder(highlighted = animationsEnabled, accent = accentPrimary),
                     modifier = Modifier
@@ -272,7 +272,7 @@ fun MotionAndAnimationsSettingsView(
             // 2. Speed & Style Card
             ExpressiveStaggeredReveal(delayMillis = 35, initialOffsetYDp = 12f) {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                     color = cardBg,
                     border = themedSettingsBorder(),
                     modifier = Modifier
@@ -491,13 +491,13 @@ fun MotionAndAnimationsSettingsView(
                 val previewInteraction = remember { MutableInteractionSource() }
 
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                     color = cardBg,
                     border = themedSettingsBorder(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .tactileSpringPress(previewInteraction, pressedScale = 0.985f)
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
                         .clickable(
                             interactionSource = previewInteraction,
                             indication = androidx.compose.material3.ripple(bounded = true)
@@ -592,7 +592,7 @@ fun MotionAndAnimationsSettingsView(
             // 4. What Adapts Automatically Summary
             ExpressiveStaggeredReveal(delayMillis = 105, initialOffsetYDp = 12f) {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                     color = cardBg,
                     border = themedSettingsBorder(),
                     modifier = Modifier.fillMaxWidth()

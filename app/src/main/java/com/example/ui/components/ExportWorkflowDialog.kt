@@ -1314,15 +1314,16 @@ fun ExportWorkflowDialog(
                                 onSelectTab = { portraitExportTab = it }
                             )
 
+                            val exportTabReducedMotion = com.example.ui.theme.rememberIsReducedMotionEnabled()
+                            val exportTabSpeedScale = com.example.ui.theme.rememberAnimationSpeedScale()
                             AnimatedContent(
                                 targetState = portraitExportTab,
                                 transitionSpec = {
-                                    val dir = if (targetState > initialState) 1 else -1
-                                    (slideInHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { dir * it / 6 } +
-                                        fadeIn(animationSpec = ExpressiveMotion.fastSpatial)) togetherWith (
-                                        slideOutHorizontally(animationSpec = ExpressiveMotion.defaultSpatialIntOffset) { -dir * it / 6 } +
-                                            fadeOut(animationSpec = ExpressiveMotion.fastSpatial)
-                                        )
+                                    com.example.ui.theme.expressiveContentTransform(
+                                        reducedMotion = exportTabReducedMotion,
+                                        speedScale = exportTabSpeedScale,
+                                        slideDirection = if (targetState > initialState) 1 else -1
+                                    )
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()

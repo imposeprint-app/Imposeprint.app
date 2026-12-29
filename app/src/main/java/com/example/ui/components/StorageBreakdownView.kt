@@ -127,7 +127,7 @@ fun StorageBreakdownView(
         val storageLiquidPalette = remember(storageLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(storageLiquidPreset) }
         // 1. Storage Overview Hero Card
         ExpressiveMorphSurface(
-            shape = RoundedCornerShape(22.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = com.example.ui.theme.themedCardContainerColor(
                 if (isLiquid) {
                     Color.White.copy(alpha = if (isLightTone) 0.62f else 0.13f)
@@ -371,7 +371,7 @@ fun StorageBreakdownView(
     val clearAllCard: @Composable () -> Unit = {
         // 3. 'Clear All' Action Banner
         ExpressiveMorphSurface(
-            shape = RoundedCornerShape(20.dp),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
             color = if (isLiquid) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f) else MaterialTheme.colorScheme.errorContainer,
             border = BorderStroke(1.dp, colorful.coral.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth().testTag("storage_clear_all_card")

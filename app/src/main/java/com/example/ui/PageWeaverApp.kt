@@ -460,14 +460,14 @@ fun PageWeaverApp(
                     androidx.compose.animation.EnterTransition.None
                 } else {
                     slideInHorizontally(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.72f, 700f, navSpeedScale, false)
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.86f, 700f, navSpeedScale, false)
                     ) { width -> width / 6 } +
                         fadeIn(
                             animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(140, navSpeedScale, false)
                         ) +
                         scaleIn(
-                            initialScale = 0.96f,
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.70f, 720f, navSpeedScale, false)
+                            initialScale = 0.97f,
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.88f, 720f, navSpeedScale, false)
                         )
                 }
             },
@@ -476,10 +476,10 @@ fun PageWeaverApp(
                     androidx.compose.animation.ExitTransition.None
                 } else {
                     scaleOut(
-                        targetScale = 0.95f,
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(145, navSpeedScale, false)
+                        targetScale = 0.97f,
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(130, navSpeedScale, false)
                     ) + fadeOut(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(115, navSpeedScale, false)
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(110, navSpeedScale, false)
                     )
                 }
             },
@@ -488,8 +488,8 @@ fun PageWeaverApp(
                     androidx.compose.animation.EnterTransition.None
                 } else {
                     scaleIn(
-                        initialScale = 1.03f,
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.74f, 740f, navSpeedScale, false)
+                        initialScale = 0.97f,
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledSpring(0.88f, 720f, navSpeedScale, false)
                     ) + fadeIn(
                         animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(135, navSpeedScale, false)
                     )
@@ -500,13 +500,13 @@ fun PageWeaverApp(
                     androidx.compose.animation.ExitTransition.None
                 } else {
                     slideOutHorizontally(
-                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(145, navSpeedScale, false)
+                        animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(140, navSpeedScale, false)
                     ) { width -> width / 6 } +
                         scaleOut(
-                            targetScale = 0.94f,
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(145, navSpeedScale, false)
+                            targetScale = 0.96f,
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(140, navSpeedScale, false)
                         ) + fadeOut(
-                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(115, navSpeedScale, false)
+                            animationSpec = com.example.ui.theme.ExpressiveMotion.scaledTween(110, navSpeedScale, false)
                         )
                 }
             }
@@ -785,7 +785,7 @@ fun PageWeaverApp(
         startupAvailableUpdate?.let { available ->
             val release = available.latestRelease
             val channel = available.channel
-            androidx.compose.material3.AlertDialog(
+            com.example.ui.theme.ExpressiveAlertDialog(
                 onDismissRequest = { startupAvailableUpdate = null },
                 title = {
                     androidx.compose.material3.Text(

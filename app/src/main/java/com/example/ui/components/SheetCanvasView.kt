@@ -359,10 +359,11 @@ fun SheetCanvasView(
                                             fadeIn(tween(80)) togetherWith fadeOut(tween(60))
                                         } else {
                                             val dir = if (targetState > initialState) 1 else -1
-                                            (slideInVertically(ExpressiveMotion.navigationOffset) { dir * 14 } +
+                                            (slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 680f)) { dir * 14 } +
                                                 fadeIn(ExpressiveMotion.navigationFade)) togetherWith
-                                                (slideOutVertically(ExpressiveMotion.navigationOffset) { -dir * 14 } +
-                                                    fadeOut(ExpressiveMotion.fastSpatial))
+                                                (slideOutVertically(tween(110)) { -dir * 14 } +
+                                                    fadeOut(tween(95))) using
+                                                androidx.compose.animation.SizeTransform(clip = true)
                                         }
                                     },
                                     label = "expressive_sheet_counter"
@@ -819,8 +820,8 @@ private fun SingleSheetRenderCard(
 
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = hasTransform,
-                                    enter = scaleIn(animationSpec = ExpressiveMotion.bouncyScale) + fadeIn(animationSpec = ExpressiveMotion.fastSpatial),
-                                    exit = scaleOut(animationSpec = ExpressiveMotion.fastSpatial) + fadeOut(animationSpec = ExpressiveMotion.fastSpatial),
+                                    enter = scaleIn(animationSpec = ExpressiveMotion.bouncyScale) + fadeIn(animationSpec = ExpressiveMotion.navigationFade),
+                                    exit = scaleOut(animationSpec = androidx.compose.animation.core.tween(110)) + fadeOut(animationSpec = androidx.compose.animation.core.tween(110)),
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(6.dp)
@@ -861,8 +862,8 @@ private fun SingleSheetRenderCard(
         val zoomSpecularRim = rememberUnifiedSpecularRim(isLightTone = isLightToneZoom, strong = false)
         AnimatedVisibility(
             visible = showZoomResetPill,
-            enter = if (reducedMotion) fadeIn(tween(90)) else scaleIn(animationSpec = ExpressiveMotion.tactileOvershoot) + fadeIn(animationSpec = ExpressiveMotion.fastSpatial),
-            exit = if (reducedMotion) fadeOut(tween(80)) else scaleOut(animationSpec = ExpressiveMotion.fastSpatial) + fadeOut(animationSpec = ExpressiveMotion.fastSpatial),
+            enter = if (reducedMotion) fadeIn(tween(90)) else scaleIn(animationSpec = ExpressiveMotion.tactileOvershoot) + fadeIn(animationSpec = ExpressiveMotion.navigationFade),
+            exit = if (reducedMotion) fadeOut(tween(80)) else scaleOut(animationSpec = androidx.compose.animation.core.tween(110)) + fadeOut(tween(110)),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(10.dp)

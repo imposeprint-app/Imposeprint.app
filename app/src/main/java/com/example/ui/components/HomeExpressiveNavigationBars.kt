@@ -130,7 +130,7 @@ fun ExpressiveFloatingBottomBar(
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
-    val capsuleShape = RoundedCornerShape(34.dp)
+    val capsuleShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(34.dp)
 
     val callbacks = remember(
         onSelectRecents, onSelectDrafts, onOpenCreate, onOpenSettings, onStartSearch,
@@ -270,11 +270,11 @@ fun ExpressiveFloatingBottomBar(
                                                     Color.Transparent
                                                 )
                                             ),
-                                            RoundedCornerShape(26.dp)
+                                            dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
                                         )
                                         else -> Modifier.background(
                                             MaterialTheme.colorScheme.primaryContainer,
-                                            RoundedCornerShape(26.dp)
+                                            dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
                                         )
                                     }
                                 )
@@ -409,7 +409,7 @@ private fun BottomCapsuleNavItem(
                 pressedScale = 0.94f,
                 liquidHighlightAlpha = 0.14f
             )
-            .clip(RoundedCornerShape(26.dp))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp))
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -428,13 +428,13 @@ private fun BottomCapsuleNavItem(
                                         Color.Transparent
                                     )
                                 ),
-                                RoundedCornerShape(26.dp)
+                                dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
                             )
                             else -> Modifier
                                 .padding(horizontal = 2.dp)
                                 .background(
                                     MaterialTheme.colorScheme.primaryContainer,
-                                    RoundedCornerShape(26.dp)
+                                    dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
                                 )
                         }
                     )
@@ -462,8 +462,8 @@ private fun BottomCapsuleNavItem(
                 )
                 androidx.compose.animation.AnimatedVisibility(
                     visible = badgeCount > 0,
-                    enter = if (reducedMotion) fadeIn(tween(80)) else scaleIn(animationSpec = ExpressiveMotion.tactileOvershoot) + fadeIn(ExpressiveMotion.fastSpatial),
-                    exit = if (reducedMotion) fadeOut(tween(80)) else scaleOut(animationSpec = ExpressiveMotion.fastSpatial) + fadeOut(ExpressiveMotion.fastSpatial),
+                    enter = if (reducedMotion) fadeIn(tween(80)) else scaleIn(animationSpec = ExpressiveMotion.tactileOvershoot) + fadeIn(ExpressiveMotion.navigationFade),
+                    exit = if (reducedMotion) fadeOut(tween(80)) else scaleOut(animationSpec = androidx.compose.animation.core.tween(110)) + fadeOut(tween(110)),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 6.dp, y = (-2).dp)
@@ -537,7 +537,7 @@ fun ExpressiveLandscapeNavigationRail(
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
-    val railShape = RoundedCornerShape(28.dp)
+    val railShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(28.dp)
 
     val callbacks = remember(
         onSelectRecents, onSelectDrafts, onOpenCreate, onOpenSettings, onStartSearch,
@@ -676,16 +676,16 @@ fun ExpressiveLandscapeNavigationRail(
                                     )
                                     .shadow(
                                         elevation = 5.dp,
-                                        shape = RoundedCornerShape(20.dp),
+                                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
                                         ambientColor = primaryColor,
                                         spotColor = primaryColor
                                     )
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp))
                                     .background(createBg)
                                     .border(
                                         width = if (isLiquid) 1.1.dp else 0.dp,
                                         brush = glassBorder,
-                                        shape = RoundedCornerShape(20.dp)
+                                        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp)
                                     )
                                     .clickable(interactionSource = createInteraction, indication = null) {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
