@@ -3,7 +3,7 @@
     <string name="app_subtitle">पीडीएफ इम्पोज़िशन और प्रीप्रेस स्टूडियो</string>
     <string name="import_documents">पीडीएफ या चित्र आयात करें</string>
     <string name="import_button">फ़ाइलें आयात करें</string>
-    <string name="scan_pages_button">पृष्ठ स्कैन करें (ML Kit AI)</string>
+    <string name="scan_pages_button">पृष्ठ स्कैन करें (Google ML Kit)</string>
     <string name="export_button">पीडीएफ निर्यात करें</string>
     <string name="config_button">शीट सेटअप</string>
     <string name="clear_pages">कार्यक्षेत्र साफ़ करें</string>
@@ -17,7 +17,7 @@
     <string name="draw_borders">कट और फ़ोल्ड बॉर्डर दिखाएं</string>
     <string name="draw_page_numbers">पृष्ठ संख्या प्रिंट करें</string>
     <string name="empty_state_title">कार्यक्षेत्र में कोई पृष्ठ नहीं है</string>
-    <string name="empty_state_desc">मल्टी-पेज इम्पोज़िशन शीट बनाने के लिए पीडीएफ दस्तावेज़ आयात करें, Google ML Kit AI से स्कैन करें या चित्र लोड करें।</string>
+    <string name="empty_state_desc">मल्टी-पेज इम्पोज़िशन शीट बनाने के लिए पीडीएफ दस्तावेज़ आयात करें, Google ML Kit से स्कैन करें या चित्र लोड करें।</string>
     <string name="empty_state_import_button">दस्तावेज़ आयात करें</string>
     <string name="empty_state_sample_button">नमूना प्रकाशन आज़माएं</string>
     <string name="studio_settings_title">स्टूडियो सेटिंग्स</string>

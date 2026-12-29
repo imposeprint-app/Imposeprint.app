@@ -3,7 +3,7 @@
     <string name="app_subtitle">PDF-Ausschieß- &amp; Druckvorstufen-Studio</string>
     <string name="import_documents">PDFs oder Bilder importieren</string>
     <string name="import_button">Dateien importieren</string>
-    <string name="scan_pages_button">Seiten scannen (ML Kit KI)</string>
+    <string name="scan_pages_button">Seiten scannen (Google ML Kit)</string>
     <string name="export_button">PDF exportieren</string>
     <string name="config_button">Bogen-Einrichtung</string>
     <string name="clear_pages">Arbeitsbereich leeren</string>
@@ -17,7 +17,7 @@
     <string name="draw_borders">Schnitt- und Falzmarken zeichnen</string>
     <string name="draw_page_numbers">Seitenzahlen drucken</string>
     <string name="empty_state_title">Keine Seiten im Arbeitsbereich</string>
-    <string name="empty_state_desc">Importieren Sie PDF-Dokumente, scannen Sie Seiten mit Google ML Kit KI oder laden Sie Bilder für Mehrseiten-Druckbögen.</string>
+    <string name="empty_state_desc">Importieren Sie PDF-Dokumente, scannen Sie Seiten mit Google ML Kit oder laden Sie Bilder für Mehrseiten-Druckbögen.</string>
     <string name="empty_state_import_button">Dokumente importieren</string>
     <string name="empty_state_sample_button">Beispielpublikation testen</string>
     <string name="studio_settings_title">Studio-Einstellungen</string>

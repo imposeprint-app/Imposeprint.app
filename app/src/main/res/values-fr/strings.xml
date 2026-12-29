@@ -3,7 +3,7 @@
     <string name="app_subtitle">Studio d\'Imposition PDF et Prépresse</string>
     <string name="import_documents">Importer des PDF ou Images</string>
     <string name="import_button">Importer des Fichiers</string>
-    <string name="scan_pages_button">Numériser des Pages (IA ML Kit)</string>
+    <string name="scan_pages_button">Numériser des Pages (Google ML Kit)</string>
     <string name="export_button">Exporter en PDF</string>
     <string name="config_button">Format de Feuille</string>
     <string name="clear_pages">Vider l\'Espace</string>
@@ -17,7 +17,7 @@
     <string name="draw_borders">Tracer les Repères de Coupe et Pliage</string>
     <string name="draw_page_numbers">Imprimer les Numéros de Page</string>
     <string name="empty_state_title">Aucune Page dans l\'Espace de Travail</string>
-    <string name="empty_state_desc">Importez des documents PDF, numérisez des pages avec Google ML Kit IA ou chargez des images pour créer des feuilles d\'imposition.</string>
+    <string name="empty_state_desc">Importez des documents PDF, numérisez des pages avec Google ML Kit ou chargez des images pour créer des feuilles d\'imposition.</string>
     <string name="empty_state_import_button">Importer des Documents</string>
     <string name="empty_state_sample_button">Essayer un Exemple</string>
     <string name="studio_settings_title">Paramètres du Studio</string>

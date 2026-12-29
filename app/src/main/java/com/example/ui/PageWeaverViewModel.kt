@@ -1097,7 +1097,8 @@ class PageWeaverViewModel(
                         try {
                             val isPdf = uri.toString().contains(".pdf", ignoreCase = true)
                             val extension = if (isPdf) ".pdf" else ".jpg"
-                            val targetFile = File(appCtx.cacheDir, "scan_${System.currentTimeMillis()}_${UUID.randomUUID()}$extension")
+                            val scansDir = File(appCtx.cacheDir, "scanned_pages").apply { if (!exists()) mkdirs() }
+                            val targetFile = File(scansDir, "scan_${System.currentTimeMillis()}_${UUID.randomUUID()}$extension")
                             appCtx.contentResolver.openInputStream(uri)?.use { input ->
                                 java.io.FileOutputStream(targetFile).use { output ->
                                     input.copyTo(output)

@@ -2,9 +2,11 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="shared_pdfs" path="shared_exports/" />
     <cache-path name="incoming_imports" path="shared_imports/" />
+    <cache-path name="scanned_pages" path="scanned_pages/" />
     <files-path name="recents_files" path="recents_storage/" />
     <files-path name="drafts_files" path="drafts_storage/" />
     <files-path name="print_station_jobs" path="print_station_jobs/" />
+    <files-path name="internal_exports" path="ImposePrint/" />
     <external-files-path name="external_documents" path="Documents/ImposePrint/" />
     <external-files-path name="external_pictures" path="Pictures/ImposePrint/" />
     <external-files-path name="external_downloads" path="Download/" />

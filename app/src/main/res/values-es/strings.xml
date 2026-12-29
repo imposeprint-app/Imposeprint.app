@@ -3,7 +3,7 @@
     <string name="app_subtitle">Estudio de Imposición PDF y Preimpresión</string>
     <string name="import_documents">Importar PDFs o Imágenes</string>
     <string name="import_button">Importar Archivos</string>
-    <string name="scan_pages_button">Escanear Páginas (IA ML Kit)</string>
+    <string name="scan_pages_button">Escanear Páginas (Google ML Kit)</string>
     <string name="export_button">Exportar PDF</string>
     <string name="config_button">Configurar Pliego</string>
     <string name="clear_pages">Limpiar Espacio</string>
@@ -17,7 +17,7 @@
     <string name="draw_borders">Dibujar Líneas de Corte y Pliegue</string>
     <string name="draw_page_numbers">Imprimir Números de Página</string>
     <string name="empty_state_title">No Hay Páginas en el Espacio de Trabajo</string>
-    <string name="empty_state_desc">Importe documentos PDF, escanee páginas físicas con IA de Google ML Kit o cargue imágenes para componer pliegos de imposición.</string>
+    <string name="empty_state_desc">Importe documentos PDF, escanee páginas físicas con Google ML Kit o cargue imágenes para componer pliegos de imposición.</string>
     <string name="empty_state_import_button">Importar Documentos</string>
     <string name="empty_state_sample_button">Probar Publicación de Ejemplo</string>
     <string name="studio_settings_title">Ajustes del Estudio</string>

@@ -599,7 +599,8 @@ object EsclScannerManager {
             when {
                 resp.code in 200..299 && resp.body.isNotEmpty() -> {
                     val ext = if (resp.headers["content-type"]?.contains("pdf", ignoreCase = true) == true) ".pdf" else ".jpg"
-                    val outFile = File(appCtx.cacheDir, "escl_scan_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}$ext")
+                    val scansDir = File(appCtx.cacheDir, "scanned_pages").apply { if (!exists()) mkdirs() }
+                    val outFile = File(scansDir, "escl_scan_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}$ext")
                     FileOutputStream(outFile).use { it.write(resp.body) }
                     return outFile
                 }
