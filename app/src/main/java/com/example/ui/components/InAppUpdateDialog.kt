@@ -203,35 +203,19 @@ fun InAppUpdateDialog(
         }
     }
 
-    fun triggerInstall(apkFile: java.io.File, versionTag: String) {
-        if (!InAppUpdaterManager.canRequestPackageInstalls(context)) {
-            downloadState = ApkDownloadState.PermissionRequired(apkFile, versionTag)
-            return
-        }
-        downloadState = ApkDownloadState.Installing(apkFile, 97)
-        val errorMsg = InAppUpdaterManager.installApkFileWithError(context, apkFile)
-        downloadState = if (errorMsg == null) {
-            ApkDownloadState.ReadyToInstall(apkFile, installerLaunched = true)
-        } else {
-            ApkDownloadState.Error(errorMsg)
+    fun triggerInstall(apkFile: java.io.File, @Suppress("UNUSED_PARAMETER") versionTag: String) {
+        coroutineScope.launch {
+            val savedPath = InAppUpdaterManager.exportApkToDownloads(context, apkFile)
+            downloadState = if (savedPath != null) {
+                ApkDownloadState.ReadyToInstall(apkFile, installerLaunched = false)
+            } else {
+                ApkDownloadState.Error("Unable to save update APK to Downloads. Use the release page link to download.")
+            }
         }
     }
 
-    val latestDownloadState by rememberUpdatedState(downloadState)
-    val latestTriggerInstall by rememberUpdatedState(::triggerInstall)
-
-    // Auto-resume installation when returning from Android "Install unknown apps" Settings
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val pending = latestDownloadState
-                if (pending is ApkDownloadState.PermissionRequired &&
-                    InAppUpdaterManager.canRequestPackageInstalls(context)
-                ) {
-                    latestTriggerInstall(pending.apkFile, pending.versionTag)
-                }
-            }
-        }
+        val observer = LifecycleEventObserver { _, _ -> }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -244,14 +228,13 @@ fun InAppUpdateDialog(
         checkUpdates(selectedChannel, forceRefresh = false)
     }
 
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val isLargeText = LocalDensity.current.fontScale >= 1.25f
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     FullScreenStudioDialog(
@@ -273,7 +256,7 @@ fun InAppUpdateDialog(
                         icon = Icons.Default.Refresh,
                         contentDescription = tr("Refresh Updates"),
                         enabled = !isChecking && downloadState !is ApkDownloadState.Downloading,
-                        tint = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                        tint = colorful.cyan,
                         onClick = { checkUpdates(selectedChannel, forceRefresh = true) }
                     )
                 }
@@ -303,25 +286,23 @@ fun InAppUpdateDialog(
                     val channelTile: @Composable (UpdateChannel, Modifier) -> Unit = { channel, tileModifier ->
                         val isSelected = selectedChannel == channel
                         val chColor = if (channel == UpdateChannel.BETA) colorful.amber else colorful.emerald
-                        val isM3BlurUpdate = !isLiquid && LocalMaterialBlurEnabled.current
+                        val isM3BlurUpdate = LocalMaterialBlurEnabled.current
                         Surface(
                             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                             color = when {
-                                isLiquid && isSelected -> chColor.copy(alpha = if (isLightTone) 0.20f else 0.28f)
-                                isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.12f)
                                 isSelected && isPureWhite && !isM3BlurUpdate -> chColor.copy(alpha = 0.15f)
                                 isSelected -> MaterialTheme.colorScheme.primaryContainer
                                 else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                             },
                             border = BorderStroke(
                                 width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) chColor else if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.20f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                color = if (isSelected) chColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                             ),
                             modifier = tileModifier
                                 .defaultMinSize(minHeight = 64.dp)
                                 .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                                 .then(
-                                    if (!isSelected && (isLiquid || isM3BlurUpdate)) {
+                                    if (!isSelected && (isM3BlurUpdate)) {
                                         Modifier.android16BackdropBlur(
                                             cornerRadius = 18.dp,
                                             useBackgroundOnly = true
@@ -344,7 +325,7 @@ fun InAppUpdateDialog(
                                 Icon(
                                     imageVector = if (channel == UpdateChannel.BETA) Icons.Default.Bolt else Icons.Default.Verified,
                                     contentDescription = null,
-                                    tint = if (isSelected && isLiquid && !isLightTone) Color.White else chColor,
+                                    tint = chColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Column(
@@ -356,9 +337,8 @@ fun InAppUpdateDialog(
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
                                         color = when {
-                                            isLiquid && !isLightTone -> Color.White
                                             isSelected && isPureWhite -> chColor
-                                            isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
                                             else -> titleColor
                                         },
                                         maxLines = 2,
@@ -368,8 +348,7 @@ fun InAppUpdateDialog(
                                         text = tr(channel.subtitle),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = when {
-                                            isLiquid && !isLightTone -> Color.White.copy(alpha = 0.78f)
-                                            isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f)
+                                            isSelected -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f)
                                             else -> subColor
                                         },
                                         maxLines = 2,
@@ -379,14 +358,14 @@ fun InAppUpdateDialog(
                                 if (isSelected) {
                                     Surface(
                                         shape = RoundedCornerShape(50),
-                                        color = chColor.copy(alpha = if (isLiquid && !isLightTone) 0.34f else 0.18f),
+                                        color = chColor.copy(alpha = 0.18f),
                                         modifier = Modifier.size(24.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = tr("Selected"),
-                                                tint = if (isLiquid && !isLightTone) Color.White else chColor,
+                                                tint = chColor,
                                                 modifier = Modifier.size(15.dp)
                                             )
                                         }
@@ -512,19 +491,11 @@ fun InAppUpdateDialog(
                                         }
                                     },
                                     onInstallClick = { apk -> triggerInstall(apk, release.tagName) },
-                                    onGrantPermission = {
-                                        safeStartActivity(
-                                            InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
-                                            unknownSourcesSettingsErr
-                                        )
-                                    },
                                     onSaveApkAndOpenBrowser = { apkFile ->
                                         coroutineScope.launch {
                                             val savedPath = InAppUpdaterManager.exportApkToDownloads(context, apkFile)
-                                            if (savedPath != null && downloadState is ApkDownloadState.PermissionRequired) {
-                                                downloadState = ApkDownloadState.Error(
-                                                    "$savedToLabel $savedPath. $installManuallyLabel"
-                                                )
+                                            if (savedPath != null) {
+                                                downloadState = ApkDownloadState.ReadyToInstall(apkFile, installerLaunched = false)
                                             }
                                             release.htmlUrl?.let { url ->
                                                 safeStartActivity(
@@ -604,12 +575,6 @@ fun InAppUpdateDialog(
                                         }
                                     },
                                     onInstallClick = { apk -> triggerInstall(apk, latest?.tagName ?: "v$currentVersion") },
-                                    onGrantPermission = {
-                                        safeStartActivity(
-                                            InAppUpdaterManager.createUnknownSourcesSettingsIntent(context),
-                                            unknownSourcesSettingsErr
-                                        )
-                                    },
                                     onSaveApkAndOpenBrowser = { apkFile ->
                                         coroutineScope.launch {
                                             val savedPath = InAppUpdaterManager.exportApkToDownloads(context, apkFile)
@@ -651,18 +616,12 @@ fun InAppUpdateDialog(
                                     highlight = false,
                                     downloadState = downloadState,
                                     actionLabel = null,
-                                    onActionClick = {},
                                     onOpenReleasePage = { url ->
                                         safeStartActivity(
                                             InAppUpdaterManager.createOpenReleasePageIntent(url),
                                             browserOpenErr
                                         )
-                                    },
-                                    onRetryClick = {},
-                                    onInstallClick = {},
-                                    onGrantPermission = {},
-                                    onSaveApkAndOpenBrowser = {},
-                                    onResolveConflict = {}
+                                    }
                                 )
                             }
                             is UpdateCheckResult.Error -> {
@@ -812,19 +771,17 @@ private fun UpdateSummaryCard(
     highlight: Boolean,
     downloadState: ApkDownloadState,
     actionLabel: String?,
-    onActionClick: () -> Unit,
+    onActionClick: () -> Unit = {},
     onOpenReleasePage: (String) -> Unit,
-    onRetryClick: () -> Unit,
-    onInstallClick: (java.io.File) -> Unit,
-    onGrantPermission: () -> Unit,
-    onSaveApkAndOpenBrowser: (java.io.File) -> Unit,
-    onResolveConflict: (ApkDownloadState.PackageConflict) -> Unit
+    onRetryClick: () -> Unit = {},
+    onInstallClick: (java.io.File) -> Unit = {},
+    onSaveApkAndOpenBrowser: (java.io.File) -> Unit = {},
+    onResolveConflict: (ApkDownloadState.PackageConflict) -> Unit = {}
 ) {
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
-    val cardTitleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val cardSubColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val cardTitleColor = MaterialTheme.colorScheme.onSurface
+    val cardSubColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     StudioGlassCard(
         cornerRadius = 24.dp,
@@ -850,7 +807,7 @@ private fun UpdateSummaryCard(
                 }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = badgeAccent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                    color = badgeAccent.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, badgeAccent.copy(alpha = 0.50f)),
                     modifier = Modifier.size(38.dp)
                 ) {
@@ -862,7 +819,7 @@ private fun UpdateSummaryCard(
                                 else -> Icons.Default.CheckCircle
                             },
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else badgeAccent,
+                            tint = badgeAccent,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -895,7 +852,7 @@ private fun UpdateSummaryCard(
                 val chipColor = if (channel == UpdateChannel.BETA) colorful.amber else colorful.emerald
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = chipColor.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.13f),
+                    color = chipColor.copy(alpha = 0.13f),
                     border = BorderStroke(1.dp, chipColor.copy(alpha = 0.45f))
                 ) {
                     Text(
@@ -906,7 +863,7 @@ private fun UpdateSummaryCard(
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (isLiquid && !isLightTone) Color.White else chipColor,
+                        color = chipColor,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -927,14 +884,14 @@ private fun UpdateSummaryCard(
                 if (checksumVerifiedBadge) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = colorful.cyan.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.12f),
+                        color = colorful.cyan.copy(alpha = 0.12f),
                         border = BorderStroke(1.dp, colorful.cyan.copy(alpha = 0.45f))
                     ) {
                         Text(
                             text = tr("SHA-256 Verified"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                            color = colorful.cyan,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -944,7 +901,7 @@ private fun UpdateSummaryCard(
             if (!metadataWarning.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = colorful.amber.copy(alpha = if (isLiquid && !isLightTone) 0.20f else 0.10f),
+                    color = colorful.amber.copy(alpha = 0.10f),
                     border = BorderStroke(1.dp, colorful.amber.copy(alpha = 0.40f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1018,7 +975,7 @@ private fun UpdateSummaryCard(
             }
 
             HorizontalDivider(
-                color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
             )
 
             when (downloadState) {
@@ -1103,60 +1060,6 @@ private fun UpdateSummaryCard(
                         progressFraction = 0.97f
                     )
                 }
-                is ApkDownloadState.PermissionRequired -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PipelineProgressBlock(
-                            stepTitle = tr("3/3 • Install Permission Needed"),
-                            detail = "95%",
-                            progressFraction = 0.95f
-                        )
-                        Text(
-                            text = tr("Enable \"Allow from this source\" in Settings — installation will resume automatically when you return."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cardSubColor
-                        )
-                        Button(
-                            onClick = onGrantPermission,
-                            colors = themedButtonColors(),
-                            border = themedButtonBorder(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 52.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-                            ) {
-                                Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = tr("Allow App Installs"),
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = { onSaveApkAndOpenBrowser(downloadState.apkFile) },
-                            colors = themedOutlinedButtonColors(),
-                            border = themedOutlinedButtonBorder(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(
-                                text = tr("Save APK to Downloads"),
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
                 is ApkDownloadState.PackageConflict -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -1237,34 +1140,42 @@ private fun UpdateSummaryCard(
                             stepTitle = if (downloadState.installerLaunched) {
                                 tr("3/3 • System Installer Opened")
                             } else {
-                                tr("3/3 • Ready to Install")
+                                tr("3/3 • Saved to Downloads")
                             },
                             detail = "100%",
                             progressFraction = 1f
                         )
-                        Button(
-                            onClick = { onInstallClick(downloadState.apkFile) },
-                            colors = themedButtonColors(),
-                            border = themedButtonBorder(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 52.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        if (downloadState.installerLaunched) {
+                            Button(
+                                onClick = { onInstallClick(downloadState.apkFile) },
+                                colors = themedButtonColors(),
+                                border = themedButtonBorder(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 52.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
-                                Icon(Icons.Default.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = if (downloadState.installerLaunched) tr("Open Installer Again") else tr("Install Update Now"),
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    Icon(Icons.Default.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = tr("Open Installer Again"),
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
+                        } else {
+                            Text(
+                                text = tr("Verified update APK saved to Downloads/ImposePrint/. Open it in your file manager to install."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cardSubColor
+                            )
                         }
                     }
                 }
@@ -1321,9 +1232,8 @@ private fun PipelineProgressBlock(
     detail: String,
     progressFraction: Float?
 ) {
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val detailColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
+    val detailColor = MaterialTheme.colorScheme.onSurface
     val isLargeText = LocalDensity.current.fontScale >= 1.25f
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (isLargeText) {
@@ -1386,20 +1296,17 @@ private fun PipelineProgressBlock(
 
 @Composable
 private fun RecentCommitsSection(commits: List<GitCommitEntry>) {
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isLargeText = LocalDensity.current.fontScale >= 1.25f
-    val commitTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val commitAccent = if (isLiquid && !isLightTone) LocalThemeColorfulPalette.current.cyan else MaterialTheme.colorScheme.primary
+    val commitTextColor = MaterialTheme.colorScheme.onSurface
+    val commitAccent = MaterialTheme.colorScheme.primary
 
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = when {
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.52f else 0.09f)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
         },
         border = when {
-            isLiquid && !isLightTone -> BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
             else -> null
         },
         modifier = Modifier.fillMaxWidth()

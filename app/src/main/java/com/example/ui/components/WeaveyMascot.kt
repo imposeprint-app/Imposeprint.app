@@ -69,8 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.util.tr
@@ -301,7 +300,7 @@ private fun weaveyQuotesForMood(mood: WeaveyMood): List<String> = when (mood) {
         "Need crisp trim guides? Enable Cut Lines & Registration Marks so every fold lines up cleanly.",
         "Have photos of whiteboard notes or handouts? Use the Photo Picker or built-in Document Scanner to combine them!",
         "When you're ready to print double-sided on a home printer, just long-press the Print icon for Odd & Even passes.",
-        "You can customize ImposePrint's look anytime with Liquid Glass, Material 3 Expressive, or Curated Studio themes!",
+        "You can customize ImposePrint's look anytime with Material 3 Expressive, custom palettes, or curated studio themes!",
         "Ready to dive in? Tap Next and I'll walk you through every studio tool step by step!"
     )
     WeaveyMood.GUIDE_REPLAY -> listOf(
@@ -337,7 +336,7 @@ private fun weaveyQuotesForMood(mood: WeaveyMood): List<String> = when (mood) {
 /**
  * Expressive mascot greeting banner featuring Weavey and an interactive multi-sentence speech bubble.
  * Tapping Weavey or the card cycles through Weavey's many playful sentences with a spring bounce.
- * Adapts automatically across Material 3 Expressive, Liquid Glass Dark/Light, Pure Black, and Pure White.
+ * Adapts automatically across Material 3 Expressive, Expressive Dark/Light, Pure Black, and Pure White.
  */
 @Composable
 fun WeaveyGreetingBanner(
@@ -350,18 +349,13 @@ fun WeaveyGreetingBanner(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
 
     val titleColor = when {
-        isLiquid && !isLightTone -> Color.White
-        isLiquid && isLightTone -> Color(0xFF0F172A)
         else -> MaterialTheme.colorScheme.onSurface
     }
     val bodyColor = when {
-        isLiquid && !isLightTone -> Color.White.copy(alpha = 0.88f)
-        isLiquid && isLightTone -> Color(0xFF334155)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -418,7 +412,7 @@ fun WeaveyGreetingBanner(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (isLiquid && !isLightTone) accent.copy(alpha = 0.28f) else accent.copy(alpha = 0.14f),
+                    color = accent.copy(alpha = 0.14f),
                     border = BorderStroke(
                         width = 1.dp,
                         color = accent.copy(alpha = 0.45f)
@@ -432,14 +426,14 @@ fun WeaveyGreetingBanner(
                         Icon(
                             imageVector = badgeIcon,
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else accent,
+                            tint = accent,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (isLiquid && !isLightTone) Color.White else accent,
+                            color = accent,
                             letterSpacing = 0.5.sp
                         )
                     }
@@ -485,7 +479,7 @@ fun WeaveyGreetingBanner(
                     text = promptHint,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isLiquid && !isLightTone) colorful.cyan else accent.copy(alpha = 0.85f)
+                    color = accent.copy(alpha = 0.85f)
                 )
             }
         }
@@ -505,18 +499,13 @@ fun WeaveyCompactStrip(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
 
     val textColor = when {
-        isLiquid && !isLightTone -> Color.White
-        isLiquid && isLightTone -> Color(0xFF0F172A)
         else -> MaterialTheme.colorScheme.onSurface
     }
     val chipBg = when {
-        isLiquid && !isLightTone -> Color.White.copy(alpha = 0.14f)
-        isLiquid && isLightTone -> Color.White.copy(alpha = 0.55f)
         else -> accent.copy(alpha = 0.10f)
     }
 
@@ -568,13 +557,13 @@ fun WeaveyCompactStrip(
                         text = tr("Impo"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (isLiquid && !isLightTone) Color.White else accent,
+                        color = accent,
                         letterSpacing = 0.4.sp
                     )
                     Text(
                         text = tr("Tap for more"),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isLiquid && !isLightTone) colorful.cyan.copy(alpha = 0.9f) else accent.copy(alpha = 0.78f),
+                        color = accent.copy(alpha = 0.78f),
                         fontSize = 10.sp
                     )
                 }

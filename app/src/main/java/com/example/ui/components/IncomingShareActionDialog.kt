@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -75,8 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.ui.theme.ContrastEngine
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.expressiveDialogMotion
 import com.example.ui.theme.predictiveBackTransform
@@ -106,9 +106,8 @@ fun IncomingShareActionDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isBlurActive = isLiquid || LocalMaterialBlurEnabled.current
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isBlurActive = LocalMaterialBlurEnabled.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
 
     val dialogMotion = com.example.ui.theme.rememberExpressiveDialogController()
@@ -175,11 +174,7 @@ fun IncomingShareActionDialog(
                 .heightIn(max = (maxHeight * adaptive.dialogMaxHeightFraction).coerceAtLeast(220.dp))
                 .expressiveDialogMotion(dialogMotion, clipRoundedCorners = false)
                 .predictiveBackTransform(predictiveBackState, clipCorners = false)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
+                .absorbBackdropTaps()
         ) {
             if (isBlurActive) {
                 Box(

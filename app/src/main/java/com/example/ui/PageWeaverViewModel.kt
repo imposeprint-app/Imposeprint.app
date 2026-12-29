@@ -185,7 +185,7 @@ class PageWeaverViewModel(
                         val cacheId = "${page.id}_$variant"
                         val thumbKey = bitmapCache.keyForPage(cacheId, "thumb_420")
                         if (bitmapCache.getFromMemory(thumbKey) == null) {
-                            runCatching { bitmapCache.putThumbnail(cacheId, page.effectiveBitmap, 420) }
+                            runCatching { bitmapCache.putThumbnail(cacheId, page.effectiveBitmap, 420) }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
                         }
                     }
                 }
@@ -226,10 +226,10 @@ class PageWeaverViewModel(
         autoDraftJob?.cancel()
         undoStack.clear()
         redoStack.clear()
-        runCatching { com.example.print.PrintStationManager.stopDiscovery() }
-        runCatching { com.example.print.EsclScannerManager.stopDiscovery() }
+        runCatching { com.example.print.PrintStationManager.stopDiscovery() }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
+        runCatching { com.example.print.EsclScannerManager.stopDiscovery() }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
         bitmapCache.trimMemory(0.25f)
-        runCatching { cachedSpoolFile?.delete() }
+        runCatching { cachedSpoolFile?.delete() }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
         cachedSpoolFile = null
         cachedSpoolSignature = 0
     }
@@ -388,7 +388,7 @@ class PageWeaverViewModel(
             cachedSpoolSignature = sig
             cachedSpoolFile = rendered
             if (prev != null && prev.absolutePath != rendered.absolutePath) {
-                runCatching { prev.delete() }
+                runCatching { prev.delete() }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
             }
         }
         return rendered
@@ -1577,11 +1577,11 @@ class PageWeaverViewModel(
                 if (pageId !in usedIds) {
                     val firstBmp = pair.first
                     if (firstBmp != null && !firstBmp.isRecycled) {
-                        try { firstBmp.recycle() } catch (_: Exception) {}
+                        try { firstBmp.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
                     }
                     val secondBmp = pair.second
                     if (secondBmp != null && !secondBmp.isRecycled) {
-                        try { secondBmp.recycle() } catch (_: Exception) {}
+                        try { secondBmp.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
                     }
                 }
             }
@@ -1692,7 +1692,7 @@ class PageWeaverViewModel(
                 val latestItem = current[index]
                 if (!cropRect.isFull && latestItem.rotationDegrees != targetItem.rotationDegrees) {
                     if (croppedBmp != null && croppedBmp !== targetItem.bitmap && !croppedBmp.isRecycled) {
-                        try { croppedBmp.recycle() } catch (_: Exception) {}
+                        try { croppedBmp.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
                     }
                     return@launch
                 }
@@ -1723,7 +1723,7 @@ class PageWeaverViewModel(
                 }
                 triggerAutoDraft()
             } else if (croppedBmp != null && croppedBmp !== targetItem.bitmap && !croppedBmp.isRecycled) {
-                try { croppedBmp.recycle() } catch (_: Exception) {}
+                try { croppedBmp.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
             }
         }
     }
@@ -1782,7 +1782,7 @@ class PageWeaverViewModel(
             }
             for ((pageId, bmp) in croppedById) {
                 if (pageId !in appliedIds && bmp != null && !bmp.isRecycled) {
-                    try { bmp.recycle() } catch (_: Exception) {}
+                    try { bmp.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
                 }
             }
             _pages.value = updated
@@ -2113,10 +2113,10 @@ class PageWeaverViewModel(
 
     private fun deleteStagedTempIfDistinct(stagedFile: File?, persistedFile: File?) {
         if (stagedFile == null) return
-        val stagedPath = runCatching { stagedFile.canonicalPath }.getOrDefault(stagedFile.absolutePath)
-        val persistedPath = persistedFile?.let { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+        val stagedPath = runCatching { stagedFile.canonicalPath }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }.getOrDefault(stagedFile.absolutePath)
+        val persistedPath = persistedFile?.let { runCatching { it.canonicalPath }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }.getOrDefault(it.absolutePath) }
         if (stagedPath != persistedPath) {
-            try { stagedFile.delete() } catch (_: Exception) {}
+            try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -2424,7 +2424,7 @@ class PageWeaverViewModel(
                     cachedSpoolSignature = spoolSig
                     cachedSpoolFile = generated
                     if (prev != null && prev.absolutePath != generated.absolutePath) {
-                        runCatching { prev.delete() }
+                        runCatching { prev.delete() }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
                     }
                 }
             }

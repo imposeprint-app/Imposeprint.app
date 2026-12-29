@@ -10,7 +10,7 @@ private var _filledrestartAlt: ImageVector? = null
 val Icons.Filled.RestartAlt: ImageVector
     get() {
         _filledrestartAlt?.let { return it }
-        _filledrestartAlt = materialIcon(name = "Filled.RestartAlt") {
+        val icon = materialIcon(name = "Filled.RestartAlt") {
             materialPath {
                 moveTo(12.0f, 5.0f)
                 verticalLineTo(2.0f)
@@ -35,7 +35,8 @@ val Icons.Filled.RestartAlt: ImageVector
                 close()
             }
         }
-        return _filledrestartAlt!!
+        _filledrestartAlt = icon
+        return icon
     }
 
 private var _filledrestore: ImageVector? = null
@@ -43,7 +44,7 @@ private var _filledrestore: ImageVector? = null
 val Icons.Filled.Restore: ImageVector
     get() {
         _filledrestore?.let { return it }
-        _filledrestore = materialIcon(name = "Filled.Restore") {
+        val icon = materialIcon(name = "Filled.Restore") {
             materialPath {
                 moveTo(13.0f, 3.0f)
                 curveToRelative(-4.97f, 0.0f, -9.0f, 4.03f, -9.0f, 9.0f)
@@ -71,7 +72,8 @@ val Icons.Filled.Restore: ImageVector
                 close()
             }
         }
-        return _filledrestore!!
+        _filledrestore = icon
+        return icon
     }
 
 private var _filledrotate90DegreesCw: ImageVector? = null
@@ -79,7 +81,7 @@ private var _filledrotate90DegreesCw: ImageVector? = null
 val Icons.Filled.Rotate90DegreesCw: ImageVector
     get() {
         _filledrotate90DegreesCw?.let { return it }
-        _filledrotate90DegreesCw = materialIcon(name = "Filled.Rotate90DegreesCw") {
+        val icon = materialIcon(name = "Filled.Rotate90DegreesCw") {
             materialPath {
                 moveTo(4.64f, 19.37f)
                 curveToRelative(3.03f, 3.03f, 7.67f, 3.44f, 11.15f, 1.25f)
@@ -102,7 +104,8 @@ val Icons.Filled.Rotate90DegreesCw: ImageVector
                 close()
             }
         }
-        return _filledrotate90DegreesCw!!
+        _filledrotate90DegreesCw = icon
+        return icon
     }
 
 private var _filledrotateRight: ImageVector? = null
@@ -110,7 +113,7 @@ private var _filledrotateRight: ImageVector? = null
 val Icons.Filled.RotateRight: ImageVector
     get() {
         _filledrotateRight?.let { return it }
-        _filledrotateRight = materialIcon(name = "Filled.RotateRight") {
+        val icon = materialIcon(name = "Filled.RotateRight") {
             materialPath {
                 moveTo(15.55f, 5.55f)
                 lineTo(11.0f, 1.0f)
@@ -143,7 +146,8 @@ val Icons.Filled.RotateRight: ImageVector
                 close()
             }
         }
-        return _filledrotateRight!!
+        _filledrotateRight = icon
+        return icon
     }
 
 private var _filledsave: ImageVector? = null
@@ -151,7 +155,7 @@ private var _filledsave: ImageVector? = null
 val Icons.Filled.Save: ImageVector
     get() {
         _filledsave?.let { return it }
-        _filledsave = materialIcon(name = "Filled.Save") {
+        val icon = materialIcon(name = "Filled.Save") {
             materialPath {
                 moveTo(17.0f, 3.0f)
                 lineTo(5.0f, 3.0f)
@@ -177,7 +181,8 @@ val Icons.Filled.Save: ImageVector
                 close()
             }
         }
-        return _filledsave!!
+        _filledsave = icon
+        return icon
     }
 
 private var _filledsavings: ImageVector? = null
@@ -185,7 +190,7 @@ private var _filledsavings: ImageVector? = null
 val Icons.Filled.Savings: ImageVector
     get() {
         _filledsavings?.let { return it }
-        _filledsavings = materialIcon(name = "Filled.Savings") {
+        val icon = materialIcon(name = "Filled.Savings") {
             materialPath {
                 moveTo(19.83f, 7.5f)
                 lineToRelative(-2.27f, -2.27f)
@@ -220,7 +225,8 @@ val Icons.Filled.Savings: ImageVector
                 close()
             }
         }
-        return _filledsavings!!
+        _filledsavings = icon
+        return icon
     }
 
 private var _filledscreenRotation: ImageVector? = null
@@ -228,7 +234,7 @@ private var _filledscreenRotation: ImageVector? = null
 val Icons.Filled.ScreenRotation: ImageVector
     get() {
         _filledscreenRotation?.let { return it }
-        _filledscreenRotation = materialIcon(name = "Filled.ScreenRotation") {
+        val icon = materialIcon(name = "Filled.ScreenRotation") {
             materialPath {
                 moveTo(16.48f, 2.52f)
                 curveToRelative(3.27f, 1.55f, 5.61f, 4.72f, 5.97f, 8.48f)
@@ -264,7 +270,8 @@ val Icons.Filled.ScreenRotation: ImageVector
                 close()
             }
         }
-        return _filledscreenRotation!!
+        _filledscreenRotation = icon
+        return icon
     }
 
 private var _filledsecurity: ImageVector? = null
@@ -272,7 +279,7 @@ private var _filledsecurity: ImageVector? = null
 val Icons.Filled.Security: ImageVector
     get() {
         _filledsecurity?.let { return it }
-        _filledsecurity = materialIcon(name = "Filled.Security") {
+        val icon = materialIcon(name = "Filled.Security") {
             materialPath {
                 moveTo(12.0f, 1.0f)
                 lineTo(3.0f, 5.0f)
@@ -293,7 +300,8 @@ val Icons.Filled.Security: ImageVector
                 close()
             }
         }
-        return _filledsecurity!!
+        _filledsecurity = icon
+        return icon
     }
 
 private var _filledselectAll: ImageVector? = null
@@ -301,7 +309,7 @@ private var _filledselectAll: ImageVector? = null
 val Icons.Filled.SelectAll: ImageVector
     get() {
         _filledselectAll?.let { return it }
-        _filledselectAll = materialIcon(name = "Filled.SelectAll") {
+        val icon = materialIcon(name = "Filled.SelectAll") {
             materialPath {
                 moveTo(3.0f, 5.0f)
                 horizontalLineToRelative(2.0f)
@@ -409,7 +417,8 @@ val Icons.Filled.SelectAll: ImageVector
                 close()
             }
         }
-        return _filledselectAll!!
+        _filledselectAll = icon
+        return icon
     }
 
 private var _filledsettingsApplications: ImageVector? = null
@@ -417,7 +426,7 @@ private var _filledsettingsApplications: ImageVector? = null
 val Icons.Filled.SettingsApplications: ImageVector
     get() {
         _filledsettingsApplications?.let { return it }
-        _filledsettingsApplications = materialIcon(name = "Filled.SettingsApplications") {
+        val icon = materialIcon(name = "Filled.SettingsApplications") {
             materialPath {
                 moveTo(12.0f, 10.0f)
                 curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
@@ -477,7 +486,8 @@ val Icons.Filled.SettingsApplications: ImageVector
                 close()
             }
         }
-        return _filledsettingsApplications!!
+        _filledsettingsApplications = icon
+        return icon
     }
 
 private var _filledsettingsBackupRestore: ImageVector? = null
@@ -485,7 +495,7 @@ private var _filledsettingsBackupRestore: ImageVector? = null
 val Icons.Filled.SettingsBackupRestore: ImageVector
     get() {
         _filledsettingsBackupRestore?.let { return it }
-        _filledsettingsBackupRestore = materialIcon(name = "Filled.SettingsBackupRestore") {
+        val icon = materialIcon(name = "Filled.SettingsBackupRestore") {
             materialPath {
                 moveTo(14.0f, 12.0f)
                 curveToRelative(0.0f, -1.1f, -0.9f, -2.0f, -2.0f, -2.0f)
@@ -510,7 +520,8 @@ val Icons.Filled.SettingsBackupRestore: ImageVector
                 close()
             }
         }
-        return _filledsettingsBackupRestore!!
+        _filledsettingsBackupRestore = icon
+        return icon
     }
 
 private var _filledspaceDashboard: ImageVector? = null
@@ -518,7 +529,7 @@ private var _filledspaceDashboard: ImageVector? = null
 val Icons.Filled.SpaceDashboard: ImageVector
     get() {
         _filledspaceDashboard?.let { return it }
-        _filledspaceDashboard = materialIcon(name = "Filled.SpaceDashboard") {
+        val icon = materialIcon(name = "Filled.SpaceDashboard") {
             materialPath {
                 moveTo(11.0f, 21.0f)
                 horizontalLineTo(5.0f)
@@ -544,7 +555,8 @@ val Icons.Filled.SpaceDashboard: ImageVector
                 close()
             }
         }
-        return _filledspaceDashboard!!
+        _filledspaceDashboard = icon
+        return icon
     }
 
 private var _filledspeed: ImageVector? = null
@@ -552,7 +564,7 @@ private var _filledspeed: ImageVector? = null
 val Icons.Filled.Speed: ImageVector
     get() {
         _filledspeed?.let { return it }
-        _filledspeed = materialIcon(name = "Filled.Speed") {
+        val icon = materialIcon(name = "Filled.Speed") {
             materialPath {
                 moveTo(20.38f, 8.57f)
                 lineToRelative(-1.23f, 1.85f)
@@ -574,7 +586,8 @@ val Icons.Filled.Speed: ImageVector
                 close()
             }
         }
-        return _filledspeed!!
+        _filledspeed = icon
+        return icon
     }
 
 private var _filledstayCurrentLandscape: ImageVector? = null
@@ -582,7 +595,7 @@ private var _filledstayCurrentLandscape: ImageVector? = null
 val Icons.Filled.StayCurrentLandscape: ImageVector
     get() {
         _filledstayCurrentLandscape?.let { return it }
-        _filledstayCurrentLandscape = materialIcon(name = "Filled.StayCurrentLandscape") {
+        val icon = materialIcon(name = "Filled.StayCurrentLandscape") {
             materialPath {
                 moveTo(1.01f, 7.0f)
                 lineTo(1.0f, 17.0f)
@@ -602,7 +615,8 @@ val Icons.Filled.StayCurrentLandscape: ImageVector
                 close()
             }
         }
-        return _filledstayCurrentLandscape!!
+        _filledstayCurrentLandscape = icon
+        return icon
     }
 
 private var _filledstayCurrentPortrait: ImageVector? = null
@@ -610,7 +624,7 @@ private var _filledstayCurrentPortrait: ImageVector? = null
 val Icons.Filled.StayCurrentPortrait: ImageVector
     get() {
         _filledstayCurrentPortrait?.let { return it }
-        _filledstayCurrentPortrait = materialIcon(name = "Filled.StayCurrentPortrait") {
+        val icon = materialIcon(name = "Filled.StayCurrentPortrait") {
             materialPath {
                 moveTo(17.0f, 1.01f)
                 lineTo(7.0f, 1.0f)
@@ -630,7 +644,8 @@ val Icons.Filled.StayCurrentPortrait: ImageVector
                 close()
             }
         }
-        return _filledstayCurrentPortrait!!
+        _filledstayCurrentPortrait = icon
+        return icon
     }
 
 private var _filledstorage: ImageVector? = null
@@ -638,7 +653,7 @@ private var _filledstorage: ImageVector? = null
 val Icons.Filled.Storage: ImageVector
     get() {
         _filledstorage?.let { return it }
-        _filledstorage = materialIcon(name = "Filled.Storage") {
+        val icon = materialIcon(name = "Filled.Storage") {
             materialPath {
                 moveTo(2.0f, 20.0f)
                 horizontalLineToRelative(20.0f)
@@ -678,7 +693,8 @@ val Icons.Filled.Storage: ImageVector
                 close()
             }
         }
-        return _filledstorage!!
+        _filledstorage = icon
+        return icon
     }
 
 private var _filledstraighten: ImageVector? = null
@@ -686,7 +702,7 @@ private var _filledstraighten: ImageVector? = null
 val Icons.Filled.Straighten: ImageVector
     get() {
         _filledstraighten?.let { return it }
-        _filledstraighten = materialIcon(name = "Filled.Straighten") {
+        val icon = materialIcon(name = "Filled.Straighten") {
             materialPath {
                 moveTo(21.0f, 6.0f)
                 lineTo(3.0f, 6.0f)
@@ -722,7 +738,8 @@ val Icons.Filled.Straighten: ImageVector
                 close()
             }
         }
-        return _filledstraighten!!
+        _filledstraighten = icon
+        return icon
     }
 
 private var _filledsubject: ImageVector? = null
@@ -730,7 +747,7 @@ private var _filledsubject: ImageVector? = null
 val Icons.Filled.Subject: ImageVector
     get() {
         _filledsubject?.let { return it }
-        _filledsubject = materialIcon(name = "Filled.Subject") {
+        val icon = materialIcon(name = "Filled.Subject") {
             materialPath {
                 moveTo(14.0f, 17.0f)
                 lineTo(4.0f, 17.0f)
@@ -758,7 +775,8 @@ val Icons.Filled.Subject: ImageVector
                 close()
             }
         }
-        return _filledsubject!!
+        _filledsubject = icon
+        return icon
     }
 
 private var _filledswapVert: ImageVector? = null
@@ -766,7 +784,7 @@ private var _filledswapVert: ImageVector? = null
 val Icons.Filled.SwapVert: ImageVector
     get() {
         _filledswapVert?.let { return it }
-        _filledswapVert = materialIcon(name = "Filled.SwapVert") {
+        val icon = materialIcon(name = "Filled.SwapVert") {
             materialPath {
                 moveTo(16.0f, 17.01f)
                 verticalLineTo(10.0f)
@@ -788,7 +806,8 @@ val Icons.Filled.SwapVert: ImageVector
                 close()
             }
         }
-        return _filledswapVert!!
+        _filledswapVert = icon
+        return icon
     }
 
 private var _filledsync: ImageVector? = null
@@ -796,7 +815,7 @@ private var _filledsync: ImageVector? = null
 val Icons.Filled.Sync: ImageVector
     get() {
         _filledsync?.let { return it }
-        _filledsync = materialIcon(name = "Filled.Sync") {
+        val icon = materialIcon(name = "Filled.Sync") {
             materialPath {
                 moveTo(12.0f, 4.0f)
                 lineTo(12.0f, 1.0f)
@@ -822,7 +841,8 @@ val Icons.Filled.Sync: ImageVector
                 close()
             }
         }
-        return _filledsync!!
+        _filledsync = icon
+        return icon
     }
 
 private var _filledsystemUpdate: ImageVector? = null
@@ -830,7 +850,7 @@ private var _filledsystemUpdate: ImageVector? = null
 val Icons.Filled.SystemUpdate: ImageVector
     get() {
         _filledsystemUpdate?.let { return it }
-        _filledsystemUpdate = materialIcon(name = "Filled.SystemUpdate") {
+        val icon = materialIcon(name = "Filled.SystemUpdate") {
             materialPath {
                 moveTo(17.0f, 1.01f)
                 lineTo(7.0f, 1.0f)
@@ -859,7 +879,8 @@ val Icons.Filled.SystemUpdate: ImageVector
                 close()
             }
         }
-        return _filledsystemUpdate!!
+        _filledsystemUpdate = icon
+        return icon
     }
 
 private var _filledtag: ImageVector? = null
@@ -867,7 +888,7 @@ private var _filledtag: ImageVector? = null
 val Icons.Filled.Tag: ImageVector
     get() {
         _filledtag?.let { return it }
-        _filledtag = materialIcon(name = "Filled.Tag") {
+        val icon = materialIcon(name = "Filled.Tag") {
             materialPath {
                 moveTo(20.0f, 10.0f)
                 lineTo(20.0f, 8.0f)
@@ -907,7 +928,8 @@ val Icons.Filled.Tag: ImageVector
                 close()
             }
         }
-        return _filledtag!!
+        _filledtag = icon
+        return icon
     }
 
 private var _filledtextFields: ImageVector? = null
@@ -915,7 +937,7 @@ private var _filledtextFields: ImageVector? = null
 val Icons.Filled.TextFields: ImageVector
     get() {
         _filledtextFields?.let { return it }
-        _filledtextFields = materialIcon(name = "Filled.TextFields") {
+        val icon = materialIcon(name = "Filled.TextFields") {
             materialPath {
                 moveTo(2.5f, 4.0f)
                 verticalLineToRelative(3.0f)
@@ -939,7 +961,8 @@ val Icons.Filled.TextFields: ImageVector
                 close()
             }
         }
-        return _filledtextFields!!
+        _filledtextFields = icon
+        return icon
     }
 
 private var _filledtitle: ImageVector? = null
@@ -947,7 +970,7 @@ private var _filledtitle: ImageVector? = null
 val Icons.Filled.Title: ImageVector
     get() {
         _filledtitle?.let { return it }
-        _filledtitle = materialIcon(name = "Filled.Title") {
+        val icon = materialIcon(name = "Filled.Title") {
             materialPath {
                 moveTo(5.0f, 4.0f)
                 verticalLineToRelative(3.0f)
@@ -960,7 +983,8 @@ val Icons.Filled.Title: ImageVector
                 close()
             }
         }
-        return _filledtitle!!
+        _filledtitle = icon
+        return icon
     }
 
 private var _filledtranslate: ImageVector? = null
@@ -968,7 +992,7 @@ private var _filledtranslate: ImageVector? = null
 val Icons.Filled.Translate: ImageVector
     get() {
         _filledtranslate?.let { return it }
-        _filledtranslate = materialIcon(name = "Filled.Translate") {
+        val icon = materialIcon(name = "Filled.Translate") {
             materialPath {
                 moveTo(12.87f, 15.07f)
                 lineToRelative(-2.54f, -2.51f)
@@ -1010,7 +1034,8 @@ val Icons.Filled.Translate: ImageVector
                 close()
             }
         }
-        return _filledtranslate!!
+        _filledtranslate = icon
+        return icon
     }
 
 private var _filledtune: ImageVector? = null
@@ -1018,7 +1043,7 @@ private var _filledtune: ImageVector? = null
 val Icons.Filled.Tune: ImageVector
     get() {
         _filledtune?.let { return it }
-        _filledtune = materialIcon(name = "Filled.Tune") {
+        val icon = materialIcon(name = "Filled.Tune") {
             materialPath {
                 moveTo(3.0f, 17.0f)
                 verticalLineToRelative(2.0f)
@@ -1070,7 +1095,8 @@ val Icons.Filled.Tune: ImageVector
                 close()
             }
         }
-        return _filledtune!!
+        _filledtune = icon
+        return icon
     }
 
 private var _filleduploadFile: ImageVector? = null
@@ -1078,7 +1104,7 @@ private var _filleduploadFile: ImageVector? = null
 val Icons.Filled.UploadFile: ImageVector
     get() {
         _filleduploadFile?.let { return it }
-        _filleduploadFile = materialIcon(name = "Filled.UploadFile") {
+        val icon = materialIcon(name = "Filled.UploadFile") {
             materialPath {
                 moveTo(14.0f, 2.0f)
                 lineTo(6.0f, 2.0f)
@@ -1110,7 +1136,8 @@ val Icons.Filled.UploadFile: ImageVector
                 close()
             }
         }
-        return _filleduploadFile!!
+        _filleduploadFile = icon
+        return icon
     }
 
 private var _filledverified: ImageVector? = null
@@ -1118,7 +1145,7 @@ private var _filledverified: ImageVector? = null
 val Icons.Filled.Verified: ImageVector
     get() {
         _filledverified?.let { return it }
-        _filledverified = materialIcon(name = "Filled.Verified") {
+        val icon = materialIcon(name = "Filled.Verified") {
             materialPath {
                 moveTo(23.0f, 12.0f)
                 lineToRelative(-2.44f, -2.79f)
@@ -1152,7 +1179,8 @@ val Icons.Filled.Verified: ImageVector
                 close()
             }
         }
-        return _filledverified!!
+        _filledverified = icon
+        return icon
     }
 
 private var _filledverifiedUser: ImageVector? = null
@@ -1160,7 +1188,7 @@ private var _filledverifiedUser: ImageVector? = null
 val Icons.Filled.VerifiedUser: ImageVector
     get() {
         _filledverifiedUser?.let { return it }
-        _filledverifiedUser = materialIcon(name = "Filled.VerifiedUser") {
+        val icon = materialIcon(name = "Filled.VerifiedUser") {
             materialPath {
                 moveTo(12.0f, 1.0f)
                 lineTo(3.0f, 5.0f)
@@ -1180,7 +1208,8 @@ val Icons.Filled.VerifiedUser: ImageVector
                 close()
             }
         }
-        return _filledverifiedUser!!
+        _filledverifiedUser = icon
+        return icon
     }
 
 private var _filledviewAgenda: ImageVector? = null
@@ -1188,7 +1217,7 @@ private var _filledviewAgenda: ImageVector? = null
 val Icons.Filled.ViewAgenda: ImageVector
     get() {
         _filledviewAgenda?.let { return it }
-        _filledviewAgenda = materialIcon(name = "Filled.ViewAgenda") {
+        val icon = materialIcon(name = "Filled.ViewAgenda") {
             materialPath {
                 moveTo(19.0f, 13.0f)
                 horizontalLineTo(5.0f)
@@ -1214,7 +1243,8 @@ val Icons.Filled.ViewAgenda: ImageVector
                 close()
             }
         }
-        return _filledviewAgenda!!
+        _filledviewAgenda = icon
+        return icon
     }
 
 private var _filledviewCarousel: ImageVector? = null
@@ -1222,7 +1252,7 @@ private var _filledviewCarousel: ImageVector? = null
 val Icons.Filled.ViewCarousel: ImageVector
     get() {
         _filledviewCarousel?.let { return it }
-        _filledviewCarousel = materialIcon(name = "Filled.ViewCarousel") {
+        val icon = materialIcon(name = "Filled.ViewCarousel") {
             materialPath {
                 moveTo(2.0f, 7.0f)
                 horizontalLineToRelative(4.0f)
@@ -1244,7 +1274,8 @@ val Icons.Filled.ViewCarousel: ImageVector
                 close()
             }
         }
-        return _filledviewCarousel!!
+        _filledviewCarousel = icon
+        return icon
     }
 
 private var _filledviewColumn: ImageVector? = null
@@ -1252,7 +1283,7 @@ private var _filledviewColumn: ImageVector? = null
 val Icons.Filled.ViewColumn: ImageVector
     get() {
         _filledviewColumn?.let { return it }
-        _filledviewColumn = materialIcon(name = "Filled.ViewColumn") {
+        val icon = materialIcon(name = "Filled.ViewColumn") {
             materialPath {
                 moveTo(14.67f, 5.0f)
                 verticalLineToRelative(14.0f)
@@ -1274,7 +1305,8 @@ val Icons.Filled.ViewColumn: ImageVector
                 close()
             }
         }
-        return _filledviewColumn!!
+        _filledviewColumn = icon
+        return icon
     }
 
 private var _filledvisibility: ImageVector? = null
@@ -1282,7 +1314,7 @@ private var _filledvisibility: ImageVector? = null
 val Icons.Filled.Visibility: ImageVector
     get() {
         _filledvisibility?.let { return it }
-        _filledvisibility = materialIcon(name = "Filled.Visibility") {
+        val icon = materialIcon(name = "Filled.Visibility") {
             materialPath {
                 moveTo(12.0f, 4.5f)
                 curveTo(7.0f, 4.5f, 2.73f, 7.61f, 1.0f, 12.0f)
@@ -1304,7 +1336,8 @@ val Icons.Filled.Visibility: ImageVector
                 close()
             }
         }
-        return _filledvisibility!!
+        _filledvisibility = icon
+        return icon
     }
 
 private var _filledvisibilityOff: ImageVector? = null
@@ -1312,7 +1345,7 @@ private var _filledvisibilityOff: ImageVector? = null
 val Icons.Filled.VisibilityOff: ImageVector
     get() {
         _filledvisibilityOff?.let { return it }
-        _filledvisibilityOff = materialIcon(name = "Filled.VisibilityOff") {
+        val icon = materialIcon(name = "Filled.VisibilityOff") {
             materialPath {
                 moveTo(12.0f, 7.0f)
                 curveToRelative(2.76f, 0.0f, 5.0f, 2.24f, 5.0f, 5.0f)
@@ -1354,7 +1387,8 @@ val Icons.Filled.VisibilityOff: ImageVector
                 close()
             }
         }
-        return _filledvisibilityOff!!
+        _filledvisibilityOff = icon
+        return icon
     }
 
 private var _filledwarningAmber: ImageVector? = null
@@ -1362,7 +1396,7 @@ private var _filledwarningAmber: ImageVector? = null
 val Icons.Filled.WarningAmber: ImageVector
     get() {
         _filledwarningAmber?.let { return it }
-        _filledwarningAmber = materialIcon(name = "Filled.WarningAmber") {
+        val icon = materialIcon(name = "Filled.WarningAmber") {
             materialPath {
                 moveTo(12.0f, 5.99f)
                 lineTo(19.53f, 19.0f)
@@ -1390,7 +1424,8 @@ val Icons.Filled.WarningAmber: ImageVector
                 close()
             }
         }
-        return _filledwarningAmber!!
+        _filledwarningAmber = icon
+        return icon
     }
 
 private var _filledwaterDrop: ImageVector? = null
@@ -1398,7 +1433,7 @@ private var _filledwaterDrop: ImageVector? = null
 val Icons.Filled.WaterDrop: ImageVector
     get() {
         _filledwaterDrop?.let { return it }
-        _filledwaterDrop = materialIcon(name = "Filled.WaterDrop") {
+        val icon = materialIcon(name = "Filled.WaterDrop") {
             materialPath {
                 moveTo(12.0f, 2.0f)
                 curveToRelative(-5.33f, 4.55f, -8.0f, 8.48f, -8.0f, 11.8f)
@@ -1416,7 +1451,8 @@ val Icons.Filled.WaterDrop: ImageVector
                 close()
             }
         }
-        return _filledwaterDrop!!
+        _filledwaterDrop = icon
+        return icon
     }
 
 private var _filledzoomIn: ImageVector? = null
@@ -1424,7 +1460,7 @@ private var _filledzoomIn: ImageVector? = null
 val Icons.Filled.ZoomIn: ImageVector
     get() {
         _filledzoomIn?.let { return it }
-        _filledzoomIn = materialIcon(name = "Filled.ZoomIn") {
+        val icon = materialIcon(name = "Filled.ZoomIn") {
             materialPath {
                 moveTo(15.5f, 14.0f)
                 horizontalLineToRelative(-0.79f)
@@ -1464,7 +1500,8 @@ val Icons.Filled.ZoomIn: ImageVector
                 close()
             }
         }
-        return _filledzoomIn!!
+        _filledzoomIn = icon
+        return icon
     }
 
 private var _filledzoomOut: ImageVector? = null
@@ -1472,7 +1509,7 @@ private var _filledzoomOut: ImageVector? = null
 val Icons.Filled.ZoomOut: ImageVector
     get() {
         _filledzoomOut?.let { return it }
-        _filledzoomOut = materialIcon(name = "Filled.ZoomOut") {
+        val icon = materialIcon(name = "Filled.ZoomOut") {
             materialPath {
                 moveTo(15.5f, 14.0f)
                 horizontalLineToRelative(-0.79f)
@@ -1501,7 +1538,8 @@ val Icons.Filled.ZoomOut: ImageVector
                 close()
             }
         }
-        return _filledzoomOut!!
+        _filledzoomOut = icon
+        return icon
     }
 
 private var _filledzoomOutMap: ImageVector? = null
@@ -1509,7 +1547,7 @@ private var _filledzoomOutMap: ImageVector? = null
 val Icons.Filled.ZoomOutMap: ImageVector
     get() {
         _filledzoomOutMap?.let { return it }
-        _filledzoomOutMap = materialIcon(name = "Filled.ZoomOutMap") {
+        val icon = materialIcon(name = "Filled.ZoomOutMap") {
             materialPath {
                 moveTo(15.0f, 3.0f)
                 lineToRelative(2.3f, 2.3f)
@@ -1549,5 +1587,6 @@ val Icons.Filled.ZoomOutMap: ImageVector
                 close()
             }
         }
-        return _filledzoomOutMap!!
+        _filledzoomOutMap = icon
+        return icon
     }

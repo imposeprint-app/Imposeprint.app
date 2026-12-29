@@ -24,7 +24,7 @@ class PrintQueueCancelReceiver : BroadcastReceiver() {
         if (intent.action != PrintQueueNotificationHelper.ACTION_CANCEL_PRINT_JOB) return
         val jobId = intent.getStringExtra(PrintQueueNotificationHelper.EXTRA_JOB_ID)?.takeIf { it.isNotBlank() }
             ?: return
-        runCatching { PrintStationManager.cancelJob(context.applicationContext, jobId) }
+        runCatching { PrintStationManager.cancelJob(context.applicationContext, jobId) }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
     }
 }
 
@@ -48,7 +48,7 @@ object PrintQueueNotificationHelper {
                     context,
                     Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_GRANTED
-            }.getOrDefault(false)
+            }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }.getOrDefault(false)
         } else {
             true
         }
@@ -59,7 +59,7 @@ object PrintQueueNotificationHelper {
             val appCtx = context.applicationContext ?: context
             if (!hasNotificationPermission(appCtx)) return@runCatching false
             NotificationManagerCompat.from(appCtx).areNotificationsEnabled()
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }.getOrDefault(false)
     }
 
     private fun notificationIdFor(jobId: String): Int {
@@ -83,7 +83,7 @@ object PrintQueueNotificationHelper {
                 description = "Live progress and completion alerts for Wi-Fi print jobs"
                 setShowBadge(false)
             }
-            runCatching { manager.createNotificationChannel(channel) }
+            runCatching { manager.createNotificationChannel(channel) }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
         }
         if (manager.getNotificationChannel(DIRECT_CHANNEL_ID) == null) {
             val directChannel = NotificationChannel(
@@ -94,7 +94,7 @@ object PrintQueueNotificationHelper {
                 description = "Status updates for system spooler and direct PDF print jobs"
                 setShowBadge(false)
             }
-            runCatching { manager.createNotificationChannel(directChannel) }
+            runCatching { manager.createNotificationChannel(directChannel) }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
         }
     }
 
@@ -187,7 +187,7 @@ object PrintQueueNotificationHelper {
             }
 
             safeNotify(appCtx, notifId, builder.build())
-        }
+        }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
     }
 
     fun showDirectPrintStartedNotification(
@@ -229,7 +229,7 @@ object PrintQueueNotificationHelper {
                 .build()
 
             safeNotify(appCtx, notifId, notification)
-        }
+        }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
     }
 
     fun showDirectPrintCompletedNotification(
@@ -271,7 +271,7 @@ object PrintQueueNotificationHelper {
                 .build()
 
             safeNotify(appCtx, notifId, notification)
-        }
+        }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
     }
 
     fun showDirectPrintErrorNotification(
@@ -307,12 +307,12 @@ object PrintQueueNotificationHelper {
                 .build()
 
             safeNotify(appCtx, notifId, notification)
-        }
+        }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
     }
 
     fun dismissForJob(context: Context, jobId: String) {
         runCatching {
             NotificationManagerCompat.from(context.applicationContext ?: context).cancel(notificationIdFor(jobId))
-        }
+        }.onFailure { com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Operation failed", it) }
     }
 }

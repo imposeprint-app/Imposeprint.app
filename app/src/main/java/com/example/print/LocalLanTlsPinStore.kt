@@ -48,7 +48,7 @@ object LocalLanTlsPinStore {
             context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_PREFIX + host.trim().lowercase(), null)
-        }.getOrNull()
+        }.onFailure { com.example.util.AppLogger.d("LocalLanTlsPinStore", "Operation failed", it) }.getOrNull()
     }
 
     fun savePinnedFingerprint(context: Context, host: String, fingerprint: String) {
@@ -58,7 +58,7 @@ object LocalLanTlsPinStore {
                 .edit()
                 .putString(KEY_PREFIX + host.trim().lowercase(), fingerprint)
                 .apply()
-        }
+        }.onFailure { com.example.util.AppLogger.d("LocalLanTlsPinStore", "Operation failed", it) }
     }
 
     fun clearPinnedFingerprint(context: Context, host: String) {
@@ -68,7 +68,7 @@ object LocalLanTlsPinStore {
                 .edit()
                 .remove(KEY_PREFIX + host.trim().lowercase())
                 .apply()
-        }
+        }.onFailure { com.example.util.AppLogger.d("LocalLanTlsPinStore", "Operation failed", it) }
     }
 
     /**

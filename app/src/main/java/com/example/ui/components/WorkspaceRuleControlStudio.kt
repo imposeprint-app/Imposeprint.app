@@ -91,8 +91,7 @@ import com.example.model.SheetOrientation
 import com.example.model.UserPreferences
 import com.example.model.WatermarkPosition
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.rememberIsReducedMotionEnabled
@@ -233,14 +232,13 @@ fun WorkspaceRuleControlStudio(
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     var editedPrefs by remember(userPreferences) { mutableStateOf(userPreferences) }
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = when (activeTab) {
         WorkspaceRuleTab.MARGINS -> colorful.violet
         WorkspaceRuleTab.BLEED_MARKS -> colorful.rose
@@ -1280,18 +1278,13 @@ private fun RuleDomainPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val activeLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(activeLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(activeLiquidPreset) }
+    val isLightTone = LocalIsLightCanvasTone.current
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = selected)
     val interaction = remember { MutableInteractionSource() }
 
     val bgBrush = when {
-        isLiquid && selected -> Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
-        isLiquid -> Brush.horizontalGradient(listOf(Color.White.copy(alpha = if (isLightTone) 0.50f else 0.16f), Color.White.copy(alpha = if (isLightTone) 0.36f else 0.12f)))
         selected -> Brush.horizontalGradient(listOf(primary, secondary))
         else -> Brush.horizontalGradient(
             listOf(
@@ -1300,13 +1293,8 @@ private fun RuleDomainPill(
             )
         )
     }
-    val domainActiveBg = if (isLiquid) activeLiquidPalette.primary else primary
     val fg by animateColorAsState(
-        targetValue = when {
-            selected -> Color(ContrastEngine.bestContrastingInkArgb(domainActiveBg.toArgbLong()))
-            isLiquid -> if (isLightTone) MaterialTheme.colorScheme.onSurface else Color.White
-            else -> MaterialTheme.colorScheme.onSurface
-        },
+        targetValue = if (selected) Color(ContrastEngine.bestContrastingInkArgb(primary.toArgbLong())) else MaterialTheme.colorScheme.onSurface,
         label = "rule_domain_pill_fg"
     )
 
@@ -1317,9 +1305,7 @@ private fun RuleDomainPill(
             .clip(CircleShape)
             .background(bgBrush, CircleShape)
             .then(
-                if (isLiquid) {
-                    Modifier.border(width = 1.dp, brush = specularRim, shape = CircleShape)
-                } else if (!selected) {
+                if (!selected) {
                     Modifier.border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
@@ -1348,17 +1334,12 @@ private fun RuleValueChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val activeLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(activeLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(activeLiquidPreset) }
+    val isLightTone = LocalIsLightCanvasTone.current
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val interaction = remember { MutableInteractionSource() }
 
     val bg = when {
-        isLiquid && selected -> Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
-        isLiquid -> Brush.horizontalGradient(listOf(Color.White.copy(alpha = if (isLightTone) 0.45f else 0.14f), Color.White.copy(alpha = if (isLightTone) 0.32f else 0.10f)))
         selected -> Brush.horizontalGradient(listOf(primary, secondary))
         else -> Brush.horizontalGradient(
             listOf(
@@ -1367,12 +1348,7 @@ private fun RuleValueChip(
             )
         )
     }
-    val chipActiveBg = if (isLiquid) activeLiquidPalette.primary else primary
-    val fg = when {
-        selected -> Color(ContrastEngine.bestContrastingInkArgb(chipActiveBg.toArgbLong()))
-        isLiquid -> if (isLightTone) MaterialTheme.colorScheme.onSurface else Color.White
-        else -> MaterialTheme.colorScheme.onSurface
-    }
+    val fg = if (selected) Color(ContrastEngine.bestContrastingInkArgb(primary.toArgbLong())) else MaterialTheme.colorScheme.onSurface
 
     Box(
         modifier = modifier
@@ -1400,16 +1376,13 @@ private fun RuleStudioDoneFooter(
     onOpenGlobalSettings: () -> Unit,
     onDone: () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val activeLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(activeLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(activeLiquidPreset) }
+    val isLightTone = LocalIsLightCanvasTone.current
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val doneInteraction = remember { MutableInteractionSource() }
     val defaultsInteraction = remember { MutableInteractionSource() }
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val titleColor = MaterialTheme.colorScheme.onSurface
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1423,16 +1396,11 @@ private fun RuleStudioDoneFooter(
                 .tactileSpringPress(defaultsInteraction, pressedScale = 0.95f)
                 .clip(CircleShape)
                 .background(
-                    if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.52f else 0.16f)
-                    else themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                     CircleShape
                 )
                 .then(
-                    if (isLiquid) {
-                        Modifier.border(1.dp, specularRim, CircleShape)
-                    } else {
-                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f), CircleShape)
-                    }
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f), CircleShape)
                 )
                 .clickable(interactionSource = defaultsInteraction, indication = null, onClick = onOpenGlobalSettings)
                 .testTag("rule_studio_global_defaults_btn"),
@@ -1447,8 +1415,7 @@ private fun RuleStudioDoneFooter(
             )
         }
 
-        val doneAccentBase = if (isLiquid) activeLiquidPalette.primary else primary
-        val doneFg = doneAccentBase.bestContrastingForeground()
+        val doneFg = primary.bestContrastingForeground()
         val footerBtnHeight = if (com.example.ui.theme.LocalStudioAdaptiveMetrics.current.isCompactHeight) 48.dp else 52.dp
 
         Box(
@@ -1458,11 +1425,10 @@ private fun RuleStudioDoneFooter(
                 .tactileSpringPress(doneInteraction, pressedScale = 0.95f)
                 .clip(CircleShape)
                 .background(
-                    if (isLiquid) Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
-                    else Brush.horizontalGradient(listOf(primary, secondary)),
+                    Brush.horizontalGradient(listOf(primary, secondary)),
                     CircleShape
                 )
-                .border(if (isLiquid) 1.2.dp else 0.dp, specularRim, CircleShape)
+                .border(0.dp, specularRim, CircleShape)
                 .clickable(interactionSource = doneInteraction, indication = null, onClick = onDone)
                 .testTag("rule_studio_done_btn"),
             contentAlignment = Alignment.Center

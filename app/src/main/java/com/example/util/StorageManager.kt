@@ -124,7 +124,7 @@ object StorageManager {
 
                 val isOld = (now - f.lastModified()) > staleAgeMs
                 if (isTempPattern && isOld) {
-                    try { f.delete() } catch (_: Exception) {}
+                    try { f.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("StorageManager", "Ignored Exception", ignoredEx) }
                 }
             }
         }
@@ -174,7 +174,7 @@ object StorageManager {
         val toDelete = apkFiles.dropLast(1)
         for (f in toDelete) {
             val len = f.length()
-            if (runCatching { f.delete() }.getOrDefault(false)) {
+            if (runCatching { f.delete() }.onFailure { com.example.util.AppLogger.d("StorageManager", "Operation failed", it) }.getOrDefault(false)) {
                 freed += len
             }
         }
@@ -191,7 +191,7 @@ object StorageManager {
         updatesDir.listFiles()?.forEach { f ->
             runCatching {
                 if (f.isDirectory) f.deleteRecursively() else f.delete()
-            }
+            }.onFailure { com.example.util.AppLogger.d("StorageManager", "Operation failed", it) }
         }
         (initialSize - getDirectorySize(updatesDir)).coerceAtLeast(0L)
     }
@@ -323,7 +323,7 @@ object StorageManager {
                                         scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
                                     }
                                     if (compressed && tmpFile.exists() && tmpFile.length() > 0L) {
-                                        if (tmpFile.renameTo(f) || runCatching { tmpFile.copyTo(f, overwrite = true); tmpFile.delete(); true }.getOrDefault(false)) {
+                                        if (tmpFile.renameTo(f) || runCatching { tmpFile.copyTo(f, overwrite = true); tmpFile.delete(); true }.onFailure { com.example.util.AppLogger.d("StorageManager", "Operation failed", it) }.getOrDefault(false)) {
                                             val newSize = f.length()
                                             if (newSize < oldSize) {
                                                 freed += (oldSize - newSize)
@@ -333,7 +333,7 @@ object StorageManager {
                                 }
                             }
                         } catch (_: Throwable) {
-                            runCatching { tmpFile.delete() }
+                            runCatching { tmpFile.delete() }.onFailure { com.example.util.AppLogger.d("StorageManager", "Operation failed", it) }
                         } finally {
                             if (scaled != null && scaled !== bmp && !scaled.isRecycled) {
                                 scaled.recycle()
@@ -342,7 +342,7 @@ object StorageManager {
                                 bmp.recycle()
                             }
                             if (tmpFile.exists()) {
-                                runCatching { tmpFile.delete() }
+                                runCatching { tmpFile.delete() }.onFailure { com.example.util.AppLogger.d("StorageManager", "Operation failed", it) }
                             }
                         }
                     }

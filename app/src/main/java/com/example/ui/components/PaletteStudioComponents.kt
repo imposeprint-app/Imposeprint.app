@@ -1291,9 +1291,9 @@ fun CustomPaletteCreatorAndManager(
 
     if (showNewPaletteDialog) {
         var newName by remember { mutableStateOf("") }
-        var seedThemeId by remember { mutableStateOf("tonal_glow") }
+        var seedThemeId by remember { mutableStateOf("nordic_slate") }
         val starterThemes = remember {
-            listOf("tonal_glow", "pure_white_light", "nordic_slate", "artisan_riso", "sunset_canyon", "emerald_forest")
+            listOf("nordic_slate", "pure_white_light", "artisan_riso", "sunset_canyon", "emerald_forest")
                 .mapNotNull { id -> StudioThemeCatalog.THEMES.find { it.id == id } }
         }
         ExpressiveAlertDialog(

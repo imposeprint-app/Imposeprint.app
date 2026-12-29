@@ -98,8 +98,7 @@ import com.example.print.ScannerColorMode
 import com.example.print.ScannerInputSource
 import com.example.print.ScannerQuality
 import com.example.ui.theme.ExpressiveAlertDialog
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.expressiveSpringExpand
@@ -127,14 +126,13 @@ fun ScanSourceChooserDialog(
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val accent = scheme.primary
 
     val optionBg = com.example.ui.theme.themedSettingsSubCardColor()
     val optionBorder = com.example.ui.theme.themedSettingsBorderColor()
-    val titleColor = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else scheme.onSurfaceVariant
+    val titleColor = scheme.onSurface
+    val subColor = scheme.onSurfaceVariant
 
     LaunchedEffect(Unit) {
         PrintStationManager.startDiscovery(context)
@@ -325,21 +323,20 @@ fun PrinterScannerDialog(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
-    val isDark = if (isLiquid) !isLightTone else scheme.background.luminance() < 0.45f
+    val isDark = scheme.background.luminance() < 0.45f
 
     val accent = scheme.primary
     val onAccent = scheme.onPrimary
-    val accentContainer = if (isLiquid) accent.copy(alpha = if (isDark) 0.24f else 0.14f) else scheme.primaryContainer
-    val positive = if (isDark) colorful.emerald else Color(0xFF059669)
+    val accentContainer = scheme.primaryContainer
+    val positive = colorful.emerald
     val danger = scheme.error
     val trackBg = com.example.ui.theme.themedSettingsSubCardColor()
     val hairline = com.example.ui.theme.themedSettingsBorderColor()
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
 
     val reducedMotion = rememberIsReducedMotionEnabled()
     val scannerSpeedScale = com.example.ui.theme.rememberAnimationSpeedScale()
@@ -439,7 +436,7 @@ fun PrinterScannerDialog(
                     .fillMaxSize()
                     .widthIn(max = 680.dp)
             ) {
-                // Canonical Page Weaver Studio Top Bar (100% opaque M3 Expressive by default, glass ONLY in Liquid Glass mode)
+                // Canonical Page Weaver Studio Top Bar (100% opaque M3 Expressive by default, glass ONLY in Expressive mode)
                 FullScreenStudioTopBar(
                     title = tr("Printer Scanner"),
                     subtitle = "${selectedScanner?.name ?: tr("Wi-Fi eSCL")} • $activeDpi DPI",
@@ -1069,7 +1066,6 @@ fun PrinterScannerDialog(
                                                     val isSel = selectedQuality == q
                                                     val thumbBg = when {
                                                         !isSel -> Color.Transparent
-                                                        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.88f) else accent.copy(alpha = 0.30f)
                                                         isPureWhite -> Color.White
                                                         else -> scheme.surfaceContainerLowest
                                                     }
@@ -1077,8 +1073,8 @@ fun PrinterScannerDialog(
                                                     Surface(
                                                         shape = CircleShape,
                                                         color = thumbBg,
-                                                        border = if (isSel && !isLiquid) BorderStroke(0.8.dp, hairline) else null,
-                                                        shadowElevation = if (isSel && !isLiquid && !isDark) 1.5.dp else 0.dp,
+                                                        border = if (isSel) BorderStroke(0.8.dp, hairline) else null,
+                                                        shadowElevation = if (isSel && !isDark) 1.5.dp else 0.dp,
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .defaultMinSize(minHeight = 36.dp)
@@ -1441,7 +1437,7 @@ fun PrinterScannerDialog(
                         value = nameInput,
                         onValueChange = { nameInput = it },
                         label = { Text(tr("Scanner Name (Optional)")) },
-                        placeholder = { Text("Network Printer Scanner") },
+                        placeholder = { Text(tr("Network Printer Scanner")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )

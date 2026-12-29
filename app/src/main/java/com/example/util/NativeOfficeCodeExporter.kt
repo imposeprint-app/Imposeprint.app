@@ -157,7 +157,7 @@ object NativeOfficeCodeExporter {
                     )
                 }
             } finally {
-                openDocs.values.forEach { d -> runCatching { d.close() } }
+                openDocs.values.forEach { d -> runCatching { d.close() }.onFailure { com.example.util.AppLogger.d("NativeOfficeCodeExporter", "Operation failed", it) } }
             }
         }
 
@@ -287,11 +287,11 @@ object NativeOfficeCodeExporter {
             val names = resources.xObjectNames ?: return emptyList()
             for (name: COSName in names) {
                 if (result.size >= MAX_EXTRACTED_IMAGES_PER_PAGE) break
-                val xObj = runCatching { resources.getXObject(name) }.getOrNull()
+                val xObj = runCatching { resources.getXObject(name) }.onFailure { com.example.util.AppLogger.d("NativeOfficeCodeExporter", "Operation failed", it) }.getOrNull()
                 if (xObj is PDImageXObject) {
                     // Skip tiny decorative icons/1px masks
                     if (xObj.width < 48 || xObj.height < 48) continue
-                    val bmp = runCatching { xObj.image }.getOrNull() ?: continue
+                    val bmp = runCatching { xObj.image }.onFailure { com.example.util.AppLogger.d("NativeOfficeCodeExporter", "Operation failed", it) }.getOrNull() ?: continue
                     try {
                         val encoded = encodeBitmapForOffice(bmp, jpegQuality)
                         if (encoded != null) result.add(encoded)
@@ -313,7 +313,7 @@ object NativeOfficeCodeExporter {
             val scale = MAX_OFFICE_IMAGE_LONG_EDGE_PX.toFloat() / longEdge.toFloat()
             val targetW = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
             val targetH = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
-            runCatching { Bitmap.createScaledBitmap(bitmap, targetW, targetH, true) }.getOrNull() ?: bitmap
+            runCatching { Bitmap.createScaledBitmap(bitmap, targetW, targetH, true) }.onFailure { com.example.util.AppLogger.d("NativeOfficeCodeExporter", "Operation failed", it) }.getOrNull() ?: bitmap
         } else {
             bitmap
         }

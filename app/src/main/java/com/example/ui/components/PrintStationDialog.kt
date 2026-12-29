@@ -165,8 +165,7 @@ import com.example.print.PrintStationQuality
 import com.example.print.PrinterErrorCatalog
 import com.example.print.PrinterLiveStatus
 import com.example.ui.theme.ExpressiveAlertDialog
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.android16BackdropBlur
@@ -218,7 +217,7 @@ private enum class PrintStationPreset(val label: String) {
 // PrintStationPalette moved to PrintStationSubViews.kt
 
 /**
- * Page Weaver In-App Print Station styled with Apple iOS 26 Liquid Glass button & layout arrangement,
+ * Page Weaver In-App Print Station styled with Apple iOS 26 Expressive button & layout arrangement,
  * natively harmonized with Page Weaver's active theme, high-DPI 300/360 DPI print rendering,
  * and automatic per-draft print settings persistence.
  */
@@ -965,8 +964,8 @@ fun PrintStationDialog(
                                 interactionSource = doneInteraction,
                                 shape = CircleShape,
                                 color = palette.accent,
-                                border = if (palette.isLiquid) BorderStroke(1.dp, palette.glassOrbBorder) else null,
-                                shadowElevation = if (palette.isLiquid) 0.dp else 2.dp,
+                                border = null,
+                                shadowElevation = 2.dp,
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
                                     .minimumInteractiveComponentSize()
@@ -1029,7 +1028,7 @@ fun PrintStationDialog(
                                     shape = CircleShape,
                                     color = palette.glassOrbBg,
                                     border = BorderStroke(1.dp, palette.glassOrbBorder),
-                                    shadowElevation = if (palette.isLiquid || LocalMaterialBlurEnabled.current) 0.dp else 2.dp,
+                                    shadowElevation = if (LocalMaterialBlurEnabled.current) 0.dp else 2.dp,
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
                                         .minimumInteractiveComponentSize()
@@ -1657,7 +1656,7 @@ fun PrintStationDialog(
                                                                 color = palette.controlTrackBg,
                                                                 border = BorderStroke(
                                                                     width = 1.dp,
-                                                                    brush = if (palette.isLiquid) palette.glassOrbBorder else Brush.linearGradient(listOf(palette.hairline, palette.hairline))
+                                                                    brush = Brush.linearGradient(listOf(palette.hairline, palette.hairline))
                                                                 )
                                                             ) {
                                                                 Row(
@@ -2399,392 +2398,38 @@ fun PrintStationDialog(
                         }
 
                         PrintStationRoute.PRINTERS -> {
-                            val systemBackend = printers.firstOrNull { it.isSystemPluginBackend }
-                                ?: PrintStationManager.systemPluginBackendPrinter
-                            val lanPrinters = printers.filter { !it.isSystemPluginBackend }
-                            val enabledPluginCount = installedPlugins.count { it.isEnabled }
-                            val opensMenuLabel = tr("Opens Android Print Menu")
-                            val offLabel = tr("Off")
-                            val onLabel = tr("on")
-                            val appsLabel = tr("Apps")
-                            val pluginsEnabledLabel = tr("plugins enabled")
-                            val installedPluginsLabel = tr("installed plugins on this device")
-                            val configurePrintServicesLabel = tr("Configure Installed Print Services or Save as PDF")
-                            val printerAppsLabel = tr("printer apps")
-                            val detectedPluginsSummary = when {
-                                installedPlugins.isNotEmpty() -> {
-                                    val pluginNames = installedPlugins.joinToString(", ") {
-                                        if (it.isEnabled) it.label else "${it.label} ($offLabel)"
+                            PrintStationPrintersRoute(
+                                printers = printers,
+                                selectedPrinter = selectedPrinter,
+                                selectedPrinterId = selectedPrinterId,
+                                installedPlugins = installedPlugins,
+                                installedPrintApps = installedPrintApps,
+                                printerCapabilitiesMap = printerCapabilitiesMap,
+                                isScanning = isScanning,
+                                userExplicitlyChoseSystemSpooler = userExplicitlyChoseSystemSpooler,
+                                palette = palette,
+                                msgOpenPrintSettingsFallback = msgOpenPrintSettingsFallback,
+                                onSelectLanPrinter = { id ->
+                                    hasUserModifiedSettings = true
+                                    userExplicitlyChoseSystemSpooler = false
+                                    selectedPrinterId = id
+                                    currentRoute = PrintStationRoute.OPTIONS
+                                },
+                                onSelectSystemSpooler = { id ->
+                                    hasUserModifiedSettings = true
+                                    userExplicitlyChoseSystemSpooler = true
+                                    selectedPrinterId = id
+                                    currentRoute = PrintStationRoute.OPTIONS
+                                },
+                                onManualPrinterRemoved = { removedId ->
+                                    if (selectedPrinterId == removedId) {
+                                        selectedPrinterId = printers
+                                            .firstOrNull { !it.isSystemPluginBackend && it.id != removedId }
+                                            ?.id ?: PrintStationManager.IN_APP_STATION_ID
                                     }
-                                    val countPrefix = if (enabledPluginCount < installedPlugins.size) {
-                                        "$enabledPluginCount/${installedPlugins.size} $onLabel • "
-                                    } else {
-                                        ""
-                                    }
-                                    "$opensMenuLabel • $countPrefix$pluginNames"
-                                }
-                                installedPrintApps.isNotEmpty() -> {
-                                    "$opensMenuLabel • $appsLabel: ${
-                                        installedPrintApps.take(4).joinToString(", ") { it.label }
-                                    }"
-                                }
-                                else -> systemBackend.endpointLabel
-                            }
-
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                item(key = "lan_printers_section_header") {
-                                    Text(
-                                        text = tr("SILENT WI-FI / DIRECT PRINTERS"),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp,
-                                        color = palette.secondaryText,
-                                        modifier = Modifier.padding(horizontal = 12.dp)
-                                    )
-                                }
-
-                                item(key = "lan_printers_list") {
-                                    Ios26GroupedSection(palette = palette) {
-                                        if (lanPrinters.isEmpty()) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .defaultMinSize(minHeight = 58.dp)
-                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                if (isScanning) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(18.dp),
-                                                        strokeWidth = 2.dp,
-                                                        color = palette.accent
-                                                    )
-                                                } else {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Send,
-                                                        contentDescription = null,
-                                                        tint = palette.secondaryText,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
-                                                Text(
-                                                    text = if (isScanning) {
-                                                        tr("Searching Wi-Fi for IPP / Network printers...")
-                                                    } else {
-                                                        tr("No Wi-Fi printers found yet. Ensure your printer is on the same Wi-Fi or add its IP below.")
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = palette.secondaryText
-                                                )
-                                            }
-                                        } else {
-                                            lanPrinters.forEachIndexed { idx, printer ->
-                                                val isSelected = printer.id == selectedPrinter.id
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .defaultMinSize(minHeight = 62.dp)
-                                                        .clickable {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            hasUserModifiedSettings = true
-                                                            userExplicitlyChoseSystemSpooler = false
-                                                            selectedPrinterId = printer.id
-                                                            currentRoute = PrintStationRoute.OPTIONS
-                                                        }
-                                                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                                                        .testTag("print_station_printer_${printer.id}"),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Surface(
-                                                        shape = CircleShape,
-                                                        color = if (isSelected) palette.accentContainer else palette.controlTrackBg,
-                                                        modifier = Modifier.size(38.dp)
-                                                    ) {
-                                                        Box(contentAlignment = Alignment.Center) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.Send,
-                                                                contentDescription = null,
-                                                                tint = if (isSelected) palette.accent else palette.secondaryText,
-                                                                modifier = Modifier.size(19.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        val pCaps = printerCapabilitiesMap[printer.id]
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = printer.name,
-                                                                style = MaterialTheme.typography.bodyLarge,
-                                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                                                color = palette.primaryText,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                                modifier = Modifier.weight(1f, fill = false)
-                                                            )
-                                                            if (printer.isEncrypted || pCaps?.isEncryptedConnection == true) {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.Lock,
-                                                                    contentDescription = tr("TLS Encrypted"),
-                                                                    tint = palette.positive,
-                                                                    modifier = Modifier.size(14.dp)
-                                                                )
-                                                            }
-                                                        }
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                        ) {
-                                                            if (pCaps != null && pCaps.isScanned) {
-                                                                PrinterLiveStatusBadge(
-                                                                    status = pCaps.liveStatus,
-                                                                    positiveColor = palette.positive,
-                                                                    dangerColor = palette.danger,
-                                                                    secondaryText = palette.secondaryText,
-                                                                    compact = true
-                                                                )
-                                                            }
-                                                            Text(
-                                                                text = if (pCaps != null && pCaps.isScanned) {
-                                                                    val colorTxt = if (pCaps.supportsColor) "Color" else "Mono"
-                                                                    val dupTxt = if (pCaps.duplexKnownUnsupported) "1-Sided" else "Duplex"
-                                                                    val trayNote = pCaps.paperTrays.firstOrNull()?.let { t ->
-                                                                        if (t.isEmpty) " • Paper Empty"
-                                                                        else if (t.mediaLabel.isNotBlank()) " • ${t.mediaLabel}"
-                                                                        else ""
-                                                                    }.orEmpty()
-                                                                    "$colorTxt • $dupTxt$trayNote"
-                                                                } else {
-                                                                    printer.endpointLabel
-                                                                },
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = palette.secondaryText,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                                modifier = Modifier.weight(1f, fill = false)
-                                                            )
-                                                        }
-                                                    }
-                                                    if (printer.isManual) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Delete,
-                                                            contentDescription = tr("Remove printer"),
-                                                            tint = palette.danger.copy(alpha = 0.88f),
-                                                            modifier = Modifier
-                                                                .minimumInteractiveComponentSize()
-                                                                .size(34.dp)
-                                                                .clip(CircleShape)
-                                                                .clickable {
-                                                                    PrintStationManager.removeManualPrinter(context, printer.id)
-                                                                    if (selectedPrinterId == printer.id) {
-                                                                        selectedPrinterId = printers
-                                                                            .firstOrNull { !it.isSystemPluginBackend && it.id != printer.id }
-                                                                            ?.id ?: PrintStationManager.IN_APP_STATION_ID
-                                                                    }
-                                                                }
-                                                                .padding(7.dp)
-                                                        )
-                                                    }
-                                                    if (isSelected) {
-                                                        Box(
-                                                            contentAlignment = Alignment.Center,
-                                                            modifier = Modifier
-                                                                .size(24.dp)
-                                                                .clip(CircleShape)
-                                                                .background(palette.accent)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.Check,
-                                                                contentDescription = tr("Selected"),
-                                                                tint = palette.onAccent,
-                                                                modifier = Modifier.size(15.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                                if (idx < lanPrinters.lastIndex) {
-                                                    Ios26InsetDivider(palette.hairline)
-                                                }
-                                            }
-                                        }
-                                        Ios26InsetDivider(palette.hairline)
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .defaultMinSize(minHeight = 54.dp)
-                                                .clickable { showAddPrinterDialog = true }
-                                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                                .testTag("print_station_add_printer_button"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = null,
-                                                tint = palette.accent,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Text(
-                                                text = tr("Add Network Printer (IP / Port)"),
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                color = palette.accent,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    }
-                                }
-
-                                item(key = "system_plugins_section_header") {
-                                    Text(
-                                        text = tr("ANDROID SYSTEM PRINT MENU (FALLBACK)"),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp,
-                                        color = palette.secondaryText,
-                                        modifier = Modifier.padding(horizontal = 12.dp)
-                                    )
-                                }
-
-                                item(key = "system_plugins_group") {
-                                    val isBackendSelected = systemBackend.id == selectedPrinter.id && userExplicitlyChoseSystemSpooler
-                                    Ios26GroupedSection(palette = palette) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .defaultMinSize(minHeight = 64.dp)
-                                                .clickable {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    hasUserModifiedSettings = true
-                                                    userExplicitlyChoseSystemSpooler = true
-                                                    selectedPrinterId = systemBackend.id
-                                                    currentRoute = PrintStationRoute.OPTIONS
-                                                }
-                                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                                .testTag("print_station_printer_${systemBackend.id}"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = if (isBackendSelected) palette.accentContainer else palette.controlTrackBg,
-                                                modifier = Modifier.size(38.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Print,
-                                                        contentDescription = null,
-                                                        tint = if (isBackendSelected) palette.accent else palette.secondaryText,
-                                                        modifier = Modifier.size(19.dp)
-                                                    )
-                                                }
-                                            }
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = systemBackend.name,
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    fontWeight = if (isBackendSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                                    color = palette.primaryText,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    text = detectedPluginsSummary,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = palette.secondaryText,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            if (isBackendSelected) {
-                                                Box(
-                                                    contentAlignment = Alignment.Center,
-                                                    modifier = Modifier
-                                                        .size(24.dp)
-                                                        .clip(CircleShape)
-                                                        .background(palette.accent)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Check,
-                                                        contentDescription = tr("Selected"),
-                                                        tint = palette.onAccent,
-                                                        modifier = Modifier.size(15.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        Ios26InsetDivider(palette.hairline)
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .defaultMinSize(minHeight = 58.dp)
-                                                .clickable {
-                                                    runCatching {
-                                                        context.startActivity(
-                                                            Intent(Settings.ACTION_PRINT_SETTINGS).apply {
-                                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                            }
-                                                        )
-                                                    }.onFailure {
-                                                        Toast.makeText(
-                                                            context,
-                                                            msgOpenPrintSettingsFallback,
-                                                            Toast.LENGTH_SHORT
-                                                        ).show()
-                                                    }
-                                                }
-                                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                                .testTag("print_station_system_settings_button"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Settings,
-                                                contentDescription = null,
-                                                tint = palette.secondaryText,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = tr("Manage Android Print Plugins"),
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    color = palette.primaryText
-                                                )
-                                                Text(
-                                                    text = buildString {
-                                                        when {
-                                                            installedPlugins.isNotEmpty() && enabledPluginCount < installedPlugins.size ->
-                                                                append("$enabledPluginCount/${installedPlugins.size} $pluginsEnabledLabel")
-                                                            installedPlugins.isNotEmpty() ->
-                                                                append("${installedPlugins.size} $installedPluginsLabel")
-                                                            else ->
-                                                                append(configurePrintServicesLabel)
-                                                        }
-                                                        if (installedPrintApps.isNotEmpty()) {
-                                                            append(" • ${installedPrintApps.size} $printerAppsLabel")
-                                                        }
-                                                    },
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = palette.secondaryText
-                                                )
-                                            }
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                contentDescription = null,
-                                                tint = palette.secondaryText.copy(alpha = 0.55f),
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                                },
+                                onOpenAddPrinter = { showAddPrinterDialog = true }
+                            )
                         }
 
                         PrintStationRoute.QUEUE -> {

@@ -267,17 +267,17 @@ object PerformanceGovernor {
                         availRamMb = memInfo.availMem / MB
                     }
                 }
-            }
+            }.onFailure { com.example.util.AppLogger.d("PerformanceGovernor", "Operation failed", it) }
             runCatching {
                 val stat = StatFs(appCtx.cacheDir.absolutePath)
                 freeStorageMb = stat.availableBytes / MB
-            }
+            }.onFailure { com.example.util.AppLogger.d("PerformanceGovernor", "Operation failed", it) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 runCatching {
                     val pm = appCtx.getSystemService(Context.POWER_SERVICE) as? PowerManager
                     val status = pm?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE
                     thermalThrottled = status >= PowerManager.THERMAL_STATUS_SEVERE
-                }
+                }.onFailure { com.example.util.AppLogger.d("PerformanceGovernor", "Operation failed", it) }
             }
         }
 
@@ -317,7 +317,7 @@ object PerformanceGovernor {
             "sample_publication_"
         )
         val normalizedProtected = protectedPaths.mapNotNull { path ->
-            runCatching { File(path).canonicalPath }.getOrNull()
+            runCatching { File(path).canonicalPath }.onFailure { com.example.util.AppLogger.d("PerformanceGovernor", "Operation failed", it) }.getOrNull()
         }.toHashSet()
 
         var freedBytes = 0L
@@ -326,12 +326,12 @@ object PerformanceGovernor {
             if (!file.isFile) continue
             val name = file.name
             if (tempPrefixes.none { name.startsWith(it) }) continue
-            val canonical = runCatching { file.canonicalPath }.getOrNull()
+            val canonical = runCatching { file.canonicalPath }.onFailure { com.example.util.AppLogger.d("PerformanceGovernor", "Operation failed", it) }.getOrNull()
             if (canonical != null && canonical in normalizedProtected) continue
             val ageMs = now - file.lastModified()
             if (minAgeMs > 0L && ageMs < minAgeMs) continue
             val len = file.length().coerceAtLeast(0L)
-            if (runCatching { file.delete() }.getOrDefault(false)) {
+            if (runCatching { file.delete() }.onFailure { com.example.util.AppLogger.d("PerformanceGovernor", "Operation failed", it) }.getOrDefault(false)) {
                 freedBytes += len
             }
         }

@@ -234,52 +234,21 @@ fun PageWeaverInfographicBackdrop(
     val config = (configOverride ?: LocalBackgroundInfographicConfig.current).sanitized()
     if (!config.shouldRenderOn(target)) return
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
     val isDark = LocalIsDarkTheme.current
-    val liquidPreset = LocalLiquidGlowPreset.current
-    val liquidPalette = remember(liquidPreset) { getMeshGlowPalette(liquidPreset) }
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = rememberAnimationSpeedScale()
 
-    val themeBackground = if (isLiquid) liquidPalette.baseBackground else MaterialTheme.colorScheme.background
-    val customBgColor = config.tonalGlowBackgroundColor?.let { Color(it) }
-    val effectiveBgColor = customBgColor ?: themeBackground
-    val isEffectiveBgDark = isColorDarkForContrast(effectiveBgColor, fallbackDark = if (isLiquid) !isLightTone else isDark)
+    val effectiveBgColor = MaterialTheme.colorScheme.background
+    val isEffectiveBgDark = isColorDarkForContrast(effectiveBgColor, fallbackDark = isDark)
 
-    val primaryColor = if (isLiquid) liquidPalette.primary else MaterialTheme.colorScheme.primary
-    val secondaryColor = if (isLiquid) liquidPalette.secondary else MaterialTheme.colorScheme.secondary
-    val tertiaryColor = if (isLiquid) liquidPalette.accent else MaterialTheme.colorScheme.tertiary
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val tertiaryColor = MaterialTheme.colorScheme.tertiary
     val neutralInk = if (isEffectiveBgDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
 
-    val rawGlowColor = Color(config.tonalGlowColor)
-    val glowHarmony = remember(rawGlowColor, effectiveBgColor, isEffectiveBgDark, config.tonalGlowIntensity) {
-        computeTonalGlowHarmony(
-            rawGlow = rawGlowColor,
-            bgColor = effectiveBgColor,
-            isBgDark = isEffectiveBgDark,
-            intensity = config.tonalGlowIntensity
-        )
-    }
-
-    val rawAccentA = when {
-        config.tintWithTheme && config.tonalGlowEnabled ->
-            androidx.compose.ui.graphics.lerp(primaryColor, glowHarmony.primaryGlow, 0.58f)
-        config.tintWithTheme -> primaryColor
-        else -> neutralInk
-    }
-    val rawAccentB = when {
-        config.tintWithTheme && config.tonalGlowEnabled ->
-            androidx.compose.ui.graphics.lerp(secondaryColor, glowHarmony.secondaryGlow, 0.58f)
-        config.tintWithTheme -> secondaryColor
-        else -> neutralInk.copy(alpha = 0.72f)
-    }
-    val rawAccentC = when {
-        config.tintWithTheme && config.tonalGlowEnabled ->
-            androidx.compose.ui.graphics.lerp(tertiaryColor, glowHarmony.coreLiftGlow, 0.50f)
-        config.tintWithTheme -> tertiaryColor
-        else -> neutralInk.copy(alpha = 0.54f)
-    }
+    val rawAccentA = if (config.tintWithTheme) primaryColor else neutralInk
+    val rawAccentB = if (config.tintWithTheme) secondaryColor else neutralInk.copy(alpha = 0.72f)
+    val rawAccentC = if (config.tintWithTheme) tertiaryColor else neutralInk.copy(alpha = 0.54f)
 
     val accentA = ensureInfographicContrast(rawAccentA, effectiveBgColor, neutralInk)
     val accentB = ensureInfographicContrast(rawAccentB, effectiveBgColor, neutralInk)
@@ -302,123 +271,7 @@ fun PageWeaverInfographicBackdrop(
         remember { mutableFloatStateOf(0.28f) }
     }
 
-    val glowPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
-    val glowMatrix = remember { Matrix() }
-    val glowStops = remember { floatArrayOf(0f, 0.26f, 0.54f, 0.80f, 1f) }
-    val glowShaders = remember(glowHarmony) {
-        arrayOf(
-            android.graphics.RadialGradient(
-                0f, 0f, 1f,
-                intArrayOf(
-                    glowHarmony.primaryGlow.copy(alpha = glowHarmony.primaryAlpha).toArgb(),
-                    glowHarmony.primaryGlow.copy(alpha = glowHarmony.primaryAlpha * 0.72f).toArgb(),
-                    glowHarmony.primaryGlow.copy(alpha = glowHarmony.primaryAlpha * 0.34f).toArgb(),
-                    glowHarmony.primaryGlow.copy(alpha = glowHarmony.primaryAlpha * 0.10f).toArgb(),
-                    android.graphics.Color.TRANSPARENT
-                ),
-                glowStops,
-                android.graphics.Shader.TileMode.CLAMP
-            ),
-            android.graphics.RadialGradient(
-                0f, 0f, 1f,
-                intArrayOf(
-                    glowHarmony.secondaryGlow.copy(alpha = glowHarmony.secondaryAlpha).toArgb(),
-                    glowHarmony.secondaryGlow.copy(alpha = glowHarmony.secondaryAlpha * 0.68f).toArgb(),
-                    glowHarmony.secondaryGlow.copy(alpha = glowHarmony.secondaryAlpha * 0.30f).toArgb(),
-                    glowHarmony.secondaryGlow.copy(alpha = glowHarmony.secondaryAlpha * 0.09f).toArgb(),
-                    android.graphics.Color.TRANSPARENT
-                ),
-                glowStops,
-                android.graphics.Shader.TileMode.CLAMP
-            ),
-            android.graphics.RadialGradient(
-                0f, 0f, 1f,
-                intArrayOf(
-                    glowHarmony.coreLiftGlow.copy(alpha = glowHarmony.coreAlpha).toArgb(),
-                    glowHarmony.coreLiftGlow.copy(alpha = glowHarmony.coreAlpha * 0.66f).toArgb(),
-                    glowHarmony.coreLiftGlow.copy(alpha = glowHarmony.coreAlpha * 0.28f).toArgb(),
-                    glowHarmony.coreLiftGlow.copy(alpha = glowHarmony.coreAlpha * 0.08f).toArgb(),
-                    android.graphics.Color.TRANSPARENT
-                ),
-                glowStops,
-                android.graphics.Shader.TileMode.CLAMP
-            )
-        )
-    }
-
     Box(modifier = modifier.fillMaxSize().clipToBounds()) {
-        if (config.tonalGlowEnabled) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithCache {
-                        val w = size.width
-                        val h = size.height
-                        if (w <= 1f || h <= 1f) {
-                            return@drawWithCache onDrawBehind { }
-                        }
-                        val maxDim = maxOf(w, h)
-                        val washBrush = if (glowHarmony.washAlpha > 0.004f) {
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    glowHarmony.primaryGlow.copy(alpha = glowHarmony.washAlpha),
-                                    Color.Transparent,
-                                    glowHarmony.secondaryGlow.copy(alpha = glowHarmony.washAlpha * 0.85f)
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(w, h)
-                            )
-                        } else {
-                            null
-                        }
-
-                        onDrawBehind {
-                            if (customBgColor != null) {
-                                drawRect(color = customBgColor)
-                            }
-                            if (config.tonalGlowIntensity > 0.005f) {
-                                if (washBrush != null) {
-                                    drawRect(brush = washBrush)
-                                }
-                                val angle = phaseState.value * TWO_PI
-                                val nativeCanvas = drawContext.canvas.nativeCanvas
-
-                                fun drawOrb(idx: Int, cx: Float, cy: Float, radius: Float) {
-                                    val r = radius.coerceAtLeast(16f)
-                                    val shader = glowShaders[idx]
-                                    glowMatrix.setScale(r, r)
-                                    glowMatrix.postTranslate(cx, cy)
-                                    shader.setLocalMatrix(glowMatrix)
-                                    glowPaint.shader = shader
-                                    nativeCanvas.drawCircle(cx, cy, r, glowPaint)
-                                }
-
-                                // 1. Soft upper-left primary ambient glow
-                                drawOrb(
-                                    idx = 0,
-                                    cx = w * (0.24f + 0.06f * cos(angle)),
-                                    cy = h * (0.22f + 0.05f * sin(angle)),
-                                    radius = maxDim * 0.68f
-                                )
-                                // 2. Complementary lower-right tonal balance
-                                drawOrb(
-                                    idx = 1,
-                                    cx = w * (0.78f - 0.06f * sin(angle)),
-                                    cy = h * (0.78f + 0.05f * cos(angle)),
-                                    radius = maxDim * 0.72f
-                                )
-                                // 3. Soft inner breath lift (keeps natural tonal depth without harsh neon spots)
-                                drawOrb(
-                                    idx = 2,
-                                    cx = w * (0.64f + 0.05f * cos(angle * 0.85f + 1.4f)),
-                                    cy = h * (0.34f + 0.06f * sin(angle * 0.85f + 0.9f)),
-                                    radius = maxDim * 0.50f
-                                )
-                            }
-                        }
-                    }
-            )
-        }
 
         if (config.style == BackgroundInfographicStyle.CUSTOM_IMAGE && config.hasValidCustomImage) {
             CustomImageInfographicLayer(
@@ -470,17 +323,6 @@ fun PageWeaverInfographicBackdrop(
     }
 }
 
-private data class TonalGlowHarmony(
-    val primaryGlow: Color,
-    val secondaryGlow: Color,
-    val coreLiftGlow: Color,
-    val primaryAlpha: Float,
-    val secondaryAlpha: Float,
-    val washAlpha: Float,
-    val coreAlpha: Float,
-    val isBgDark: Boolean
-)
-
 private fun isColorDarkForContrast(color: Color, fallbackDark: Boolean): Boolean {
     if (color.alpha <= 0.05f) return fallbackDark
     val luma = 0.2126f * color.red + 0.7152f * color.green + 0.0722f * color.blue
@@ -496,59 +338,6 @@ private fun ensureInfographicContrast(fg: Color, bg: Color, fallbackInk: Color):
     } else {
         fg
     }
-}
-
-private fun computeTonalGlowHarmony(
-    rawGlow: Color,
-    bgColor: Color,
-    isBgDark: Boolean,
-    intensity: Float
-): TonalGlowHarmony {
-    val clamped = intensity.coerceIn(0f, 1f)
-    val curved = clamped * (0.65f + 0.35f * clamped)
-
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(
-        android.graphics.Color.rgb(
-            (rawGlow.red * 255f).toInt().coerceIn(0, 255),
-            (rawGlow.green * 255f).toInt().coerceIn(0, 255),
-            (rawGlow.blue * 255f).toInt().coerceIn(0, 255)
-        ),
-        hsv
-    )
-
-    // Keep low-saturation neutrals pure while gently tempering ultra-neon chromas for natural blending
-    val baseSat = if (hsv[1] < 0.16f) {
-        hsv[1]
-    } else {
-        (hsv[1] * if (isBgDark) 0.84f else 0.72f).coerceIn(0.16f, if (isBgDark) 0.80f else 0.74f)
-    }
-    val baseVal = if (isBgDark) {
-        hsv[2].coerceIn(0.38f, 0.84f)
-    } else {
-        hsv[2].coerceIn(0.54f, 0.92f)
-    }
-
-    val tunedPrimary = Color.hsv(hsv[0], baseSat, baseVal)
-    val analogHue = (hsv[0] + 28f) % 360f
-    val analogSat = (baseSat * 0.88f).coerceIn(0f, 1f)
-    val analogVal = (baseVal * 0.94f).coerceIn(0.25f, 0.95f)
-    val tunedSecondary = Color.hsv(analogHue, analogSat, analogVal)
-
-    val primaryGlow = androidx.compose.ui.graphics.lerp(tunedPrimary, bgColor, if (isBgDark) 0.16f else 0.14f)
-    val secondaryGlow = androidx.compose.ui.graphics.lerp(tunedSecondary, bgColor, if (isBgDark) 0.22f else 0.18f)
-    val coreLiftGlow = androidx.compose.ui.graphics.lerp(primaryGlow, Color.White, if (isBgDark) 0.26f else 0.34f)
-
-    return TonalGlowHarmony(
-        primaryGlow = primaryGlow,
-        secondaryGlow = secondaryGlow,
-        coreLiftGlow = coreLiftGlow,
-        primaryAlpha = (if (isBgDark) 0.38f else 0.30f) * curved,
-        secondaryAlpha = (if (isBgDark) 0.28f else 0.23f) * curved,
-        washAlpha = (if (isBgDark) 0.18f else 0.14f) * curved,
-        coreAlpha = (if (isBgDark) 0.20f else 0.16f) * curved,
-        isBgDark = isBgDark
-    )
 }
 
 @Composable

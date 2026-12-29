@@ -87,21 +87,13 @@ import com.example.model.BackgroundInfographicScope
 import com.example.model.BackgroundInfographicStyle
 import com.example.model.BackgroundInfographicTarget
 import com.example.model.BackgroundInfographicTelemetry
-import com.example.ui.theme.LiveLiquidMeshBackground
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
-import com.example.ui.theme.LocalLiquidGlowIntensity
-import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.PageWeaverInfographicBackdrop
 import com.example.ui.theme.StudioMonoFontFamily
 import com.example.ui.theme.customInfographicFileExists
 import com.example.ui.theme.deleteCustomInfographicImage
 import com.example.ui.theme.expressiveSpringExpand
 import com.example.ui.theme.expressiveSpringShrink
-import com.example.ui.theme.getMeshGlowPalette
 import com.example.ui.theme.importCustomInfographicImage
-import com.example.ui.theme.rememberUnifiedSpecularRim
-import com.example.ui.theme.themedCardContainerColor
 import com.example.ui.theme.themedFilterChipBorder
 import com.example.ui.theme.themedFilterChipColors
 import com.example.util.AndroidCompatUtils
@@ -129,12 +121,6 @@ fun BackgroundInfographicsCustomizerCard(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val liquidPreset = LocalLiquidGlowPreset.current
-    val liquidPalette = remember(liquidPreset) { getMeshGlowPalette(liquidPreset) }
-    val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
-
     // Local draft state keeps sliders at 120fps without writing SharedPreferences or recomposing root AppTheme on every drag tick
     var draftConfig by remember { mutableStateOf(config) }
     LaunchedEffect(config) {
@@ -158,9 +144,6 @@ fun BackgroundInfographicsCustomizerCard(
         draftConfig = clean
         onUpdateConfig(clean)
     }
-
-    var showCustomGlowBgPicker by remember { mutableStateOf(false) }
-    var showCustomGlowColorPicker by remember { mutableStateOf(false) }
 
     var isImportingImage by remember { mutableStateOf(false) }
     val hasExistingCustomImage = remember(draftConfig.customImagePath) {
@@ -215,25 +198,12 @@ fun BackgroundInfographicsCustomizerCard(
     }
 
     val cardBg = com.example.ui.theme.themedSettingsCardColor()
-    val cardBorder = if (isLiquid) {
-        BorderStroke(1.dp, specularRim)
-    } else {
-        com.example.ui.theme.themedSettingsBorder()
-    }
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val accentColor = (if (isLiquid) liquidPalette.primary else MaterialTheme.colorScheme.primary)
-        .let { raw ->
-            with(com.example.ui.theme.ContrastEngine) {
-                raw.copy(alpha = 1f).let { c ->
-                    val bg = MaterialTheme.colorScheme.surface
-                    if (wcagContrastRatio(c.toArgbLong(), bg.toArgbLong()) >= WCAG_NORMAL_TEXT_AA) c
-                    else MaterialTheme.colorScheme.primary
-                }
-            }
-        }
-    val inactiveTrack = (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.20f)
-    val previewBg = if (isLiquid) liquidPalette.baseBackground else MaterialTheme.colorScheme.background
+    val cardBorder = com.example.ui.theme.themedSettingsBorder()
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val accentColor = MaterialTheme.colorScheme.primary
+    val inactiveTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)
+    val previewBg = MaterialTheme.colorScheme.background
 
     Surface(
         shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
@@ -293,12 +263,7 @@ fun BackgroundInfographicsCustomizerCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        val badgeText = when {
-                            draftConfig.hasRenderablePattern && draftConfig.tonalGlowEnabled ->
-                                "${tr(draftConfig.style.shortLabel)} + Glow"
-                            draftConfig.tonalGlowEnabled -> tr("Live Tonal Glow")
-                            else -> tr(draftConfig.style.shortLabel)
-                        }
+                        val badgeText = tr(draftConfig.style.shortLabel)
                         Surface(
                             shape = CircleShape,
                             color = if (draftConfig.isEnabled) accentColor.copy(alpha = 0.16f)
@@ -344,12 +309,11 @@ fun BackgroundInfographicsCustomizerCard(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // 1. Live Interactive Preview Box with 1-tap Turn Off badge
-                    val effectivePreviewBg = draftConfig.tonalGlowBackgroundColor?.let { Color(it) } ?: previewBg
+                    val effectivePreviewBg = previewBg
                     val previewBgIsDark = effectivePreviewBg.luminance() < 0.44f
                     val previewPillBg = (if (previewBgIsDark) Color(0xFF0F172A) else Color.White).copy(alpha = 0.84f)
                     val previewPillText = if (previewBgIsDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
                     val previewPillSub = if (previewBgIsDark) Color(0xFFCBD5E1) else Color(0xFF475569)
-                    val activeGlowPreviewColor = Color(draftConfig.tonalGlowColor)
 
                     Box(
                         modifier = Modifier
@@ -364,13 +328,6 @@ fun BackgroundInfographicsCustomizerCard(
                             )
                             .testTag("background_infographic_preview")
                     ) {
-                        if (isLiquid && draftConfig.tonalGlowBackgroundColor == null) {
-                            LiveLiquidMeshBackground(
-                                modifier = Modifier.fillMaxSize(),
-                                preset = liquidPreset,
-                                intensity = LocalLiquidGlowIntensity.current
-                            )
-                        }
                         PageWeaverInfographicBackdrop(
                             target = BackgroundInfographicTarget.PREVIEW,
                             configOverride = draftConfig,
@@ -390,8 +347,7 @@ fun BackgroundInfographicsCustomizerCard(
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         commitConfig(
                                             draftConfig.copy(
-                                                style = BackgroundInfographicStyle.NONE,
-                                                tonalGlowEnabled = false
+                                                style = BackgroundInfographicStyle.NONE
                                             )
                                         )
                                     }
@@ -425,7 +381,7 @@ fun BackgroundInfographicsCustomizerCard(
                             }
                         }
 
-                        // Sample foreground glass pill to verify contrast and readability in real time
+                        // Sample foreground pill to verify contrast and readability in real time
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -442,22 +398,8 @@ fun BackgroundInfographicsCustomizerCard(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    if (draftConfig.tonalGlowEnabled) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(10.dp)
-                                                .clip(CircleShape)
-                                                .background(activeGlowPreviewColor)
-                                                .border(0.8.dp, previewPillText.copy(alpha = 0.35f), CircleShape)
-                                        )
-                                    }
-                                    val previewPrimaryTitle = when {
-                                        draftConfig.hasRenderablePattern -> tr(draftConfig.style.label)
-                                        draftConfig.tonalGlowEnabled -> tr("Live Tonal Glow")
-                                        else -> tr(draftConfig.style.label)
-                                    }
                                     Text(
-                                        text = previewPrimaryTitle,
+                                        text = tr(draftConfig.style.label),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = previewPillText,
@@ -465,16 +407,7 @@ fun BackgroundInfographicsCustomizerCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     if (draftConfig.isEnabled) {
-                                        val metricText = buildString {
-                                            if (draftConfig.hasRenderablePattern) {
-                                                append("${(draftConfig.opacity * 100).roundToInt()}%")
-                                            }
-                                            if (draftConfig.tonalGlowEnabled) {
-                                                if (isNotEmpty()) append(" · ")
-                                                append("Glow ${(draftConfig.tonalGlowIntensity * 100).roundToInt()}%")
-                                            }
-                                            append(" · ${tr(draftConfig.scope.label)}")
-                                        }
+                                        val metricText = "${(draftConfig.opacity * 100).roundToInt()}% · ${tr(draftConfig.scope.label)}"
                                         Text(
                                             text = metricText,
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = StudioMonoFontFamily),
@@ -614,417 +547,7 @@ fun BackgroundInfographicsCustomizerCard(
                         }
                     }
 
-                    // 4. Built-In Live Tonal Glow Customizer
-                    val glowPreviewTint = Color(draftConfig.tonalGlowColor)
-                    val glowReadableTint = with(com.example.ui.theme.ContrastEngine) {
-                        val bg = MaterialTheme.colorScheme.surface
-                        if (wcagContrastRatio(glowPreviewTint.toArgbLong(), bg.toArgbLong()) >= WCAG_NORMAL_TEXT_AA) glowPreviewTint
-                        else accentColor
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = com.example.ui.theme.themedSettingsSubCardColor(),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (draftConfig.tonalGlowEnabled) {
-                                glowPreviewTint.copy(alpha = 0.42f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
-                            }
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("infographic_tonal_glow_section")
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            // Header + Reset + Enable Switch
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        commitConfig(draftConfig.copy(tonalGlowEnabled = !draftConfig.tonalGlowEnabled))
-                                    }
-                                    .padding(horizontal = 2.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = glowPreviewTint.copy(alpha = if (draftConfig.tonalGlowEnabled) 0.20f else 0.10f),
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.AutoAwesome,
-                                            contentDescription = null,
-                                            tint = if (draftConfig.tonalGlowEnabled) glowReadableTint else subColor,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = tr("Live Tonal Glow"),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = titleColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = tr("Ambient tonal blend behind infographics"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = subColor,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                TextButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        showCustomGlowBgPicker = false
-                                        showCustomGlowColorPicker = false
-                                        commitConfig(draftConfig.resetTonalGlowAppearance())
-                                    },
-                                    enabled = draftConfig.hasCustomTonalGlowAppearance,
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                        .testTag("infographic_tonal_glow_reset_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = tr("Reset"),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-
-                                Switch(
-                                    checked = draftConfig.tonalGlowEnabled,
-                                    onCheckedChange = { enabled ->
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        commitConfig(draftConfig.copy(tonalGlowEnabled = enabled))
-                                    },
-                                    modifier = Modifier.testTag("infographic_tonal_glow_switch")
-                                )
-                            }
-
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
-
-                            // Independent Background Colour Picker
-                            val currentBgHex = draftConfig.tonalGlowBackgroundColor?.let { formatRgbHex(it) } ?: tr("Auto")
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = tr("Background Colour"),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = titleColor
-                                    )
-                                    Text(
-                                        text = currentBgHex,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = StudioMonoFontFamily,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = subColor
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .testTag("infographic_glow_bg_swatches"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    val isAutoBg = draftConfig.tonalGlowBackgroundColor == null
-                                    FilterChip(
-                                        selected = isAutoBg,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            showCustomGlowBgPicker = false
-                                            commitConfig(
-                                                draftConfig.copy(
-                                                    tonalGlowEnabled = true,
-                                                    tonalGlowBackgroundColor = null
-                                                )
-                                            )
-                                        },
-                                        label = { Text(tr("Auto"), style = MaterialTheme.typography.labelSmall) },
-                                        colors = themedFilterChipColors(accentColor),
-                                        border = themedFilterChipBorder(isAutoBg, accentColor),
-                                        modifier = Modifier
-                                            .defaultMinSize(minHeight = 48.dp)
-                                            .testTag("infographic_glow_bg_auto")
-                                    )
-
-                                    LIVE_GLOW_BG_SWATCHES.forEachIndexed { idx, argb ->
-                                        val selectedGlowBg = draftConfig.tonalGlowBackgroundColor
-                                        val selected = selectedGlowBg != null &&
-                                            (selectedGlowBg or 0xFF000000L) == argb
-                                        TonalColorSwatchDot(
-                                            argb = argb,
-                                            selected = selected,
-                                            accentColor = accentColor,
-                                            contentDescription = "Background colour ${formatRgbHex(argb)}",
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                commitConfig(
-                                                    draftConfig.copy(
-                                                        tonalGlowEnabled = true,
-                                                        tonalGlowBackgroundColor = argb
-                                                    )
-                                                )
-                                            },
-                                            modifier = Modifier.testTag("infographic_glow_bg_swatch_$idx")
-                                        )
-                                    }
-
-                                    FilterChip(
-                                        selected = showCustomGlowBgPicker,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            showCustomGlowBgPicker = !showCustomGlowBgPicker
-                                            if (draftConfig.tonalGlowBackgroundColor == null) {
-                                                commitConfig(
-                                                    draftConfig.copy(
-                                                        tonalGlowEnabled = true,
-                                                        tonalGlowBackgroundColor = if (isLightTone) 0xFFF4F7FCL else 0xFF0F172AL
-                                                    )
-                                                )
-                                            }
-                                        },
-                                        label = { Text(tr("Custom"), style = MaterialTheme.typography.labelSmall) },
-                                        colors = themedFilterChipColors(accentColor),
-                                        border = themedFilterChipBorder(showCustomGlowBgPicker, accentColor),
-                                        modifier = Modifier
-                                            .defaultMinSize(minHeight = 48.dp)
-                                            .testTag("infographic_glow_bg_custom_toggle")
-                                    )
-                                }
-
-                                AnimatedVisibility(visible = showCustomGlowBgPicker) {
-                                    InlineLiveHsvColorEditor(
-                                        argb = draftConfig.tonalGlowBackgroundColor
-                                            ?: if (isLightTone) 0xFFF4F7FCL else 0xFF0F172AL,
-                                        accentColor = accentColor,
-                                        titleColor = titleColor,
-                                        subColor = subColor,
-                                        inactiveTrack = inactiveTrack,
-                                        onLiveColorChange = { nextArgb ->
-                                            draftConfig = draftConfig.copy(
-                                                tonalGlowEnabled = true,
-                                                tonalGlowBackgroundColor = nextArgb
-                                            )
-                                        },
-                                        onCommitColor = { nextArgb ->
-                                            commitConfig(
-                                                draftConfig.copy(
-                                                    tonalGlowEnabled = true,
-                                                    tonalGlowBackgroundColor = nextArgb
-                                                )
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-
-                            // Independent Glow Colour Picker
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = tr("Glow Colour"),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = titleColor
-                                    )
-                                    Text(
-                                        text = formatRgbHex(draftConfig.tonalGlowColor),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = StudioMonoFontFamily,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = glowReadableTint
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .testTag("infographic_glow_color_swatches"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    LIVE_GLOW_COLOR_SWATCHES.forEachIndexed { idx, argb ->
-                                        val selected = (draftConfig.tonalGlowColor or 0xFF000000L) == argb
-                                        TonalColorSwatchDot(
-                                            argb = argb,
-                                            selected = selected,
-                                            accentColor = accentColor,
-                                            contentDescription = "Glow colour ${formatRgbHex(argb)}",
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                commitConfig(
-                                                    draftConfig.copy(
-                                                        tonalGlowEnabled = true,
-                                                        tonalGlowColor = argb
-                                                    )
-                                                )
-                                            },
-                                            modifier = Modifier.testTag("infographic_glow_color_swatch_$idx")
-                                        )
-                                    }
-
-                                    FilterChip(
-                                        selected = showCustomGlowColorPicker,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            showCustomGlowColorPicker = !showCustomGlowColorPicker
-                                        },
-                                        label = { Text(tr("Custom"), style = MaterialTheme.typography.labelSmall) },
-                                        colors = themedFilterChipColors(accentColor),
-                                        border = themedFilterChipBorder(showCustomGlowColorPicker, accentColor),
-                                        modifier = Modifier
-                                            .defaultMinSize(minHeight = 48.dp)
-                                            .testTag("infographic_glow_color_custom_toggle")
-                                    )
-                                }
-
-                                AnimatedVisibility(visible = showCustomGlowColorPicker) {
-                                    InlineLiveHsvColorEditor(
-                                        argb = draftConfig.tonalGlowColor,
-                                        accentColor = accentColor,
-                                        titleColor = titleColor,
-                                        subColor = subColor,
-                                        inactiveTrack = inactiveTrack,
-                                        onLiveColorChange = { nextArgb ->
-                                            draftConfig = draftConfig.copy(
-                                                tonalGlowEnabled = true,
-                                                tonalGlowColor = nextArgb
-                                            )
-                                        },
-                                        onCommitColor = { nextArgb ->
-                                            commitConfig(
-                                                draftConfig.copy(
-                                                    tonalGlowEnabled = true,
-                                                    tonalGlowColor = nextArgb
-                                                )
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-
-                            // Glow Intensity Presets + Smooth Live Slider
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = tr("Glow Intensity"),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = titleColor
-                                    )
-                                    Text(
-                                        text = "${(draftConfig.tonalGlowIntensity * 100).roundToInt()}%",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = StudioMonoFontFamily,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = glowReadableTint
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf(
-                                        0.25f to "Subtle",
-                                        0.45f to "Balanced",
-                                        0.75f to "Rich"
-                                    ).forEach { (presetIntensity, label) ->
-                                        val selected = abs(draftConfig.tonalGlowIntensity - presetIntensity) < 0.03f
-                                        FilterChip(
-                                            selected = selected,
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                commitConfig(
-                                                    draftConfig.copy(
-                                                        tonalGlowEnabled = true,
-                                                        tonalGlowIntensity = presetIntensity
-                                                    )
-                                                )
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = tr(label),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    maxLines = 1
-                                                )
-                                            },
-                                            colors = themedFilterChipColors(accentColor),
-                                            border = themedFilterChipBorder(selected, accentColor),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .defaultMinSize(minHeight = 48.dp)
-                                        )
-                                    }
-                                }
-
-                                Slider(
-                                    value = draftConfig.tonalGlowIntensity,
-                                    onValueChange = { nextVal ->
-                                        draftConfig = draftConfig.copy(
-                                            tonalGlowEnabled = if (nextVal > 0.01f) true else draftConfig.tonalGlowEnabled,
-                                            tonalGlowIntensity = nextVal
-                                        )
-                                    },
-                                    onValueChangeFinished = { commitConfig(draftConfig) },
-                                    valueRange = BackgroundInfographicConfig.MIN_TONAL_GLOW_INTENSITY..BackgroundInfographicConfig.MAX_TONAL_GLOW_INTENSITY,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = glowPreviewTint,
-                                        activeTrackColor = glowPreviewTint,
-                                        inactiveTrackColor = inactiveTrack
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("infographic_tonal_glow_intensity_slider")
-                                )
-                            }
-                        }
-                    }
-
-                    // 5. Fine-Tuning Controls (pattern-specific sliders + universal placement/motion)
+                    // 4. Fine-Tuning Controls (pattern-specific sliders + universal placement/motion)
                     AnimatedVisibility(visible = draftConfig.isEnabled) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -1103,7 +626,7 @@ fun BackgroundInfographicsCustomizerCard(
                                 }
                             }
 
-                            // Placement Scope (applies to infographics & Live Tonal Glow)
+                            // Placement Scope
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = tr("Show On"),
@@ -1286,8 +809,8 @@ fun BackgroundInfographicsCustomizerCard(
                                 }
                             }
 
-                            // Ambient Motion Switch (applies to procedural visual styles and Live Tonal Glow)
-                            if (draftConfig.style != BackgroundInfographicStyle.CUSTOM_IMAGE || draftConfig.tonalGlowEnabled) {
+                            // Ambient Motion Switch (applies to procedural visual styles)
+                            if (draftConfig.style != BackgroundInfographicStyle.CUSTOM_IMAGE) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1458,268 +981,6 @@ private fun InfographicStyleThumbnailTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-private val LIVE_GLOW_BG_SWATCHES = listOf(
-    0xFFFFFFFFL,
-    0xFFF4F7FCL,
-    0xFFEEF7F4L,
-    0xFFFFF8EEL,
-    0xFFF5F2FFL,
-    0xFFFEF2F4L,
-    0xFF1E293BL,
-    0xFF0F172AL,
-    0xFF071A1CL,
-    0xFF140E26L,
-    0xFF1B0E17L,
-    0xFF05080FL,
-    0xFF000000L
-)
-
-private val LIVE_GLOW_COLOR_SWATCHES = listOf(
-    0xFF4F6DF5L, // Cobalt
-    0xFF38BDF8L, // Sky
-    0xFF14B8A6L, // Teal
-    0xFF10B981L, // Emerald
-    0xFF6366F1L, // Indigo
-    0xFF8B5CF6L, // Violet
-    0xFFF43F5EL, // Rose
-    0xFFFB7185L, // Coral
-    0xFFF59E0BL, // Amber
-    0xFF65A30DL, // Sage
-    0xFF94A3B8L  // Cool Slate
-)
-
-private fun formatRgbHex(argb: Long): String {
-    return String.format("#%06X", (argb.toInt() and 0x00FFFFFF))
-}
-
-@Composable
-private fun TonalColorSwatchDot(
-    argb: Long,
-    selected: Boolean,
-    accentColor: Color,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val swatchColor = Color(argb)
-    val checkTint = if (swatchColor.luminance() > 0.56f) Color(0xFF0F172A) else Color.White
-    Box(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(swatchColor)
-                .border(
-                    width = if (selected) 2.2.dp else 1.dp,
-                    color = if (selected) accentColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = contentDescription,
-                    tint = checkTint,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun InlineLiveHsvColorEditor(
-    argb: Long,
-    accentColor: Color,
-    titleColor: Color,
-    subColor: Color,
-    inactiveTrack: Color,
-    onLiveColorChange: (Long) -> Unit,
-    onCommitColor: (Long) -> Unit
-) {
-    val initialHsv = remember { FloatArray(3) }
-    var hue by remember {
-        android.graphics.Color.colorToHSV(argb.toInt(), initialHsv)
-        mutableFloatStateOf(initialHsv[0])
-    }
-    var saturation by remember {
-        android.graphics.Color.colorToHSV(argb.toInt(), initialHsv)
-        mutableFloatStateOf(initialHsv[1])
-    }
-    var brightness by remember {
-        android.graphics.Color.colorToHSV(argb.toInt(), initialHsv)
-        mutableFloatStateOf(initialHsv[2])
-    }
-    var hexInput by remember { mutableStateOf(formatRgbHex(argb).removePrefix("#")) }
-
-    LaunchedEffect(argb) {
-        val currentComputed = (android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness)).toLong() and 0xFFFFFFFFL) or 0xFF000000L
-        val normalizedArg = (argb or 0xFF000000L)
-        if (currentComputed != normalizedArg) {
-            val fresh = FloatArray(3)
-            android.graphics.Color.colorToHSV(normalizedArg.toInt(), fresh)
-            hue = fresh[0]
-            saturation = fresh[1]
-            brightness = fresh[2]
-            hexInput = formatRgbHex(normalizedArg).removePrefix("#")
-        }
-    }
-
-    fun currentPackedArgb(): Long {
-        val colorInt = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
-        return (colorInt.toLong() and 0xFFFFFFFFL) or 0xFF000000L
-    }
-
-    val hueGradient = remember {
-        Brush.horizontalGradient(
-            listOf(
-                Color.Red,
-                Color.Yellow,
-                Color.Green,
-                Color.Cyan,
-                Color.Blue,
-                Color.Magenta,
-                Color.Red
-            )
-        )
-    }
-
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Hue Spectrum Bar + Slider
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(tr("Hue"), style = MaterialTheme.typography.labelSmall, color = subColor)
-                    Text("${hue.roundToInt()}°", style = MaterialTheme.typography.labelSmall.copy(fontFamily = StudioMonoFontFamily), color = titleColor)
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(CircleShape)
-                        .background(hueGradient)
-                )
-                Slider(
-                    value = hue,
-                    onValueChange = { nextHue ->
-                        hue = nextHue
-                        val packed = currentPackedArgb()
-                        hexInput = formatRgbHex(packed).removePrefix("#")
-                        onLiveColorChange(packed)
-                    },
-                    onValueChangeFinished = { onCommitColor(currentPackedArgb()) },
-                    valueRange = 0f..360f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.hsv(hue, 0.9f, 0.95f),
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = Color.Transparent
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            // Saturation & Brightness Sliders
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tr("Saturation"), style = MaterialTheme.typography.labelSmall, color = subColor)
-                        Text("${(saturation * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall.copy(fontFamily = StudioMonoFontFamily), color = titleColor)
-                    }
-                    Slider(
-                        value = saturation,
-                        onValueChange = { nextSat ->
-                            saturation = nextSat
-                            val packed = currentPackedArgb()
-                            hexInput = formatRgbHex(packed).removePrefix("#")
-                            onLiveColorChange(packed)
-                        },
-                        onValueChangeFinished = { onCommitColor(currentPackedArgb()) },
-                        valueRange = 0f..1f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = accentColor,
-                            activeTrackColor = accentColor,
-                            inactiveTrackColor = inactiveTrack
-                        )
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tr("Brightness"), style = MaterialTheme.typography.labelSmall, color = subColor)
-                        Text("${(brightness * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall.copy(fontFamily = StudioMonoFontFamily), color = titleColor)
-                    }
-                    Slider(
-                        value = brightness,
-                        onValueChange = { nextVal ->
-                            brightness = nextVal
-                            val packed = currentPackedArgb()
-                            hexInput = formatRgbHex(packed).removePrefix("#")
-                            onLiveColorChange(packed)
-                        },
-                        onValueChangeFinished = { onCommitColor(currentPackedArgb()) },
-                        valueRange = 0f..1f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = accentColor,
-                            activeTrackColor = accentColor,
-                            inactiveTrackColor = inactiveTrack
-                        )
-                    )
-                }
-            }
-
-            // Live Hex Entry
-            OutlinedTextField(
-                value = hexInput,
-                onValueChange = { raw ->
-                    val cleaned = raw.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(6)
-                    hexInput = cleaned
-                    if (cleaned.length == 6) {
-                        val parsed = cleaned.toLongOrNull(16)
-                        if (parsed != null) {
-                            val packed = parsed or 0xFF000000L
-                            val fresh = FloatArray(3)
-                            android.graphics.Color.colorToHSV(packed.toInt(), fresh)
-                            hue = fresh[0]
-                            saturation = fresh[1]
-                            brightness = fresh[2]
-                            onCommitColor(packed)
-                        }
-                    }
-                },
-                label = { Text(tr("Hex Color"), style = MaterialTheme.typography.labelSmall) },
-                prefix = { Text("#", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = StudioMonoFontFamily)) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = StudioMonoFontFamily),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }

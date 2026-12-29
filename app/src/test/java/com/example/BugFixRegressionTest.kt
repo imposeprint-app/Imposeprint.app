@@ -1280,7 +1280,7 @@ class BugFixRegressionTest {
             defaultBleedPt = 18f,
             defaultWatermarkText = "DRAFT",
             // Non-imposition preferences that MUST survive an imposition defaults reset:
-            liquidGlowPreset = "rose_quartz",
+            defaultCurrencySymbol = "€",
             uiFontScale = 1.15f,
             defaultPdfAuthor = "Studio Team"
         )
@@ -1298,7 +1298,7 @@ class BugFixRegressionTest {
         assertEquals(UserPreferences.DEFAULT.defaultWatermarkText, reset.defaultWatermarkText)
 
         // Theme, typography, and PDF metadata must remain intact
-        assertEquals("rose_quartz", reset.liquidGlowPreset)
+        assertEquals("€", reset.defaultCurrencySymbol)
         assertEquals(1.15f, reset.uiFontScale, 0.001f)
         assertEquals("Studio Team", reset.defaultPdfAuthor)
     }

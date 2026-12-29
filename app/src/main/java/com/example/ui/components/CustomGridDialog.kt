@@ -68,8 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.android16BackdropBlur
@@ -92,11 +91,10 @@ fun CustomGridDialog(
     var cols by remember { mutableIntStateOf(initialCols.coerceIn(1, 8)) }
     var rows by remember { mutableIntStateOf(initialRows.coerceIn(1, 8)) }
     val totalSlots = cols * rows
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val titleColor = MaterialTheme.colorScheme.onSurface
     val reducedMotion = com.example.ui.theme.rememberIsReducedMotionEnabled()
     val speedScale = com.example.ui.theme.rememberAnimationSpeedScale()
 
@@ -283,7 +281,7 @@ fun CustomGridDialog(
                             colors = androidx.compose.material3.SliderDefaults.colors(
                                 thumbColor = colorful.cyan,
                                 activeTrackColor = colorful.cyan,
-                                inactiveTrackColor = (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.24f)
+                                inactiveTrackColor = (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.24f)
                             ),
                             modifier = Modifier.weight(1f)
                         )
@@ -371,7 +369,7 @@ fun CustomGridDialog(
                             colors = androidx.compose.material3.SliderDefaults.colors(
                                 thumbColor = colorful.violet,
                                 activeTrackColor = colorful.violet,
-                                inactiveTrackColor = (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.24f)
+                                inactiveTrackColor = (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.24f)
                             ),
                             modifier = Modifier.weight(1f)
                         )
@@ -471,7 +469,7 @@ fun CustomGridDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val isM3BlurGrid = !isLiquid && LocalMaterialBlurEnabled.current
+                    val isM3BlurGrid = LocalMaterialBlurEnabled.current
                     OutlinedButton(
                         onClick = dismissAnimated,
                         colors = themedOutlinedButtonColors(accent = colorful.coral),
@@ -483,7 +481,7 @@ fun CustomGridDialog(
                             .defaultMinSize(minHeight = 50.dp)
                             .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp))
                             .then(
-                                if (isLiquid || isM3BlurGrid) {
+                                if (isM3BlurGrid) {
                                     Modifier.android16BackdropBlur(
                                         cornerRadius = 18.dp,
                                         useBackgroundOnly = true,

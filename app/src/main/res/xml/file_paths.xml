@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <cache-path name="shared_pdfs" path="." />
+    <cache-path name="shared_pdfs" path="shared_exports/" />
+    <cache-path name="incoming_imports" path="shared_imports/" />
     <files-path name="recents_files" path="recents_storage/" />
     <files-path name="drafts_files" path="drafts_storage/" />
-    <external-files-path name="external_files" path="." />
+    <files-path name="print_station_jobs" path="print_station_jobs/" />
+    <external-files-path name="external_documents" path="Documents/ImposePrint/" />
+    <external-files-path name="external_pictures" path="Pictures/ImposePrint/" />
+    <external-files-path name="external_downloads" path="Download/" />
 </paths>

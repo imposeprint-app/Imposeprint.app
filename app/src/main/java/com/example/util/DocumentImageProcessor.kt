@@ -233,7 +233,7 @@ object DocumentImageProcessor {
         } finally {
             val copy = softwareCopy
             if (copy != null && !copy.isRecycled) {
-                try { copy.recycle() } catch (_: Throwable) { }
+                try { copy.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("DocumentImageProcessor", "Ignored Throwable", ignoredEx) }
             }
         }
     }
@@ -380,11 +380,11 @@ object DocumentImageProcessor {
             0f
         } finally {
             if (downsampled != null && downsampled !== source && downsampled !== softwareCopy && !downsampled.isRecycled) {
-                try { downsampled.recycle() } catch (_: Throwable) { }
+                try { downsampled.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("DocumentImageProcessor", "Ignored Throwable", ignoredEx) }
             }
             val copy = softwareCopy
             if (copy != null && !copy.isRecycled) {
-                try { copy.recycle() } catch (_: Throwable) { }
+                try { copy.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("DocumentImageProcessor", "Ignored Throwable", ignoredEx) }
             }
         }
     }

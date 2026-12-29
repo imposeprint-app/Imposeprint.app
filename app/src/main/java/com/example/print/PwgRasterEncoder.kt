@@ -169,7 +169,7 @@ object PwgRasterEncoder {
             }
         } finally {
             pageBitmap.recycle()
-            runCatching { pfd.close() }
+            runCatching { pfd.close() }.onFailure { com.example.util.AppLogger.d("PwgRasterEncoder", "Operation failed", it) }
         }
     }
 

@@ -170,14 +170,10 @@ data class BackgroundInfographicConfig(
     val tintWithTheme: Boolean = true,
     val customImagePath: String? = null,
     val imageFit: BackgroundInfographicImageFit = BackgroundInfographicImageFit.COVER,
-    val animateMotion: Boolean = true,
-    val tonalGlowEnabled: Boolean = false,
-    val tonalGlowBackgroundColor: Long? = null,
-    val tonalGlowColor: Long = DEFAULT_TONAL_GLOW_COLOR,
-    val tonalGlowIntensity: Float = DEFAULT_TONAL_GLOW_INTENSITY
+    val animateMotion: Boolean = true
 ) {
     val isEnabled: Boolean
-        get() = style != BackgroundInfographicStyle.NONE || tonalGlowEnabled
+        get() = style != BackgroundInfographicStyle.NONE
 
     val hasValidCustomImage: Boolean
         get() = !customImagePath.isNullOrBlank()
@@ -186,13 +182,8 @@ data class BackgroundInfographicConfig(
         get() = style != BackgroundInfographicStyle.NONE &&
             (style != BackgroundInfographicStyle.CUSTOM_IMAGE || hasValidCustomImage)
 
-    val hasCustomTonalGlowAppearance: Boolean
-        get() = tonalGlowBackgroundColor != null ||
-            (tonalGlowColor or 0xFF000000L) != DEFAULT_TONAL_GLOW_COLOR ||
-            kotlin.math.abs(tonalGlowIntensity - DEFAULT_TONAL_GLOW_INTENSITY) > 0.01f
-
     fun shouldRenderOn(target: BackgroundInfographicTarget): Boolean {
-        if (!hasRenderablePattern && !tonalGlowEnabled) return false
+        if (!hasRenderablePattern) return false
         return when (target) {
             BackgroundInfographicTarget.PREVIEW -> true
             BackgroundInfographicTarget.HOME ->
@@ -202,37 +193,16 @@ data class BackgroundInfographicConfig(
         }
     }
 
-    fun resetTonalGlowAppearance(keepEnabled: Boolean = tonalGlowEnabled): BackgroundInfographicConfig {
-        return copy(
-            tonalGlowEnabled = keepEnabled,
-            tonalGlowBackgroundColor = null,
-            tonalGlowColor = DEFAULT_TONAL_GLOW_COLOR,
-            tonalGlowIntensity = DEFAULT_TONAL_GLOW_INTENSITY
-        ).sanitized()
-    }
-
     fun sanitized(): BackgroundInfographicConfig {
         val safeOpacity = if (opacity.isFinite()) opacity.coerceIn(MIN_OPACITY, MAX_OPACITY) else DEFAULT_OPACITY
         val safeScale = if (scale.isFinite()) scale.coerceIn(MIN_SCALE, MAX_SCALE) else DEFAULT_SCALE
         val safePath = customImagePath?.trim()?.takeIf { it.isNotEmpty() }
-        val safeGlowBg = tonalGlowBackgroundColor?.let { it or 0xFF000000L }
-        val safeGlowColor = tonalGlowColor or 0xFF000000L
-        val safeGlowIntensity = if (tonalGlowIntensity.isFinite()) {
-            tonalGlowIntensity.coerceIn(MIN_TONAL_GLOW_INTENSITY, MAX_TONAL_GLOW_INTENSITY)
-        } else {
-            DEFAULT_TONAL_GLOW_INTENSITY
-        }
         return copy(
             opacity = safeOpacity,
             scale = safeScale,
-            customImagePath = safePath,
-            tonalGlowBackgroundColor = safeBgColorOrNull(safeGlowBg),
-            tonalGlowColor = safeGlowColor,
-            tonalGlowIntensity = safeGlowIntensity
+            customImagePath = safePath
         )
     }
-
-    private fun safeBgColorOrNull(color: Long?): Long? = color?.let { it or 0xFF000000L }
 
     fun toJson(): JSONObject {
         val clean = sanitized()
@@ -245,14 +215,6 @@ data class BackgroundInfographicConfig(
             put("customImagePath", clean.customImagePath ?: "")
             put("imageFit", clean.imageFit.id)
             put("animateMotion", clean.animateMotion)
-            put("tonalGlowEnabled", clean.tonalGlowEnabled)
-            if (clean.tonalGlowBackgroundColor != null) {
-                put("tonalGlowBackgroundColor", clean.tonalGlowBackgroundColor)
-            } else {
-                put("tonalGlowBackgroundColor", JSONObject.NULL)
-            }
-            put("tonalGlowColor", clean.tonalGlowColor)
-            put("tonalGlowIntensity", clean.tonalGlowIntensity.toDouble())
         }
     }
 
@@ -264,11 +226,6 @@ data class BackgroundInfographicConfig(
         const val MIN_SCALE = 0.75f
         const val MAX_SCALE = 1.45f
         const val DEFAULT_SCALE = 1.0f
-
-        const val DEFAULT_TONAL_GLOW_COLOR = 0xFF4F6DF5L
-        const val MIN_TONAL_GLOW_INTENSITY = 0.0f
-        const val MAX_TONAL_GLOW_INTENSITY = 1.0f
-        const val DEFAULT_TONAL_GLOW_INTENSITY = 0.45f
 
         val DEFAULT = BackgroundInfographicConfig()
 
@@ -282,21 +239,6 @@ data class BackgroundInfographicConfig(
             } else {
                 obj.optBoolean("showLiveMetrics", fallback.animateMotion)
             }
-            val rawGlowEnabled = obj.optBoolean("tonalGlowEnabled", fallback.tonalGlowEnabled)
-            val rawGlowBg = when {
-                !obj.has("tonalGlowBackgroundColor") -> fallback.tonalGlowBackgroundColor
-                obj.isNull("tonalGlowBackgroundColor") -> null
-                else -> obj.optLong("tonalGlowBackgroundColor")
-            }
-            val rawGlowColor = if (obj.has("tonalGlowColor") && !obj.isNull("tonalGlowColor")) {
-                obj.optLong("tonalGlowColor", fallback.tonalGlowColor)
-            } else {
-                fallback.tonalGlowColor
-            }
-            val rawGlowIntensity = obj.optDouble(
-                "tonalGlowIntensity",
-                fallback.tonalGlowIntensity.toDouble()
-            ).toFloat()
             return BackgroundInfographicConfig(
                 style = BackgroundInfographicStyle.fromId(obj.optString("style", fallback.style.id)),
                 scope = BackgroundInfographicScope.fromId(obj.optString("scope", fallback.scope.id)),
@@ -305,11 +247,7 @@ data class BackgroundInfographicConfig(
                 tintWithTheme = obj.optBoolean("tintWithTheme", fallback.tintWithTheme),
                 customImagePath = rawPath.ifBlank { null },
                 imageFit = BackgroundInfographicImageFit.fromId(obj.optString("imageFit", fallback.imageFit.id)),
-                animateMotion = animate,
-                tonalGlowEnabled = rawGlowEnabled,
-                tonalGlowBackgroundColor = rawGlowBg,
-                tonalGlowColor = rawGlowColor,
-                tonalGlowIntensity = rawGlowIntensity
+                animateMotion = animate
             ).sanitized()
         }
     }

@@ -37,8 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 
 /**
@@ -64,9 +63,8 @@ private val BrandFrostBottom = Color(0xFFBFDBFE)
 fun PrepressStudioHeroArtwork(
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isDark = (isLiquid && !isLightTone) || MaterialTheme.colorScheme.background.luminance() < 0.45f
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val foldDash = remember { PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f) }
 
     Canvas(modifier = modifier) {
@@ -270,9 +268,8 @@ fun PrepressStudioHeroArtwork(
 fun EmptyStudioImpositionArtwork(
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isDark = (isLiquid && !isLightTone) || MaterialTheme.colorScheme.background.luminance() < 0.45f
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
 
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = com.example.ui.theme.rememberAnimationSpeedScale()

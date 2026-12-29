@@ -114,8 +114,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.example.model.PageComment
 import com.example.model.PageItem
 import com.example.ui.theme.LocalBackgroundHazeState
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalMaterialBlurRadius
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -123,7 +122,6 @@ import com.example.ui.theme.Material3ExpressiveBlurBackdrop
 import com.example.ui.theme.SafePredictiveBackHandler
 import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.applyAndroid16DialogWindowBlur
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.liveRoundedCornerClip
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
@@ -254,7 +252,7 @@ fun PresentationSlideshowDialog(
         }
 
         val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
-        val isHudBlurActive = LocalIsLiquidTheme.current || LocalMaterialBlurEnabled.current
+        val isHudBlurActive = LocalMaterialBlurEnabled.current
         val stageHazeState = rememberHazeState()
         val theaterBg = Color(0xFF0A0D14)
         val hudSurface = Color(0xFF141926).copy(alpha = if (isHudBlurActive) 0.56f else 0.92f)
@@ -990,8 +988,7 @@ fun ReaderNotesAndCommentsSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colorful = LocalThemeColorfulPalette.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isM3BlurSheet = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurSheet = LocalMaterialBlurEnabled.current
     val sheetBlurPx = LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Speaker Notes, 1 = Comments
     var notesDraft by remember(page.id, page.speakerNotes) { mutableStateOf(page.speakerNotes) }
@@ -1011,33 +1008,25 @@ fun ReaderNotesAndCommentsSheet(
         sheetState = sheetState,
         shape = sheetShape,
         containerColor = when {
-            isLiquid -> Color.Transparent
             isM3BlurSheet -> themedFloatingGlassTintColor(
                 MaterialTheme.colorScheme.surfaceContainerLow,
                 isFloatingBar = false
             )
             else -> MaterialTheme.colorScheme.surfaceContainerLow
         },
-        tonalElevation = if (isLiquid || isM3BlurSheet) 0.dp else 6.dp
+        tonalElevation = if (isM3BlurSheet) 0.dp else 6.dp
     ) {
         val sheetView = androidx.compose.ui.platform.LocalView.current
         androidx.compose.runtime.SideEffect {
             val sheetWindow = (sheetView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
             applyAndroid16DialogWindowBlur(
                 window = sheetWindow,
-                enabled = isLiquid || isM3BlurSheet,
+                enabled = isM3BlurSheet,
                 blurRadiusPx = sheetBlurPx
             )
         }
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (isLiquid) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(sheetShape)
-                        .liquidFrostedPanel(cornerRadius = 28.dp, borderAlpha = 0.32f, isButton = false)
-                )
-            } else if (isM3BlurSheet) {
+            if (isM3BlurSheet) {
                 Material3ExpressiveBlurBackdrop(
                     modifier = Modifier
                         .matchParentSize()
@@ -1292,7 +1281,7 @@ private fun CommentThreadCard(
     onDelete: () -> Unit
 ) {
     val colorful = LocalThemeColorfulPalette.current
-    val isGlassCard = LocalIsLiquidTheme.current || LocalMaterialBlurEnabled.current
+    val isGlassCard = LocalMaterialBlurEnabled.current
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = when {

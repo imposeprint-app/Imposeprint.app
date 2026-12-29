@@ -127,8 +127,6 @@ class UserPreferencesTest {
         assertEquals("إعدادات الاستوديو", com.example.util.LocaleHelper.translate("Studio Settings", "ar"))
 
         assertEquals(10, com.example.util.LocaleHelper.SUPPORTED_LOCALES.size)
-        assertEquals("Brillo Tonal Dinámico", com.example.util.LocaleHelper.translate("Dynamic Tonal Glow", "es"))
-        assertEquals("Brillo Tonal Estático", com.example.util.LocaleHelper.translate("Static Tonal Glow", "es"))
 
         // Verify system-wide default locale was never mutated
         assertEquals(originalSystemLocale, java.util.Locale.getDefault())

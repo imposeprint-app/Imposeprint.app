@@ -52,7 +52,6 @@ import com.example.print.PrinterInkSupply
 import com.example.print.PrinterLiveStatus
 import com.example.print.PrinterPaperTray
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidTheme
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.util.tr
@@ -158,12 +157,10 @@ internal fun PrinterSuppliesAndTraysPanel(
     val hasTrays = capabilities.paperTrays.isNotEmpty()
     if (!hasInk && !hasTrays) return
 
-    val isLiquid = LocalIsLiquidTheme.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val inkContainerColor = com.example.ui.theme.themedSettingsSubCardColor()
     val inkBarTrackColor = when {
-        isLiquid -> if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-        isPureWhite -> Color(0xFFE2E8F0)
+        isPureWhite -> MaterialTheme.colorScheme.outlineVariant
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
 

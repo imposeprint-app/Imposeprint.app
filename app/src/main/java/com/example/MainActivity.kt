@@ -82,12 +82,6 @@ class MainActivity : ComponentActivity() {
             val customPalettes by themePrefs.customPalettes.collectAsStateWithLifecycle()
             val activeCustomPaletteId by themePrefs.activeCustomPaletteId.collectAsStateWithLifecycle()
             val themeRevision by themePrefs.themeRevision.collectAsStateWithLifecycle()
-            val liquidGlowPreset by themePrefs.liquidGlowPreset.collectAsStateWithLifecycle()
-            val liquidGlowIntensity by themePrefs.liquidGlowIntensity.collectAsStateWithLifecycle()
-            val liquidGlowIsDynamic by themePrefs.liquidGlowIsDynamic.collectAsStateWithLifecycle()
-            val liquidParallaxIntensity by themePrefs.liquidParallaxIntensity.collectAsStateWithLifecycle()
-            val liquidBlurRadius by themePrefs.liquidBlurRadius.collectAsStateWithLifecycle()
-            val liquidGlassOpacity by themePrefs.liquidGlassOpacity.collectAsStateWithLifecycle()
             val backgroundInfographicConfig by themePrefs.backgroundInfographicConfig.collectAsStateWithLifecycle()
             val userPreferences by userPrefsManager.userPreferences.collectAsStateWithLifecycle()
 
@@ -100,12 +94,6 @@ class MainActivity : ComponentActivity() {
                     customPalettes = customPalettes,
                     activeCustomPaletteId = activeCustomPaletteId,
                     themeRevision = themeRevision,
-                    glowPreset = liquidGlowPreset,
-                    glowIntensity = liquidGlowIntensity,
-                    isDynamicGlow = liquidGlowIsDynamic,
-                    parallaxIntensity = liquidParallaxIntensity,
-                    blurRadius = liquidBlurRadius,
-                    glassOpacity = liquidGlassOpacity,
                     brightnessOverride = brightnessOverride,
                     materialBlurEnabled = materialBlurEnabled,
                     materialBlurRadius = materialBlurRadius,

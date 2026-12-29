@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -61,20 +62,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
-import com.example.ui.theme.LiveLiquidMeshBackground
 import com.example.ui.theme.LocalBackdropHazeState
 import com.example.ui.theme.LocalBackgroundHazeState
 import com.example.ui.theme.LocalIsLightSystemBars
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidGlowIntensity
-import com.example.ui.theme.LocalLiquidGlowPreset
-import com.example.ui.theme.LocalLiquidTiltOffset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalMaterialBlurRadius
 import com.example.ui.theme.LocalMaterialBlurTintAlpha
-import com.example.ui.theme.LocalLiquidBlurRadius
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
 import com.example.ui.theme.LocalStudioOverlayHost
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -87,7 +82,6 @@ import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.applyAndroid16DialogWindowBlur
 import com.example.ui.theme.expressiveDialogMotion
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.liveRoundedCornerClip
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberExpressiveDialogController
@@ -121,14 +115,12 @@ fun StudioOverlaySlot(
     belowHazeState: HazeState,
     isTopmost: Boolean
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
     val materialBlurRadius = LocalMaterialBlurRadius.current.coerceIn(8f, 48f)
     val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
-    val liquidBlurRadius = LocalLiquidBlurRadius.current
-    val isBlurActive = isLiquid || materialBlurEnabled
+    val isBlurActive = materialBlurEnabled
     val isDarkSurface = MaterialTheme.colorScheme.background.luminance() <= 0.5f
 
     val dialogMotion = rememberExpressiveDialogController()
@@ -203,7 +195,7 @@ fun StudioOverlaySlot(
                 }
             }
 
-            val cornerRimColor = if (isDarkSurface || (isLiquid && !isLightTone)) {
+            val cornerRimColor = if (isDarkSurface) {
                 Color.White.copy(alpha = 0.26f)
             } else {
                 Color.Black.copy(alpha = 0.14f)
@@ -228,21 +220,12 @@ fun StudioOverlaySlot(
                         cornerDpProvider = cornerDpProvider,
                         rimColor = cornerRimColor
                     )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
+                    .absorbBackdropTaps()
             ) {
                 val studioBgHazeState = rememberHazeState()
-                val studioBlurDp = if (isLiquid) {
-                    ((liquidBlurRadius / 75f) * 26f).coerceIn(14f, 28f).dp
-                } else {
-                    materialBlurRadius.coerceIn(12f, 28f).dp
-                }
+                val studioBlurDp = materialBlurRadius.coerceIn(12f, 28f).dp
                 val veilColor = when {
-                    isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.44f) else Color(0xFF060B16).copy(alpha = 0.46f)
-                    isPureWhite -> Color(0xFFF8FAFC).copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
+                    isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
                     isDarkSurface -> Color(0xFF141B26).copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                     else -> MaterialTheme.colorScheme.background.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                 }
@@ -285,17 +268,7 @@ fun StudioOverlaySlot(
                                     performanceMode = HazePerformanceMode.Default
                                 )
                         )
-                        if (isLiquid) {
-                            LiveLiquidMeshBackground(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = if (isLightTone) 0.36f else 0.34f },
-                                preset = LocalLiquidGlowPreset.current,
-                                intensity = LocalLiquidGlowIntensity.current,
-                                tiltOffset = LocalLiquidTiltOffset.current,
-                                overlayAmbientOnly = true
-                            )
-                        } else if (!isPureWhite) {
+                        if (!isPureWhite) {
                             ExpressiveHeaderBackdrop(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -337,7 +310,7 @@ fun StudioOverlaySlot(
         val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
         val canRenderModalBlur = isBlurActive && windowBlurReady && !disableHeavyShaders
-        val baseModalBlurDp = (if (isLiquid) ((liquidBlurRadius / 75f) * 26f).coerceIn(10f, 28f) else materialBlurRadius.coerceAtMost(28f)) * 0.85f
+        val baseModalBlurDp = materialBlurRadius.coerceAtMost(28f) * 0.85f
         val modalBlurDp = baseModalBlurDp.coerceAtLeast(1f).dp
         val baseScrimAlpha = if (isBlurActive) 0.24f else 0.44f
         val modalScrimColor = Color.Black.copy(alpha = baseScrimAlpha)
@@ -456,7 +429,6 @@ fun FullScreenStudioDialog(
         return
     }
 
-    val isLiquid = LocalIsLiquidTheme.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val dialogMotion = rememberExpressiveDialogController()
     val predictiveBackState = rememberPredictiveBackState()
@@ -490,7 +462,7 @@ fun FullScreenStudioDialog(
             }
             applyAndroid16DialogWindowBlur(
                 window = dialogWindow,
-                enabled = isLiquid || materialBlurEnabled,
+                enabled = materialBlurEnabled,
                 blurRadiusPx = blurPx
             )
         }
@@ -581,26 +553,17 @@ fun FullScreenStudioDialog(
                         .zIndex(0f)
                         .hazeSource(studioBgHazeState, zIndex = 0f)
                 ) {
-                    if (isLiquid) {
-                        LiveLiquidMeshBackground(
-                            modifier = Modifier.fillMaxSize(),
-                            preset = LocalLiquidGlowPreset.current,
-                            intensity = LocalLiquidGlowIntensity.current,
-                            tiltOffset = LocalLiquidTiltOffset.current
-                        )
+                    val opaqueBackdrop = if (isPureWhite) {
+                        Color.White
                     } else {
-                        val opaqueBackdrop = if (isPureWhite) {
-                            Color.White
-                        } else {
-                            MaterialTheme.colorScheme.background
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(opaqueBackdrop)
-                        ) {
-                            ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
-                        }
+                        MaterialTheme.colorScheme.background
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(opaqueBackdrop)
+                    ) {
+                        ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
                     }
                 }
 
@@ -624,7 +587,7 @@ fun FullScreenStudioDialog(
 }
 
 /**
- * Shared edge-to-edge Studio Header bar matching the Material 3 Expressive & Liquid Glass design.
+ * Shared edge-to-edge Studio Header bar matching the Material 3 Expressive design.
  * Automatically respects status bar and horizontal cutout safe insets, with 48dp circular touch targets.
  */
 @Composable
@@ -639,11 +602,10 @@ fun FullScreenStudioTopBar(
     navigationTestTag: String = "studio_back_btn",
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
-    val isM3BlurActive = !isLiquid && materialBlurEnabled
+    val isM3BlurActive = materialBlurEnabled
     val adaptive = LocalStudioAdaptiveMetrics.current
     val isCompactHeight = adaptive.isCompactHeight
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
@@ -657,7 +619,6 @@ fun FullScreenStudioTopBar(
         isFloatingBar = true
     )
     val barBorder = when {
-        isLiquid -> BorderStroke(1.1.dp, specularRim)
         isM3BlurActive -> BorderStroke(1.dp, specularRim)
         isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         else -> BorderStroke(1.dp, themedSettingsBorderColor())
@@ -675,13 +636,7 @@ fun FullScreenStudioTopBar(
                     bottom = if (isCompactHeight) 2.dp else 4.dp
                 )
         ) {
-            if (isLiquid) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .liquidFrostedPanel(cornerRadius = 26.dp, borderAlpha = 0.34f, isButton = false, useBackgroundOnly = true)
-                )
-            } else if (isM3BlurActive) {
+            if (isM3BlurActive) {
                 Material3ExpressiveBlurBackdrop(
                     modifier = Modifier.matchParentSize(),
                     cornerRadius = 26.dp,
@@ -695,7 +650,7 @@ fun FullScreenStudioTopBar(
                 shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(if (isCompactHeight) 22.dp else 26.dp),
                 color = barBg,
                 border = barBorder,
-                shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 4.dp,
+                shadowElevation = if (isM3BlurActive) 0.dp else 4.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -777,7 +732,7 @@ fun FullScreenStudioTopBar(
 }
 
 /**
- * Accessible circular button matching Material 3 Expressive (opaque) & Liquid Glass (frosted) chrome.
+ * Accessible circular button matching Material 3 Expressive (opaque) (frosted) chrome.
  * Always enforces a >= 48dp touch target via minimumInteractiveComponentSize() and provides Material ripple feedback.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -798,10 +753,9 @@ fun StudioCircleActionButton(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isSelected)
     val interaction = remember { MutableInteractionSource() }
     val morphShape = rememberExpressiveTouchMorphShape(
@@ -814,10 +768,6 @@ fun StudioCircleActionButton(
     )
 
     val bg = containerTint ?: when {
-        isLiquid -> Color.White.copy(
-            alpha = if (isSelected) (if (isLightTone) 0.74f else 0.30f)
-            else (if (isLightTone) 0.52f else 0.16f)
-        )
         isPureWhite && !isM3BlurActive -> if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.White
         isSelected -> MaterialTheme.colorScheme.primaryContainer
         isM3BlurActive -> themedFloatingGlassTintColor(MaterialTheme.colorScheme.surfaceContainerHigh, isFloatingBar = true)
@@ -826,7 +776,7 @@ fun StudioCircleActionButton(
 
     val resolvedTint = when {
         !enabled -> tint.copy(alpha = 0.34f)
-        isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer
+        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> tint
     }
 
@@ -835,10 +785,10 @@ fun StudioCircleActionButton(
             .minimumInteractiveComponentSize()
             .size(size)
             .tactileSpringPress(interaction, pressedScale = 0.90f)
-            .shadow(elevation = if (isLiquid || isM3BlurActive || !enabled) 0.dp else 2.dp, shape = morphShape)
+            .shadow(elevation = if (isM3BlurActive || !enabled) 0.dp else 2.dp, shape = morphShape)
             .clip(morphShape)
             .then(
-                if ((isLiquid || isM3BlurActive) && (!isSelected || containerTint == null)) {
+                if ((isM3BlurActive) && (!isSelected || containerTint == null)) {
                     Modifier.android16BackdropBlur(
                         cornerRadius = size / 2,
                         shape = morphShape,
@@ -849,10 +799,9 @@ fun StudioCircleActionButton(
                     Modifier
                 }
             )
-            .background(if (enabled) bg else bg.copy(alpha = if (isLiquid) 0.45f else 0.72f), morphShape)
+            .background(if (enabled) bg else bg.copy(alpha = 0.72f), morphShape)
             .then(
                 when {
-                    isLiquid -> Modifier.border(width = 1.dp, brush = specularRim, shape = morphShape)
                     isSelected -> Modifier.border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
@@ -929,16 +878,14 @@ fun StudioGlassCard(
     accentBorder: Color? = null,
     content: @Composable () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
-    val isM3BlurActive = !isLiquid && materialBlurEnabled
+    val isM3BlurActive = materialBlurEnabled
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = accentBorder != null)
 
     val bg = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
     val border = when {
-        isLiquid -> BorderStroke(1.1.dp, specularRim)
         accentBorder != null -> BorderStroke(1.2.dp, accentBorder.copy(alpha = 0.52f))
         isM3BlurActive -> BorderStroke(1.dp, specularRim)
         isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -946,13 +893,7 @@ fun StudioGlassCard(
     }
 
     Box(modifier = modifier) {
-        if (isLiquid) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .liquidFrostedPanel(cornerRadius = cornerRadius, borderAlpha = 0.30f, isButton = false, useBackgroundOnly = true)
-            )
-        } else if (isM3BlurActive) {
+        if (isM3BlurActive) {
             Material3ExpressiveBlurBackdrop(
                 modifier = Modifier.matchParentSize(),
                 cornerRadius = cornerRadius,
@@ -966,7 +907,7 @@ fun StudioGlassCard(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
             color = bg,
             border = border,
-            shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 3.dp,
+            shadowElevation = if (isM3BlurActive) 0.dp else 3.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             content()

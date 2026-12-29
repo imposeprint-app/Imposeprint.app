@@ -109,8 +109,19 @@ fun PageWeaverApp(
     val storageMetrics by viewModel.storageMetrics.collectAsStateWithLifecycle()
 
     val userPrefsManager = remember { UserPreferencesManager.getInstance(context) }
-    var showFirstBootTutorial by remember {
-        mutableStateOf(!userPrefsManager.hasCompletedOnboardingTutorial())
+    val fastOnboardingDone = remember { userPrefsManager.hasCompletedOnboardingTutorialFast() }
+    var onboardingCheckResolved by remember { mutableStateOf(fastOnboardingDone == true) }
+    var showFirstBootTutorial by remember { mutableStateOf(false) }
+    LaunchedEffect(fastOnboardingDone) {
+        if (fastOnboardingDone == true) {
+            onboardingCheckResolved = true
+            return@LaunchedEffect
+        }
+        val completed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            userPrefsManager.hasCompletedOnboardingTutorial()
+        }
+        showFirstBootTutorial = !completed
+        onboardingCheckResolved = true
     }
     var pendingReplayWorkspaceTutorial by remember { mutableStateOf(false) }
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
@@ -332,11 +343,12 @@ fun PageWeaverApp(
         androidx.compose.runtime.withFrameNanos { }
         try {
             focusRequester.requestFocus()
-        } catch (_: Exception) { }
+        } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverApp", "Ignored Exception", ignoredEx) }
     }
 
-    LaunchedEffect(showFirstBootTutorial) {
-        if (!showFirstBootTutorial && !showAutoUpdateDialog) {
+    LaunchedEffect(onboardingCheckResolved, showFirstBootTutorial, showAutoUpdateDialog) {
+        if (onboardingCheckResolved && !showFirstBootTutorial && !showAutoUpdateDialog) {
+            kotlinx.coroutines.delay(1500L)
             val available = InAppUpdaterManager.checkForStartupUpdateNotification(context)
             if (available != null) {
                 startupAvailableUpdate = available
@@ -433,7 +445,7 @@ fun PageWeaverApp(
         val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
         val appBlurAllowed = windowBlurReady && !disableHeavyShaders &&
-            (com.example.ui.theme.LocalIsLiquidTheme.current || com.example.ui.theme.LocalMaterialBlurEnabled.current)
+            (com.example.ui.theme.LocalMaterialBlurEnabled.current)
         val needsTopMostHaze = appBlurAllowed &&
             (isLoading || showFirstBootTutorial || isStagingIncomingShare || incomingStagedFiles.isNotEmpty())
         val needsRootOverlayHaze = appBlurAllowed && overlayHost.entries.isNotEmpty()

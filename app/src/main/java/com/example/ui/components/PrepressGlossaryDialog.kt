@@ -71,8 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.themedCardContainerColor
@@ -200,14 +199,13 @@ fun PrepressGlossaryDialog(
         }
     }
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val dividerColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
     FullScreenStudioDialog(
         onDismissRequest = onDismiss
@@ -256,7 +254,7 @@ fun PrepressGlossaryDialog(
                             Icon(
                                 Icons.Default.Search,
                                 contentDescription = null,
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                                tint = colorful.cyan,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -402,7 +400,7 @@ fun PrepressGlossaryDialog(
                                             ) {
                                                 Surface(
                                                     shape = RoundedCornerShape(13.dp),
-                                                    color = catAccent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.15f),
+                                                    color = catAccent.copy(alpha = 0.15f),
                                                     border = BorderStroke(1.dp, catAccent.copy(alpha = 0.50f)),
                                                     modifier = Modifier.size(40.dp)
                                                 ) {
@@ -410,7 +408,7 @@ fun PrepressGlossaryDialog(
                                                         Icon(
                                                             imageVector = item.icon,
                                                             contentDescription = null,
-                                                            tint = if (isLiquid && !isLightTone) Color.White else catAccent,
+                                                            tint = catAccent,
                                                             modifier = Modifier.size(20.dp)
                                                         )
                                                     }
@@ -469,7 +467,7 @@ fun PrepressGlossaryDialog(
                                                     Spacer(modifier = Modifier.height(10.dp))
                                                     Surface(
                                                         shape = RoundedCornerShape(14.dp),
-                                                        color = catAccent.copy(alpha = if (isLiquid && !isLightTone) 0.22f else 0.12f),
+                                                        color = catAccent.copy(alpha = 0.12f),
                                                         border = BorderStroke(1.dp, catAccent.copy(alpha = 0.50f)),
                                                         modifier = Modifier.fillMaxWidth()
                                                     ) {
@@ -481,7 +479,7 @@ fun PrepressGlossaryDialog(
                                                             Icon(
                                                                 imageVector = Icons.Default.AutoAwesome,
                                                                 contentDescription = null,
-                                                                tint = if (isLiquid && !isLightTone) Color.White else catAccent,
+                                                                tint = catAccent,
                                                                 modifier = Modifier.size(16.dp)
                                                             )
                                                             Text(

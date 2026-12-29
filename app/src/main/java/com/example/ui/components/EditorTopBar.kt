@@ -51,11 +51,11 @@ fun AddPageDropdownMenu(
 ) {
     val haptic = LocalHapticFeedback.current
     val colorful = LocalThemeColorfulPalette.current
-    com.example.ui.theme.LiquidDropdownMenu(
+    com.example.ui.theme.StudioDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest
     ) {
-        com.example.ui.theme.LiquidDropdownMenuItem(
+        com.example.ui.theme.StudioDropdownMenuItem(
             text = { Text(com.example.util.tr("Scan Pages (ML Kit)"), fontWeight = FontWeight.SemiBold) },
             leadingIcon = {
                 Icon(
@@ -71,7 +71,7 @@ fun AddPageDropdownMenu(
             },
             modifier = Modifier.testTag("add_page_menu_scan")
         )
-        com.example.ui.theme.LiquidDropdownMenuItem(
+        com.example.ui.theme.StudioDropdownMenuItem(
             text = { Text(com.example.util.tr("Open Files (PDF, Docs, PPT)"), fontWeight = FontWeight.SemiBold) },
             leadingIcon = {
                 Icon(
@@ -87,7 +87,7 @@ fun AddPageDropdownMenu(
             },
             modifier = Modifier.testTag("add_page_menu_pdfs")
         )
-        com.example.ui.theme.LiquidDropdownMenuItem(
+        com.example.ui.theme.StudioDropdownMenuItem(
             text = { Text(com.example.util.tr("Open Images"), fontWeight = FontWeight.SemiBold) },
             leadingIcon = {
                 Icon(
@@ -104,7 +104,7 @@ fun AddPageDropdownMenu(
             modifier = Modifier.testTag("add_page_menu_images")
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-        com.example.ui.theme.LiquidDropdownMenuItem(
+        com.example.ui.theme.StudioDropdownMenuItem(
             text = { Text(com.example.util.tr("Insert Blank Page"), fontWeight = FontWeight.SemiBold) },
             leadingIcon = {
                 Icon(
@@ -186,13 +186,13 @@ fun EditorLanguageSelectorPill(
             }
         }
 
-        com.example.ui.theme.LiquidDropdownMenu(
+        com.example.ui.theme.StudioDropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false }
         ) {
             com.example.util.LocaleHelper.SUPPORTED_LOCALES.forEach { localeItem ->
                 val isSelected = localeItem.tag.equals(selectedLangTag, ignoreCase = true)
-                com.example.ui.theme.LiquidDropdownMenuItem(
+                com.example.ui.theme.StudioDropdownMenuItem(
                     text = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

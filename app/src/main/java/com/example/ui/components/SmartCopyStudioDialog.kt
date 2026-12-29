@@ -94,8 +94,7 @@ import com.example.print.ScanImageEnhancer
 import com.example.print.ScannerColorMode
 import com.example.print.ScannerInputSource
 import com.example.print.ScannerQuality
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.expressiveSpringExpand
 import com.example.ui.theme.expressiveSpringShrink
 import com.example.ui.theme.rememberIsReducedMotionEnabled
@@ -121,7 +120,7 @@ import java.util.UUID
  * 3. Sticky Bottom Action Dock ("Copy N Pages" + "Edit") anchored safely at thumb reach.
  *
  * Strictly follows Page Weaver's canonical Material 3 Expressive / Full Dark / Full Light themes,
- * reserving frosted glass strictly for Liquid Glass mode.
+ * reserving frosted glass strictly for Expressive mode.
  */
 @Composable
 fun SmartCopyStudioDialog(
@@ -135,14 +134,13 @@ fun SmartCopyStudioDialog(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val reducedMotion = rememberIsReducedMotionEnabled()
 
     val accent = scheme.primary
     val onAccent = scheme.onPrimary
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
     val positive = if (isLightTone) Color(0xFF15803D) else Color(0xFF34D399)
     val trackBg = com.example.ui.theme.themedSettingsSubCardColor()
     val hairline = com.example.ui.theme.themedSettingsBorderColor()

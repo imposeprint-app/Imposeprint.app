@@ -70,11 +70,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.themedButtonBorder
 import com.example.ui.theme.themedButtonColors
@@ -1168,8 +1166,7 @@ fun WhatsNewDialog(
 ) {
     var selectedTabIdx by remember { mutableIntStateOf(0) }
     val currentRelease = RELEASE_HISTORY[selectedTabIdx]
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val isLargeText = LocalDensity.current.fontScale >= 1.25f

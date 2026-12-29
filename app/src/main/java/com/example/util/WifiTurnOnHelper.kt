@@ -47,8 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.ui.theme.ExpressiveAlertDialog
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import kotlinx.coroutines.delay
 
 enum class WifiPromptPurpose {
@@ -78,13 +77,13 @@ object WifiTurnOnHelper {
         val wifiManagerEnabled: Boolean? = runCatching {
             val wm = appCtx.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             wm?.isWifiEnabled
-        }.getOrNull()
+        }.onFailure { com.example.util.AppLogger.d("WifiTurnOnHelper", "Operation failed", it) }.getOrNull()
 
         val hasWifiTransport: Boolean = runCatching {
             val cm = appCtx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val active = cm?.activeNetwork ?: return@runCatching false
             cm.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("WifiTurnOnHelper", "Operation failed", it) }.getOrDefault(false)
 
         return resolveWifiAvailability(
             wifiManagerEnabled = wifiManagerEnabled,
@@ -107,12 +106,12 @@ object WifiTurnOnHelper {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             }
-            val canHandle = runCatching { intent.resolveActivity(pm) != null }.getOrDefault(false)
+            val canHandle = runCatching { intent.resolveActivity(pm) != null }.onFailure { com.example.util.AppLogger.d("WifiTurnOnHelper", "Operation failed", it) }.getOrDefault(false)
             if (canHandle) {
                 val started = runCatching {
                     context.startActivity(intent)
                     true
-                }.getOrDefault(false)
+                }.onFailure { com.example.util.AppLogger.d("WifiTurnOnHelper", "Operation failed", it) }.getOrDefault(false)
                 if (started) return true
             }
         }
@@ -136,10 +135,9 @@ fun WifiRequiredPromptDialog(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val titleColor = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val bodyColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant
+    val isLightTone = LocalIsLightCanvasTone.current
+    val titleColor = scheme.onSurface
+    val bodyColor = scheme.onSurfaceVariant
 
     val latestOnWifiEnabled by rememberUpdatedState(onWifiEnabled)
     var resumeTrigger by remember { mutableIntStateOf(0) }

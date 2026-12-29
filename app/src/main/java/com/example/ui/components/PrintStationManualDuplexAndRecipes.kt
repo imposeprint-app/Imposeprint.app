@@ -81,8 +81,7 @@ import com.example.print.PrintPreflightReport
 import com.example.print.PrintRecipe
 import com.example.ui.theme.ContrastEngine
 import com.example.ui.theme.ExpressiveAlertDialog
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.ensureWcagContrastOver
 import com.example.ui.theme.tactileSpringPress
@@ -92,7 +91,7 @@ import kotlin.math.sin
 
 /**
  * Horizontal 1-tap Print Studio Recipes strip + Save Recipe action.
- * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Liquid Glass).
+ * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Expressive).
  */
 @Composable
 internal fun PrintRecipesStrip(
@@ -104,12 +103,11 @@ internal fun PrintRecipesStrip(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val accent = scheme.primary.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val onAccent = accent.bestContrastingForeground(scheme.onPrimary)
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
     val hairline = com.example.ui.theme.themedSettingsBorderColor()
 
     StudioGlassCard(
@@ -149,7 +147,7 @@ internal fun PrintRecipesStrip(
                     onClick = onRequestSaveRecipe,
                     interactionSource = saveInteraction,
                     shape = CircleShape,
-                    color = if (isLiquid) accent.copy(alpha = if (isLightTone) 0.14f else 0.24f) else scheme.primaryContainer,
+                    color = scheme.primaryContainer,
                     modifier = Modifier
                         .tactileSpringPress(interactionSource = saveInteraction, pressedScale = 0.93f)
                         .testTag("print_recipe_save_button")
@@ -162,14 +160,14 @@ internal fun PrintRecipesStrip(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = if (isLiquid) accent else scheme.onPrimaryContainer,
+                            tint = scheme.onPrimaryContainer,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = tr("Save Current"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (isLiquid) accent else scheme.onPrimaryContainer
+                            color = scheme.onPrimaryContainer
                         )
                     }
                 }
@@ -266,11 +264,10 @@ internal fun PrintPreflightCard(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val accent = scheme.primary.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
 
     val positiveColor = (if (isLightTone) Color(0xFF15803D) else Color(0xFF34D399))
         .ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
@@ -414,7 +411,6 @@ internal fun PrintPreflightCard(
                             alertColor = alertColor,
                             primaryText = primaryText,
                             secondaryText = secondaryText,
-                            isLiquid = isLiquid,
                             onAction = { onQuickAction(issue.quickAction) }
                         )
                     }
@@ -432,12 +428,11 @@ private fun PreflightIssueRow(
     alertColor: Color,
     primaryText: Color,
     secondaryText: Color,
-    isLiquid: Boolean,
     onAction: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val tint = if (issue.severity == PreflightSeverity.ALERT) alertColor else warnColor
-    val rowBg = if (isLiquid) tint.copy(alpha = 0.12f) else com.example.ui.theme.themedSettingsSubCardColor()
+    val rowBg = com.example.ui.theme.themedSettingsSubCardColor()
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = rowBg,

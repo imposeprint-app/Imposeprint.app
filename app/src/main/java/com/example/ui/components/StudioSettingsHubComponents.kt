@@ -76,17 +76,14 @@ import com.example.model.SheetConfig
 import com.example.ui.theme.ContrastEngine
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.ExpressiveStaggeredReveal
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
 import androidx.compose.material3.minimumInteractiveComponentSize
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.ensureWcagContrastOver
-import com.example.ui.theme.getMeshGlowPalette
 import com.example.ui.theme.rememberAnimationSpeedScale
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
@@ -145,18 +142,13 @@ fun VibrantSettingsEditorialHeader(
 ) {
     val adaptiveMetrics = LocalStudioAdaptiveMetrics.current
     val isCompactHeight = adaptiveMetrics.isCompactHeight
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val backBtnBg = themedSettingsSubCardColor()
-    val backBtnBorder = if (isLiquid) {
-        BorderStroke(1.dp, specularRim)
-    } else {
-        BorderStroke(1.dp, themedSettingsBorderColor())
-    }
+    val backBtnBorder = BorderStroke(1.dp, themedSettingsBorderColor())
 
     if (isCompactHeight) {
         Row(
@@ -290,7 +282,7 @@ fun VibrantSettingsEditorialHeader(
  * - Vibrant horizontal pill strip ("All" + each group)
  * - When "All" is selected: crisp, vibrant grouped category cards (tap any group to open its sub-tabs!)
  * - When a specific group pill is tapped OR while searching: shows those vibrant sub-tabs directly in place!
- * - Strictly respects theme boundaries: frosted glass ONLY in Liquid Glass mode, 100% opaque tonal surfaces elsewhere.
+ * - Strictly respects theme boundaries: frosted glass ONLY in Expressive mode, 100% opaque tonal surfaces elsewhere.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -308,22 +300,17 @@ fun StudioSettingsCategoryListView(
 ) {
     val adaptiveMetrics = LocalStudioAdaptiveMetrics.current
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isDarkSurface = (isLiquid && !isLightTone) || MaterialTheme.colorScheme.surface.luminance() < 0.45f
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.45f
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedGroupFilter by remember { mutableStateOf<String?>(null) }
 
-    val liquidPreset = LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(liquidPreset) { getMeshGlowPalette(liquidPreset) }
-
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val sectionLabelColor = when {
-        isLiquid && !isLightTone -> Color(0xFF93C5FD)
         isDarkSurface -> MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
         else -> MaterialTheme.colorScheme.primary.ensureWcagContrastOver(
             MaterialTheme.colorScheme.background,
@@ -336,8 +323,8 @@ fun StudioSettingsCategoryListView(
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = rememberAnimationSpeedScale()
 
-    val activeFilterAccent = if (isLiquid) activeLiquidPalette.primary else MaterialTheme.colorScheme.primary
-    val activeFilterSecondary = if (isLiquid) activeLiquidPalette.secondary else MaterialTheme.colorScheme.tertiary
+    val activeFilterAccent = MaterialTheme.colorScheme.primary
+    val activeFilterSecondary = MaterialTheme.colorScheme.tertiary
 
     val groupedTopLevel = remember(groups) {
         val map = LinkedHashMap<String, MutableList<StudioSettingsGroupSummary>>()
@@ -423,11 +410,11 @@ fun StudioSettingsCategoryListView(
                         }
                     }
 
-                    val isM3BlurHub = !isLiquid && LocalMaterialBlurEnabled.current
+                    val isM3BlurHub = LocalMaterialBlurEnabled.current
                     Surface(
                         shape = overviewShape,
                         color = rowCardBg,
-                        border = if (isLiquid || isM3BlurHub) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
+                        border = if (isM3BlurHub) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
                         modifier = Modifier
                             .fillMaxWidth()
                             .tactileSpringPress(overviewInteraction, pressedScale = 0.985f)
@@ -454,7 +441,6 @@ fun StudioSettingsCategoryListView(
                                 accent = Color(0xFF38BDF8),
                                 secondaryAccent = Color(0xFF6366F1),
                                 isDarkSurface = isDarkSurface,
-                                isLiquid = isLiquid,
                                 isLightTone = isLightTone
                             )
                             Column(
@@ -497,7 +483,7 @@ fun StudioSettingsCategoryListView(
                     Surface(
                         shape = searchShape,
                         color = rowCardBg,
-                        border = if (isLiquid || isM3BlurHub) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
+                        border = if (isM3BlurHub) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 54.dp)
@@ -516,7 +502,6 @@ fun StudioSettingsCategoryListView(
                                 accent = Color(0xFF22D3EE),
                                 secondaryAccent = Color(0xFF3B82F6),
                                 isDarkSurface = isDarkSurface,
-                                isLiquid = isLiquid,
                                 isLightTone = isLightTone,
                                 sizeDp = 36
                             )
@@ -576,7 +561,6 @@ fun StudioSettingsCategoryListView(
                             accent = activeFilterAccent,
                             secondaryAccent = activeFilterSecondary,
                             isDarkSurface = isDarkSurface,
-                            isLiquid = isLiquid,
                             isLightTone = isLightTone,
                             borderColor = rowBorderColor,
                             textColor = titleColor,
@@ -594,7 +578,6 @@ fun StudioSettingsCategoryListView(
                                 accent = grp.accent,
                                 secondaryAccent = grp.secondaryAccent,
                                 isDarkSurface = isDarkSurface,
-                                isLiquid = isLiquid,
                                 isLightTone = isLightTone,
                                 borderColor = rowBorderColor,
                                 textColor = titleColor,
@@ -635,11 +618,11 @@ fun StudioSettingsCategoryListView(
                     ) {
                         if (activeView != "all_groups") {
                             if (groupedFilteredSubItems.isEmpty()) {
-                                val isM3BlurEmpty = !isLiquid && LocalMaterialBlurEnabled.current
+                                val isM3BlurEmpty = LocalMaterialBlurEnabled.current
                                 Surface(
                                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                                     color = rowCardBg,
-                                    border = if (isLiquid || isM3BlurEmpty) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
+                                    border = if (isM3BlurEmpty) BorderStroke(1.dp, specularRim) else BorderStroke(1.dp, rowBorderColor),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
@@ -677,7 +660,6 @@ fun StudioSettingsCategoryListView(
                                         titleColor = titleColor,
                                         subColor = subColor,
                                         isDarkSurface = isDarkSurface,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         specularRim = specularRim,
                                         onSelectItem = { item ->
@@ -718,10 +700,10 @@ fun StudioSettingsCategoryListView(
                                                     val isGroupSelected = selectedIndex != null && categories.any {
                                                         it.index == selectedIndex && it.groupId == grp.groupId
                                                     }
-                                                    val isM3BlurGroup = !isLiquid && LocalMaterialBlurEnabled.current
+                                                    val isM3BlurGroup = LocalMaterialBlurEnabled.current
                                                     val rowBorder = when {
                                                         isGroupSelected -> BorderStroke(1.5.dp, grp.accent)
-                                                        isLiquid || isM3BlurGroup -> BorderStroke(1.dp, specularRim)
+                                                        isM3BlurGroup -> BorderStroke(1.dp, specularRim)
                                                         else -> BorderStroke(1.dp, rowBorderColor)
                                                     }
                                                     val pillFg = (if (isDarkSurface) grp.accent else grp.secondaryAccent)
@@ -762,7 +744,6 @@ fun StudioSettingsCategoryListView(
                                                                         accent = grp.accent,
                                                                         secondaryAccent = grp.secondaryAccent,
                                                                         isDarkSurface = isDarkSurface,
-                                                                        isLiquid = isLiquid,
                                                                         isLightTone = isLightTone,
                                                                         sizeDp = 36
                                                                     )
@@ -817,10 +798,10 @@ fun StudioSettingsCategoryListView(
                                             val isGroupSelected = selectedIndex != null && categories.any {
                                                 it.index == selectedIndex && it.groupId == grp.groupId
                                             }
-                                            val isM3BlurGroup = !isLiquid && LocalMaterialBlurEnabled.current
+                                            val isM3BlurGroup = LocalMaterialBlurEnabled.current
                                             val rowBorder = when {
                                                 isGroupSelected -> BorderStroke(1.5.dp, grp.accent)
-                                                isLiquid || isM3BlurGroup -> BorderStroke(1.dp, specularRim)
+                                                isM3BlurGroup -> BorderStroke(1.dp, specularRim)
                                                 else -> BorderStroke(1.dp, rowBorderColor)
                                             }
                                             val pillFg = (if (isDarkSurface) grp.accent else grp.secondaryAccent)
@@ -860,7 +841,6 @@ fun StudioSettingsCategoryListView(
                                                             accent = grp.accent,
                                                             secondaryAccent = grp.secondaryAccent,
                                                             isDarkSurface = isDarkSurface,
-                                                            isLiquid = isLiquid,
                                                             isLightTone = isLightTone
                                                         )
                                                         Column(
@@ -936,16 +916,14 @@ fun StudioSettingsGroupSubHubView(
 ) {
     val adaptiveMetrics = LocalStudioAdaptiveMetrics.current
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isDarkSurface = (isLiquid && !isLightTone) || MaterialTheme.colorScheme.surface.luminance() < 0.45f
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.45f
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val sectionLabelColor = when {
-        isLiquid && !isLightTone -> Color(0xFF93C5FD)
         isDarkSurface -> MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
         else -> MaterialTheme.colorScheme.primary.ensureWcagContrastOver(
             MaterialTheme.colorScheme.background,
@@ -982,7 +960,6 @@ fun StudioSettingsGroupSubHubView(
                     titleColor = titleColor,
                     subColor = subColor,
                     isDarkSurface = isDarkSurface,
-                    isLiquid = isLiquid,
                     isLightTone = isLightTone,
                     specularRim = specularRim,
                     onSelectItem = { item ->
@@ -1008,7 +985,6 @@ private fun VibrantSettingsSectionStack(
     titleColor: Color,
     subColor: Color,
     isDarkSurface: Boolean,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     specularRim: Brush,
     onSelectItem: (StudioSettingsCategorySummary) -> Unit
@@ -1042,14 +1018,14 @@ private fun VibrantSettingsSectionStack(
                             val idx = rowIdx * 2 + colIdx
                             val isSelected = selectedIndex == item.index
                             val interaction = remember { MutableInteractionSource() }
-                            val isM3BlurRow = !isLiquid && LocalMaterialBlurEnabled.current
+                            val isM3BlurRow = LocalMaterialBlurEnabled.current
                             val containerBg = when {
-                                isSelected && !isLiquid -> MaterialTheme.colorScheme.secondaryContainer
+                                isSelected -> MaterialTheme.colorScheme.secondaryContainer
                                 else -> rowCardBg
                             }
                             val rowBorder = when {
                                 isSelected -> BorderStroke(1.5.dp, item.accent)
-                                isLiquid || isM3BlurRow -> BorderStroke(1.dp, specularRim)
+                                isM3BlurRow -> BorderStroke(1.dp, specularRim)
                                 else -> BorderStroke(1.dp, rowBorderColor)
                             }
                             val readableAccent = item.accent.ensureWcagContrastOver(containerBg, ContrastEngine.WCAG_UI_COMPONENT_AA)
@@ -1103,7 +1079,6 @@ private fun VibrantSettingsSectionStack(
                                                     accent = readableAccent,
                                                     secondaryAccent = readableSecondary,
                                                     isDarkSurface = isDarkSurface,
-                                                    isLiquid = isLiquid,
                                                     isLightTone = isLightTone,
                                                     sizeDp = 38
                                                 )
@@ -1153,14 +1128,14 @@ private fun VibrantSettingsSectionStack(
                 val isSelected = selectedIndex == item.index
                 val interaction = remember { MutableInteractionSource() }
                 val itemShape = segmentedRowShape(idx, items.size)
-                val isM3BlurRow = !isLiquid && LocalMaterialBlurEnabled.current
+                val isM3BlurRow = LocalMaterialBlurEnabled.current
                 val containerBg = when {
-                    isSelected && !isLiquid -> MaterialTheme.colorScheme.secondaryContainer
+                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
                     else -> rowCardBg
                 }
                 val rowBorder = when {
                     isSelected -> BorderStroke(1.5.dp, item.accent)
-                    isLiquid || isM3BlurRow -> BorderStroke(1.dp, specularRim)
+                    isM3BlurRow -> BorderStroke(1.dp, specularRim)
                     else -> BorderStroke(1.dp, rowBorderColor)
                 }
                 val readableAccent = item.accent.ensureWcagContrastOver(containerBg, ContrastEngine.WCAG_UI_COMPONENT_AA)
@@ -1213,7 +1188,6 @@ private fun VibrantSettingsSectionStack(
                                 accent = readableAccent,
                                 secondaryAccent = readableSecondary,
                                 isDarkSurface = isDarkSurface,
-                                isLiquid = isLiquid,
                                 isLightTone = isLightTone
                             )
                         }
@@ -1264,12 +1238,11 @@ private fun VibrantSettingsIconBadge(
     accent: Color,
     secondaryAccent: Color,
     isDarkSurface: Boolean,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     sizeDp: Int = 40
 ) {
     val badgeShape = RoundedCornerShape(13.dp)
-    val bgBrush = if (isDarkSurface && !(isLiquid && isLightTone)) {
+    val bgBrush = if (isDarkSurface) {
         Brush.linearGradient(
             colors = listOf(
                 accent.copy(alpha = 0.24f),
@@ -1284,7 +1257,7 @@ private fun VibrantSettingsIconBadge(
             )
         )
     }
-    val iconTint = if (isDarkSurface && !(isLiquid && isLightTone)) {
+    val iconTint = if (isDarkSurface) {
         accent
     } else {
         secondaryAccent
@@ -1323,7 +1296,6 @@ private fun VibrantPillChip(
     accent: Color,
     secondaryAccent: Color,
     isDarkSurface: Boolean,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     borderColor: Color,
     textColor: Color,

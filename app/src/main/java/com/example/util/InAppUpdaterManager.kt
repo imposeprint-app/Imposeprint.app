@@ -189,10 +189,6 @@ sealed class ApkDownloadState {
         val apkFile: File,
         val progressPercent: Int = 90
     ) : ApkDownloadState()
-    data class PermissionRequired(
-        val apkFile: File,
-        val versionTag: String
-    ) : ApkDownloadState()
     data class PackageConflict(
         val apkFile: File,
         val versionTag: String,
@@ -350,30 +346,8 @@ object InAppUpdaterManager {
     }
 
     // -------------------------------------------------------------------------
-    // Install Permission & System Settings Intents
+    // System Settings Intents
     // -------------------------------------------------------------------------
-
-    fun canRequestPackageInstalls(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
-        } else {
-            true
-        }
-    }
-
-    fun createUnknownSourcesSettingsIntent(context: Context): Intent {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        } else {
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:${context.packageName}")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    }
 
     fun createUninstallCurrentAppIntent(context: Context): Intent {
         return Intent(
@@ -609,7 +583,7 @@ object InAppUpdaterManager {
         val skippedReasons = mutableListOf<String>()
 
         for (rawPage in rawPages) {
-            val root = runCatching { SimpleJsonParser.parse(rawPage) }.getOrElse {
+            val root = runCatching { SimpleJsonParser.parse(rawPage) }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrElse {
                 return UpdateCheckResult.Error(
                     channel = channel,
                     message = "Received malformed release metadata from GitHub."
@@ -929,7 +903,7 @@ object InAppUpdaterManager {
 
     private fun parseIsoTimestampEpochMs(iso: String): Long {
         if (iso.isBlank()) return 0L
-        return runCatching { Instant.parse(iso.trim()).toEpochMilli() }.getOrDefault(0L)
+        return runCatching { Instant.parse(iso.trim()).toEpochMilli() }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrDefault(0L)
     }
 
     internal fun parseNextLinkHeader(linkHeader: String?): String? {
@@ -1022,7 +996,7 @@ object InAppUpdaterManager {
         val ts = prefs.getLong("$KEY_CACHE_TS_PREFIX$cacheKey", 0L)
         val parsedPages = runCatching {
             SimpleJsonParser.parse(rawJoined).asArrOrNull()?.items?.mapNotNull { it.asStringOrNull() }
-        }.getOrNull() ?: return null
+        }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrNull() ?: return null
         val entry = CachedFeedEntry(parsedPages, etag, ts)
         synchronized(cacheLock) {
             memoryCache[cacheKey] = entry
@@ -1124,7 +1098,7 @@ object InAppUpdaterManager {
             // Check if a matching interrupted download exists to resume cleanly
             var resumeOffset = 0L
             if (activePartialFile.exists() && activeMetaFile.exists()) {
-                val savedUrl = runCatching { activeMetaFile.readText().trim() }.getOrDefault("")
+                val savedUrl = runCatching { activeMetaFile.readText().trim() }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrDefault("")
                 val len = activePartialFile.length()
                 if (savedUrl == downloadUrl && len > 0L && (expectedSizeBytes <= 0L || len < expectedSizeBytes)) {
                     resumeOffset = len
@@ -1309,28 +1283,19 @@ object InAppUpdaterManager {
                 ApkCompatibilityCheck.Compatible -> Unit
             }
 
-            if (!canRequestPackageInstalls(context)) {
-                emitState(ApkDownloadState.PermissionRequired(targetApkFile, versionTag))
+            if (!autoInstall) {
+                emitState(ApkDownloadState.ReadyToInstall(targetApkFile, installerLaunched = false))
                 return@withContext
             }
-
-            if (autoInstall) {
-                emitState(ApkDownloadState.Installing(targetApkFile, 96))
-                delay(150L)
-                val launchResult = withContext(uiDispatcher) {
-                    installApkFileWithError(context, targetApkFile)
-                }
-                if (launchResult == null) {
-                    emitState(ApkDownloadState.ReadyToInstall(targetApkFile, installerLaunched = true))
-                } else {
-                    emitState(ApkDownloadState.Error(launchResult))
-                }
-            } else {
+            val savedPath = exportApkToDownloads(context, targetApkFile)
+            if (savedPath != null) {
                 emitState(ApkDownloadState.ReadyToInstall(targetApkFile, installerLaunched = false))
+            } else {
+                emitState(ApkDownloadState.Error("Unable to save update APK to Downloads. Use the release page link to download."))
             }
         } catch (ce: CancellationException) {
-            runCatching { partialFile?.delete() }
-            runCatching { partialMetaFile?.delete() }
+            runCatching { partialFile?.delete() }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }
+            runCatching { partialMetaFile?.delete() }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }
             throw ce
         } catch (e: Exception) {
             // Keep .part and .part.meta on network interruption so retry can resume cleanly
@@ -1385,14 +1350,14 @@ object InAppUpdaterManager {
     }
 
     internal fun isAllowedUrl(urlStr: String, allowLoopbackHttp: Boolean): Boolean {
-        val parsed = runCatching { URL(urlStr) }.getOrNull() ?: return false
+        val parsed = runCatching { URL(urlStr) }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrNull() ?: return false
         if (parsed.protocol.equals("https", ignoreCase = true)) return true
         if (allowLoopbackHttp && parsed.protocol.equals("http", ignoreCase = true)) {
             val host = parsed.host
             val isLoopback = host.equals("localhost", ignoreCase = true) ||
                 host == "127.0.0.1" ||
                 host == "::1" ||
-                runCatching { InetAddress.getByName(host).isLoopbackAddress }.getOrDefault(false)
+                runCatching { InetAddress.getByName(host).isLoopbackAddress }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrDefault(false)
             return isLoopback
         }
         return false
@@ -1405,7 +1370,7 @@ object InAppUpdaterManager {
                 val header = ByteArray(2)
                 stream.read(header) == 2 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()
             }
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }.getOrDefault(false)
     }
 
     internal fun computeFileSha256(file: File): String {
@@ -1556,7 +1521,7 @@ object InAppUpdaterManager {
                     resolver.update(uri, values, null, null)
                     "Downloads/ImposePrint/${apkFile.name}"
                 } catch (e: Exception) {
-                    runCatching { resolver.delete(uri, null, null) }
+                    runCatching { resolver.delete(uri, null, null) }.onFailure { com.example.util.AppLogger.d("InAppUpdaterManager", "Operation failed", it) }
                     throw e
                 }
             } else {
@@ -1571,54 +1536,6 @@ object InAppUpdaterManager {
         }
     }
 
-    fun installApkFile(context: Context, apkFile: File): Boolean {
-        return installApkFileWithError(context, apkFile) == null
-    }
-
-    /**
-     * Launches the Android system package installer directly without fragile resolveActivity()
-     * filtering (which returns null on Android 11+/MIUI without explicit package queries).
-     */
-    fun installApkFileWithError(context: Context, apkFile: File): String? {
-        if (!apkFile.exists()) return "Update APK file is missing. Please download again."
-        if (!canRequestPackageInstalls(context)) {
-            return "Install permission not granted. Enable 'Allow from this source' in Settings."
-        }
-        return try {
-            val authority = "${context.packageName}.fileprovider"
-            val apkUri: Uri = FileProvider.getUriForFile(context, authority, apkFile)
-            val activityContext = findActivity(context)
-            val launcherContext = activityContext ?: context
-
-            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(apkUri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (activityContext == null) {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            }
-
-            try {
-                launcherContext.startActivity(viewIntent)
-                null
-            } catch (_: Exception) {
-                @Suppress("DEPRECATION")
-                val installPkgIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-                    data = apkUri
-                    putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
-                    putExtra(Intent.EXTRA_RETURN_RESULT, false)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    if (activityContext == null) {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                }
-                launcherContext.startActivity(installPkgIntent)
-                null
-            }
-        } catch (e: Exception) {
-            "Could not open Android installer: ${e.localizedMessage ?: "No APK installer found"}"
-        }
-    }
 
     private fun findActivity(context: Context): Activity? {
         var ctx: Context? = context

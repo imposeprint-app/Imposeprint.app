@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import com.example.ui.theme.liquidFrostedPanel
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -74,12 +73,9 @@ import com.example.model.SheetConfig
 import com.example.ui.theme.ContrastEngine
 import com.example.ui.theme.ExpressiveButtonGroup
 import com.example.ui.theme.ExpressiveMorphSurface
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
-import com.example.ui.theme.LocalLiquidGlowPreset
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.ensureWcagContrastOver
-import com.example.ui.theme.getMeshGlowPalette
 import com.example.util.PdfExporter
 import com.example.util.SheetExportFilter
 
@@ -106,15 +102,12 @@ fun DirectPrintDialog(
     onSharePrintPass: ((SheetExportFilter) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val liquidPreset = LocalLiquidGlowPreset.current
-    val liquidPalette = remember(liquidPreset) { getMeshGlowPalette(liquidPreset) }
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
 
-    val primaryTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryTextColor = MaterialTheme.colorScheme.onSurface
+    val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val dialogBorderColor = com.example.ui.theme.themedSettingsBorderColor()
     val doneGreen = colorful.emerald.ensureWcagContrastOver(MaterialTheme.colorScheme.surface, ContrastEngine.WCAG_UI_COMPONENT_AA)
     val onDoneGreen = doneGreen.bestContrastingForeground()
@@ -196,9 +189,6 @@ fun DirectPrintDialog(
                 val isLandscapeWide = maxWidth > maxHeight && maxWidth >= 520.dp
                 val isSmallLandscapeHeight = maxHeight < 440.dp
 
-                val liquidPresetId = LocalLiquidGlowPreset.current
-                val activeLiquidPalette = remember(liquidPresetId) { getMeshGlowPalette(liquidPresetId) }
-
                 val docInfoBanner: @Composable () -> Unit = {
                     StudioGlassCard(
                         cornerRadius = 22.dp,
@@ -230,20 +220,17 @@ fun DirectPrintDialog(
                                 PrintInfoChip(
                                     icon = Icons.Default.Layers,
                                     label = "${com.example.util.tr(config.layoutMode.label)} • ${if (config.impositionOrder == ImpositionOrder.BOOKLET) com.example.util.tr("Booklet") else config.paperSize.name}",
-                                    isLiquid = isLiquid,
                                     isLightTone = isLightTone
                                 )
                                 PrintInfoChip(
                                     icon = Icons.Default.Reorder,
                                     label = "$totalSheets ${com.example.util.tr(if (totalSheets != 1) "sheets" else "Sheet")}",
-                                    isLiquid = isLiquid,
                                     isLightTone = isLightTone
                                 )
                                 if (config.isEcoMode) {
                                     PrintInfoChip(
                                         icon = Icons.Default.AutoMode,
                                         label = com.example.util.tr("Eco Monochrome"),
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         tint = colorful.emerald
                                     )
@@ -313,9 +300,9 @@ fun DirectPrintDialog(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (selectedFilter == SheetExportFilter.ALL) {
-                            if (isLiquid) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.secondaryContainer
+                            MaterialTheme.colorScheme.secondaryContainer
                         } else {
-                            if (isLiquid) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.tertiaryContainer
+                            MaterialTheme.colorScheme.tertiaryContainer
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -450,7 +437,6 @@ fun DirectPrintDialog(
                         sheetPreviewText = "${com.example.util.tr("Sheets")}: 1 - $totalSheets",
                         isSelected = selectedFilter == SheetExportFilter.ALL,
                         onClick = { selectedFilter = SheetExportFilter.ALL },
-                        isLiquid = isLiquid,
                         isLightTone = isLightTone,
                         accentColor = colorful.cyan,
                         testTag = "option_all_sheets"
@@ -468,7 +454,6 @@ fun DirectPrintDialog(
                         },
                         isSelected = selectedFilter == SheetExportFilter.FRONT_ONLY,
                         onClick = { selectedFilter = SheetExportFilter.FRONT_ONLY },
-                        isLiquid = isLiquid,
                         isLightTone = isLightTone,
                         accentColor = colorful.emerald,
                         testTag = "option_odd_sheets"
@@ -487,7 +472,6 @@ fun DirectPrintDialog(
                         isSelected = selectedFilter == SheetExportFilter.BACK_ONLY,
                         enabled = evenCount > 0,
                         onClick = { selectedFilter = SheetExportFilter.BACK_ONLY },
-                        isLiquid = isLiquid,
                         isLightTone = isLightTone,
                         accentColor = colorful.violet,
                         testTag = "option_even_sheets"
@@ -506,7 +490,6 @@ fun DirectPrintDialog(
                         isSelected = selectedFilter == SheetExportFilter.REVERSE_BACK_ONLY,
                         enabled = evenCount > 0,
                         onClick = { selectedFilter = SheetExportFilter.REVERSE_BACK_ONLY },
-                        isLiquid = isLiquid,
                         isLightTone = isLightTone,
                         accentColor = colorful.amber,
                         testTag = "option_alternate_sheets"
@@ -525,8 +508,8 @@ fun DirectPrintDialog(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (isLiquid) activeLiquidPalette.secondary.copy(alpha = 0.20f) else MaterialTheme.colorScheme.primaryContainer,
-                                border = BorderStroke(1.dp, (if (isLiquid) activeLiquidPalette.primary else colorful.cyan).copy(alpha = 0.45f)),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                border = BorderStroke(1.dp, colorful.cyan.copy(alpha = 0.45f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -552,7 +535,7 @@ fun DirectPrintDialog(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (isLiquid) doneGreen.copy(alpha = 0.18f) else MaterialTheme.colorScheme.secondaryContainer,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
                                 border = BorderStroke(1.dp, doneGreen.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -594,7 +577,6 @@ fun DirectPrintDialog(
                                 pass1Done = true
                             }
                         },
-                        isLiquid = isLiquid,
                         isLightTone = isLightTone,
                         testTag = "wizard_print_odd_button"
                     )
@@ -604,13 +586,13 @@ fun DirectPrintDialog(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (pass1Done && !pass2Done) {
-                            if (isLiquid) activeLiquidPalette.secondary.copy(alpha = if (isLightTone) 0.16f else 0.28f) else MaterialTheme.colorScheme.primaryContainer
+                            MaterialTheme.colorScheme.primaryContainer
                         } else {
                             com.example.ui.theme.themedSettingsSubCardColor()
                         },
                         border = BorderStroke(
                             if (pass1Done && !pass2Done) 2.dp else 1.dp,
-                            if (pass1Done && !pass2Done) (if (isLiquid) activeLiquidPalette.primary else colorful.cyan) else dialogBorderColor
+                            if (pass1Done && !pass2Done) colorful.cyan else dialogBorderColor
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -621,7 +603,7 @@ fun DirectPrintDialog(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = if (isLiquid && !isLightTone) activeLiquidPalette.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.primaryContainer,
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -657,11 +639,11 @@ fun DirectPrintDialog(
 
                 val step3Card: @Composable () -> Unit = {
                     val step3SurfaceBg = com.example.ui.theme.themedSettingsSubCardColor()
-                    val stdBtnBg = if (isLiquid && !isLightTone) activeLiquidPalette.primary.copy(alpha = 0.34f) else MaterialTheme.colorScheme.primaryContainer
+                    val stdBtnBg = MaterialTheme.colorScheme.primaryContainer
                     val stdBtnFg = stdBtnBg.bestContrastingForeground(MaterialTheme.colorScheme.onPrimaryContainer)
-                    val altBtnBg = if (isLiquid && !isLightTone) activeLiquidPalette.secondary.copy(alpha = 0.56f) else MaterialTheme.colorScheme.primary
+                    val altBtnBg = MaterialTheme.colorScheme.primary
                     val altBtnFg = altBtnBg.bestContrastingForeground(MaterialTheme.colorScheme.onPrimary)
-                    val badgeSurfaceBg = if (pass2Done) doneGreen else if (isLiquid && !isLightTone) activeLiquidPalette.primary.copy(alpha = 0.32f) else MaterialTheme.colorScheme.primaryContainer
+                    val badgeSurfaceBg = if (pass2Done) doneGreen else MaterialTheme.colorScheme.primaryContainer
                     val badgeSurfaceFg = badgeSurfaceBg.bestContrastingForeground()
 
                     Surface(
@@ -925,19 +907,18 @@ private fun PrintOptionCard(
     isSelected: Boolean,
     enabled: Boolean = true,
     onClick: () -> Unit,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     testTag: String
 ) {
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
-    val primaryText = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
     val backgroundColor = when {
         isPureWhite -> if (isSelected) accentColor.copy(alpha = 0.08f) else Color.White
         !enabled -> com.example.ui.theme.themedSettingsSubCardColor().copy(alpha = 0.55f)
-        isSelected -> if (isLiquid) accentColor.copy(alpha = if (isLightTone) 0.18f else 0.24f) else MaterialTheme.colorScheme.primaryContainer
+        isSelected -> MaterialTheme.colorScheme.primaryContainer
         else -> com.example.ui.theme.themedSettingsSubCardColor()
     }
     val safeAccent = accentColor.ensureWcagContrastOver(MaterialTheme.colorScheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
@@ -1044,19 +1025,16 @@ private fun DuplexWizardStepCard(
     buttonLabel: String,
     isCompleted: Boolean = false,
     onAction: () -> Unit,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     testTag: String
 ) {
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val stepLiquidPreset = LocalLiquidGlowPreset.current
-    val stepLiquidPalette = remember(stepLiquidPreset) { getMeshGlowPalette(stepLiquidPreset) }
-    val primaryText = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
     val doneGreen = colorful.emerald.ensureWcagContrastOver(MaterialTheme.colorScheme.surface, ContrastEngine.WCAG_UI_COMPONENT_AA)
-    val badgeBg = if (isCompleted) doneGreen else if (isLiquid && !isLightTone) stepLiquidPalette.primary.copy(alpha = 0.30f) else MaterialTheme.colorScheme.primaryContainer
+    val badgeBg = if (isCompleted) doneGreen else MaterialTheme.colorScheme.primaryContainer
     val badgeFg = badgeBg.bestContrastingForeground(MaterialTheme.colorScheme.onPrimaryContainer)
-    val btnBg = if (isCompleted) doneGreen else if (isLiquid && !isLightTone) stepLiquidPalette.secondary.copy(alpha = 0.52f) else MaterialTheme.colorScheme.primary
+    val btnBg = if (isCompleted) doneGreen else MaterialTheme.colorScheme.primary
     val btnFg = btnBg.bestContrastingForeground(MaterialTheme.colorScheme.onPrimary)
 
     Surface(
@@ -1141,19 +1119,18 @@ private fun DuplexWizardStepCard(
 private fun PrintInfoChip(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    isLiquid: Boolean,
     isLightTone: Boolean = false,
     tint: Color? = null
 ) {
-    val defaultText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val defaultText = MaterialTheme.colorScheme.onSurfaceVariant
     val safeTint = tint?.ensureWcagContrastOver(MaterialTheme.colorScheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA) ?: defaultText
 
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(
             1.dp,
-            if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.14f) else com.example.ui.theme.themedSettingsBorderColor()
+            com.example.ui.theme.themedSettingsBorderColor()
         )
     ) {
         Row(

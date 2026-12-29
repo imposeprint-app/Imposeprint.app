@@ -118,7 +118,6 @@ import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.tactileSpringPress
@@ -160,8 +159,7 @@ fun SheetCanvasView(
     val pagerState = rememberPagerState(pageCount = { sheets.size })
     val coroutineScope = rememberCoroutineScope()
 
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
@@ -228,28 +226,25 @@ fun SheetCanvasView(
                 .padding(vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
-                val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+                val isM3BlurActive = LocalMaterialBlurEnabled.current
                 val pillBg = themedFloatingGlassTintColor(
                     defaultColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     isFloatingBar = true
                 )
                 val centerPillBg = when {
-                    isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.72f else 0.24f)
                     isPureWhite -> colorful.primary.copy(alpha = 0.12f)
                     else -> MaterialTheme.colorScheme.primaryContainer
                 }
                 val pillSpecularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
                 val pillBorder = when {
-                    isLiquid || isM3BlurActive -> BorderStroke(1.1.dp, pillSpecularRim)
+                    isM3BlurActive -> BorderStroke(1.1.dp, pillSpecularRim)
                     isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f))
                 }
                 val pagerTextColor = when {
-                    isLiquid && !isLightTone -> Color.White
                     else -> MaterialTheme.colorScheme.onPrimaryContainer
                 }
                 val chevronActiveTint = when {
-                    isLiquid && !isLightTone -> Color.White
                     else -> MaterialTheme.colorScheme.primary
                 }
 
@@ -270,9 +265,8 @@ fun SheetCanvasView(
                     shape = CircleShape,
                     color = pillBg,
                     border = pillBorder,
-                    shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 4.dp,
+                    shadowElevation = if (isM3BlurActive) 0.dp else 4.dp,
                     modifier = when {
-                        isLiquid -> Modifier.liquidFrostedPanel(cornerRadius = 24.dp, isButton = false, useBackgroundOnly = true)
                         isM3BlurActive -> Modifier.android16BackdropBlur(
                             cornerRadius = 24.dp,
                             shape = CircleShape,
@@ -296,7 +290,7 @@ fun SheetCanvasView(
                                     interactionSource = prevInteraction,
                                     enabled = canGoPrev,
                                     pressedScale = 0.90f,
-                                    liquidHighlightAlpha = 0.14f
+                                    specularHighlightAlpha = 0.14f
                                 )
                                 .clip(CircleShape)
                                 .clickable(
@@ -315,7 +309,7 @@ fun SheetCanvasView(
                                 tint = if (canGoPrev) {
                                     chevronActiveTint
                                 } else {
-                                    (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.32f)
+                                    (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.32f)
                                 },
                                 modifier = Modifier.size(20.dp)
                             )
@@ -329,7 +323,7 @@ fun SheetCanvasView(
                                 .tactileSpringPress(
                                     interactionSource = pillInteraction,
                                     pressedScale = 0.94f,
-                                    liquidHighlightAlpha = 0.14f
+                                    specularHighlightAlpha = 0.14f
                                 )
                                 .clip(CircleShape)
                                 .clickable(
@@ -398,7 +392,7 @@ fun SheetCanvasView(
                                     interactionSource = nextInteraction,
                                     enabled = canGoNext,
                                     pressedScale = 0.90f,
-                                    liquidHighlightAlpha = 0.14f
+                                    specularHighlightAlpha = 0.14f
                                 )
                                 .clip(CircleShape)
                                 .clickable(
@@ -417,7 +411,7 @@ fun SheetCanvasView(
                                 tint = if (canGoNext) {
                                     chevronActiveTint
                                 } else {
-                                    (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.32f)
+                                    (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.32f)
                                 },
                                 modifier = Modifier.size(20.dp)
                             )
@@ -433,31 +427,28 @@ fun SheetCanvasView(
                         ?: distinctPagesOnCurrentSheet[1].id
                     val swapInteraction = remember { MutableInteractionSource() }
                     val swapContentColor = when {
-                        isLiquid -> if (isLightTone) MaterialTheme.colorScheme.onSurface else Color.White
                         else -> MaterialTheme.colorScheme.onPrimary
                     }
                     Surface(
                         shape = CircleShape,
                         color = when {
-                            isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.68f) else Color(0xFF475569).copy(alpha = 0.54f)
                             isM3BlurActive -> themedFloatingGlassTintColor(MaterialTheme.colorScheme.primary, isFloatingBar = true)
                             else -> MaterialTheme.colorScheme.primary
                         },
                         border = when {
-                            isLiquid || isM3BlurActive -> BorderStroke(1.1.dp, pillSpecularRim)
+                            isM3BlurActive -> BorderStroke(1.1.dp, pillSpecularRim)
                             else -> null
                         },
-                        shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 4.dp,
+                        shadowElevation = if (isM3BlurActive) 0.dp else 4.dp,
                         modifier = Modifier
                             .tactileSpringPress(
                                 interactionSource = swapInteraction,
                                 pressedScale = 0.94f,
-                                liquidHighlightAlpha = 0.14f
+                                specularHighlightAlpha = 0.14f
                             )
                             .defaultMinSize(minHeight = 44.dp)
                             .then(
                                 when {
-                                    isLiquid -> Modifier.liquidFrostedPanel(cornerRadius = 22.dp, isButton = true, useBackgroundOnly = true)
                                     isM3BlurActive -> Modifier.android16BackdropBlur(
                                         cornerRadius = 22.dp,
                                         shape = CircleShape,
@@ -514,31 +505,28 @@ fun SheetCanvasView(
                 if (onOpenImpositionDefaults != null) {
                     val defaultsInteraction = remember { MutableInteractionSource() }
                     val defaultsFg = when {
-                        isLiquid && !isLightTone -> Color.White
                         else -> MaterialTheme.colorScheme.onSecondaryContainer
                     }
                     Surface(
                         shape = CircleShape,
                         color = when {
-                            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.62f else 0.20f)
                             isM3BlurActive -> themedFloatingGlassTintColor(MaterialTheme.colorScheme.secondaryContainer, isFloatingBar = true)
                             else -> MaterialTheme.colorScheme.secondaryContainer
                         },
                         border = when {
-                            isLiquid || isM3BlurActive -> BorderStroke(1.1.dp, pillSpecularRim)
+                            isM3BlurActive -> BorderStroke(1.1.dp, pillSpecularRim)
                             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                         },
-                        shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 3.dp,
+                        shadowElevation = if (isM3BlurActive) 0.dp else 3.dp,
                         modifier = Modifier
                             .tactileSpringPress(
                                 interactionSource = defaultsInteraction,
                                 pressedScale = 0.94f,
-                                liquidHighlightAlpha = 0.14f
+                                specularHighlightAlpha = 0.14f
                             )
                             .defaultMinSize(minHeight = 44.dp)
                             .then(
                                 when {
-                                    isLiquid -> Modifier.liquidFrostedPanel(cornerRadius = 22.dp, isButton = true, useBackgroundOnly = true)
                                     isM3BlurActive -> Modifier.android16BackdropBlur(
                                         cornerRadius = 22.dp,
                                         shape = CircleShape,
@@ -707,8 +695,8 @@ private fun SingleSheetRenderCard(
                 )
                 .border(
                     BorderStroke(
-                        width = if (com.example.ui.theme.LocalIsLiquidTheme.current) 1.5.dp else 1.dp,
-                        color = if (com.example.ui.theme.LocalIsLiquidTheme.current) {
+                        width = if (false) 1.5.dp else 1.dp,
+                        color = if (false) {
                             Color.White.copy(alpha = 0.55f)
                         } else {
                             Color(0xFFCCCCCC).copy(alpha = 0.5f)
@@ -863,8 +851,7 @@ private fun SingleSheetRenderCard(
         // Swap button now lives cleanly in the docked bottom switcher bar below the sheet preview so it never obscures paper corners.
 
         // Floating Zoom indicator / reset pill when magnified
-        val isLiquidZoom = com.example.ui.theme.LocalIsLiquidTheme.current
-        val isLightToneZoom = com.example.ui.theme.LocalIsLiquidLightTone.current
+        val isLightToneZoom = com.example.ui.theme.LocalIsLightCanvasTone.current
         val zoomSpecularRim = rememberUnifiedSpecularRim(isLightTone = isLightToneZoom, strong = false)
         AnimatedVisibility(
             visible = showZoomResetPill,
@@ -875,17 +862,16 @@ private fun SingleSheetRenderCard(
                 .padding(10.dp)
         ) {
             val resetZoomInteraction = remember { MutableInteractionSource() }
-            val resetTextColor = if (isLiquidZoom && !isLightToneZoom) Color.White else MaterialTheme.colorScheme.onSurface
-            val resetIconColor = if (isLiquidZoom && !isLightToneZoom) Color(0xFF38BDF8) else MaterialTheme.colorScheme.primary
+            val resetTextColor = MaterialTheme.colorScheme.onSurface
+            val resetIconColor = MaterialTheme.colorScheme.primary
             ProvideClampedFontScale(maxScale = 1.20f) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = when {
-                        isLiquidZoom -> if (isLightToneZoom) Color.White.copy(alpha = 0.72f) else Color(0xFF0F172A).copy(alpha = 0.68f)
                         else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                     },
-                    shadowElevation = if (isLiquidZoom) 0.dp else 6.dp,
-                    border = if (isLiquidZoom) BorderStroke(1.dp, zoomSpecularRim) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     modifier = Modifier
                         .tactileSpringPress(interactionSource = resetZoomInteraction, pressedScale = 0.94f)
                         .minimumInteractiveComponentSize()

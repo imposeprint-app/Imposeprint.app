@@ -130,7 +130,7 @@ object MultiFormatExporter {
             workspacePages = workspacePages
         )
         if (stagedFile != null) {
-            try { stagedFile.delete() } catch (_: Exception) {}
+            try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
         }
         return ok
     }
@@ -169,12 +169,12 @@ object MultiFormatExporter {
 
         try {
             if (!stagedFile.exists() || stagedFile.length() <= 0L) {
-                try { stagedFile.delete() } catch (_: Exception) {}
+                try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
                 return@withContext false to null
             }
             val outStream = openReliableOutputStream(context, outputUri)
             if (outStream == null) {
-                try { stagedFile.delete() } catch (_: Exception) {}
+                try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
                 return@withContext false to null
             }
             outStream.use { out ->
@@ -185,11 +185,11 @@ object MultiFormatExporter {
             }
             true to stagedFile
         } catch (ce: kotlinx.coroutines.CancellationException) {
-            try { stagedFile.delete() } catch (_: Exception) {}
+            try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
             throw ce
         } catch (e: Exception) {
             AppLogger.w("MultiFormatExporter", "Staged export failed", e)
-            try { stagedFile.delete() } catch (_: Exception) {}
+            try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
             false to null
         }
     }
@@ -242,7 +242,7 @@ object MultiFormatExporter {
             singleSheetOnly = options.singleSheetOnly,
             appendDateStamp = options.appendDateStamp
         )
-        val outFile = File(context.cacheDir, "${tempPrefix}${System.currentTimeMillis()}_$finalName")
+        val outFile = File(AndroidCompatUtils.sharedExportsDir(context), "${tempPrefix}${System.currentTimeMillis()}_$finalName")
         if (outFile.exists()) outFile.delete()
         val workerConcurrency = PerformanceGovernor.currentProfile(context).cpuWorkerCount
 
@@ -277,7 +277,7 @@ object MultiFormatExporter {
         if (ok && outFile.exists() && outFile.length() > 0L) {
             outFile
         } else {
-            try { outFile.delete() } catch (_: Exception) {}
+            try { outFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
             null
         }
     }
@@ -348,7 +348,7 @@ object MultiFormatExporter {
                 var usedDownloadsFallback = false
                 val stagedFile: File? = if (keepStagedCacheFile) {
                     val stagedName = buildOutputFileName(cleanedBase, options.format, targetSheets.size, options.singleSheetOnly, appendDateStamp = false)
-                    File(context.cacheDir, "qsave_${System.currentTimeMillis()}_$stagedName").also {
+                    File(AndroidCompatUtils.sharedExportsDir(context), "qsave_${System.currentTimeMillis()}_$stagedName").also {
                         if (it.exists()) it.delete()
                     }
                 } else null
@@ -389,7 +389,7 @@ object MultiFormatExporter {
                             }
                             var targetUri = runCatching {
                                 context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, galleryValues)
-                            }.getOrNull()
+                            }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }.getOrNull()
                             var activeValues = galleryValues
 
                             if (targetUri == null) {
@@ -401,7 +401,7 @@ object MultiFormatExporter {
                                 }
                                 targetUri = runCatching {
                                     context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, downloadValues)
-                                }.getOrNull()
+                                }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }.getOrNull()
                                 if (targetUri != null) {
                                     usedDownloadsFallback = true
                                     activeValues = downloadValues
@@ -430,7 +430,7 @@ object MultiFormatExporter {
                                         stagedZipOut.putNextEntry(ZipEntry(entryName))
                                         stagedZipOut.write(encodedBytes)
                                         stagedZipOut.closeEntry()
-                                    }
+                                    }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                                 } else if (stagedFile != null && !stagedSingleWritten) {
                                     stagedSingleWritten = runCatching {
                                         FileOutputStream(stagedFile).use { out ->
@@ -438,10 +438,10 @@ object MultiFormatExporter {
                                             out.flush()
                                         }
                                         true
-                                    }.getOrDefault(false)
+                                    }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }.getOrDefault(false)
                                 }
                             } catch (e: Exception) {
-                                runCatching { context.contentResolver.delete(uri, null, null) }
+                                runCatching { context.contentResolver.delete(uri, null, null) }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                                 throw e
                             }
                         }
@@ -450,17 +450,17 @@ object MultiFormatExporter {
                         stagedZipOut?.finish()
                         stagedZipOut?.close()
                         stagedZipOut = null
-                    }
+                    }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                 } catch (t: Throwable) {
-                    try { stagedFile?.delete() } catch (_: Exception) {}
+                    try { stagedFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
                     throw t
                 } finally {
-                    runCatching { stagedZipOut?.close() }
+                    runCatching { stagedZipOut?.close() }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                 }
                 val validStaged = if (savedCount > 0 && stagedFile != null && stagedFile.exists() && stagedFile.length() > 0L) {
                     stagedFile
                 } else {
-                    try { stagedFile?.delete() } catch (_: Exception) {}
+                    try { stagedFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
                     null
                 }
                 return@withContext if (savedCount > 0) {
@@ -502,14 +502,14 @@ object MultiFormatExporter {
                 }
                 var uri = runCatching {
                     context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                }.getOrNull()
+                }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }.getOrNull()
 
                 // Some OEM MediaStore providers reject OOXML MIME types; retry with generic binary MIME so the .pptx/.docx extension is preserved
                 if (uri == null) {
                     values.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
                     uri = runCatching {
                         context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }.getOrNull()
                 }
 
                 if (uri == null) {
@@ -534,12 +534,12 @@ object MultiFormatExporter {
                         stagedCacheFile = if (handOffCacheFile) cacheFile else null
                     )
                 } catch (e: Exception) {
-                    runCatching { context.contentResolver.delete(uri, null, null) }
+                    runCatching { context.contentResolver.delete(uri, null, null) }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                     throw e
                 }
             } finally {
                 if (!handOffCacheFile) {
-                    try { cacheFile.delete() } catch (_: Exception) {}
+                    try { cacheFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("MultiFormatExporter", "Ignored Exception", ignoredEx) }
                 }
             }
         } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -605,7 +605,7 @@ object MultiFormatExporter {
                 var lastFileName = ""
                 val stagedFile: File? = if (keepStagedCacheFile) {
                     val stagedName = buildOutputFileName(cleanedBase, options.format, targetSheets.size, options.singleSheetOnly, appendDateStamp = false)
-                    File(context.cacheDir, "qsave_${System.currentTimeMillis()}_$stagedName").also {
+                    File(AndroidCompatUtils.sharedExportsDir(context), "qsave_${System.currentTimeMillis()}_$stagedName").also {
                         if (it.exists()) it.delete()
                     }
                 } else null
@@ -655,7 +655,7 @@ object MultiFormatExporter {
                                     stagedZipOut.putNextEntry(ZipEntry(entryName))
                                     stagedZipOut.write(encodedBytes)
                                     stagedZipOut.closeEntry()
-                                }
+                                }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                             } else if (stagedFile != null && !stagedSingleWritten) {
                                 stagedSingleWritten = runCatching {
                                     FileOutputStream(stagedFile).use { out ->
@@ -663,7 +663,7 @@ object MultiFormatExporter {
                                         out.flush()
                                     }
                                     true
-                                }.getOrDefault(false)
+                                }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }.getOrDefault(false)
                             }
                         }
                     }
@@ -671,17 +671,17 @@ object MultiFormatExporter {
                         stagedZipOut?.finish()
                         stagedZipOut?.close()
                         stagedZipOut = null
-                    }
+                    }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                 } catch (t: Throwable) {
-                    runCatching { stagedFile?.delete() }
+                    runCatching { stagedFile?.delete() }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                     throw t
                 } finally {
-                    runCatching { stagedZipOut?.close() }
+                    runCatching { stagedZipOut?.close() }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                 }
                 val validStaged = if (savedCount > 0 && stagedFile != null && stagedFile.exists() && stagedFile.length() > 0L) {
                     stagedFile
                 } else {
-                    runCatching { stagedFile?.delete() }
+                    runCatching { stagedFile?.delete() }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                     null
                 }
                 if (savedCount > 0) {
@@ -731,7 +731,7 @@ object MultiFormatExporter {
                     )
                 } finally {
                     if (!handOffCacheFile) {
-                        runCatching { cacheFile.delete() }
+                        runCatching { cacheFile.delete() }.onFailure { com.example.util.AppLogger.d("MultiFormatExporter", "Operation failed", it) }
                     }
                 }
             }

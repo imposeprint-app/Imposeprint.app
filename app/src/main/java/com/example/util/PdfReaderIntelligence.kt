@@ -269,7 +269,7 @@ object PdfReaderIntelligence {
                                 stripper.startPage = pdfPageNum
                                 stripper.endPage = pdfPageNum
                                 stripper.getText(doc).trim()
-                            }.getOrDefault("")
+                            }.onFailure { com.example.util.AppLogger.d("PdfReaderIntelligence", "Operation failed", it) }.getOrDefault("")
                         } else ""
                     } else ""
 
@@ -281,7 +281,7 @@ object PdfReaderIntelligence {
                     globalIdx to combined
                 }
             } finally {
-                openDocs.values.forEach { d -> runCatching { d.close() } }
+                openDocs.values.forEach { d -> runCatching { d.close() }.onFailure { com.example.util.AppLogger.d("PdfReaderIntelligence", "Operation failed", it) } }
             }
         }
 
@@ -340,7 +340,7 @@ object PdfReaderIntelligence {
                     safety++
                     val title = current.title?.trim().orEmpty()
                     if (title.isNotEmpty()) {
-                        val destPage = runCatching { current.findDestinationPage(doc) }.getOrNull()
+                        val destPage = runCatching { current.findDestinationPage(doc) }.onFailure { com.example.util.AppLogger.d("PdfReaderIntelligence", "Operation failed", it) }.getOrNull()
                         val pageIdx = if (destPage != null) {
                             pageTree.indexOf(destPage).coerceAtLeast(0)
                         } else {
@@ -358,7 +358,7 @@ object PdfReaderIntelligence {
         } catch (_: Throwable) {
             // Best-effort outline extraction
         } finally {
-            runCatching { doc.close() }
+            runCatching { doc.close() }.onFailure { com.example.util.AppLogger.d("PdfReaderIntelligence", "Operation failed", it) }
         }
         entries
     }

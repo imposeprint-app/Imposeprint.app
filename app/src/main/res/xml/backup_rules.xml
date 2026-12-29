@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Exclude large saved documents, print jobs, and custom backgrounds from Auto Backup (cacheDir is excluded automatically) -->
+    <!-- Exclude large saved documents, print jobs, custom backgrounds, and device-specific prefs from Auto Backup (cacheDir is excluded automatically) -->
     <exclude domain="external" path="." />
     <exclude domain="file" path="drafts_storage/" />
     <exclude domain="file" path="recents_storage/" />
     <exclude domain="file" path="print_station_jobs/" />
     <exclude domain="file" path="infographic_backgrounds/" />
+    <exclude domain="sharedpref" path="pageweaver_lan_tls_pins.xml" />
+    <exclude domain="sharedpref" path="updater_prefs.xml" />
+    <exclude domain="sharedpref" path="pageweaver_recents.xml" />
+    <exclude domain="sharedpref" path="pageweaver_drafts.xml" />
+    <exclude domain="sharedpref" path="pageweaver_print_station_session_backup.xml" />
 </full-backup-content>

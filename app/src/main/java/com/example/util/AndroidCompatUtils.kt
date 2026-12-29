@@ -102,7 +102,7 @@ object AndroidCompatUtils {
     fun isLowRamDevice(context: Context): Boolean {
         val am = runCatching {
             context.applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        }.getOrNull()
+        }.onFailure { com.example.util.AppLogger.d("AndroidCompatUtils", "Operation failed", it) }.getOrNull()
         return am?.isLowRamDevice == true
     }
 
@@ -128,6 +128,9 @@ object AndroidCompatUtils {
         return !activity.isFinishing && !activity.isDestroyed
     }
 
+    fun sharedExportsDir(context: Context): File =
+        File(context.cacheDir, "shared_exports").apply { if (!exists()) mkdirs() }
+
     fun safeFileProviderUri(context: Context, file: File): Uri? {
         return runCatching {
             FileProvider.getUriForFile(
@@ -135,6 +138,8 @@ object AndroidCompatUtils {
                 "${context.packageName}.fileprovider",
                 file
             )
+        }.onFailure {
+            AppLogger.d("AndroidCompatUtils", "Failed creating FileProvider URI for ${file.name}", it)
         }.getOrNull()
     }
 
@@ -201,6 +206,6 @@ object AndroidCompatUtils {
     private fun showShortToastSafe(context: Context, message: String) {
         runCatching {
             Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
-        }
+        }.onFailure { com.example.util.AppLogger.d("AndroidCompatUtils", "Operation failed", it) }
     }
 }

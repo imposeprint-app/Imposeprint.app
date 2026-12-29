@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -88,12 +89,10 @@ import androidx.compose.ui.zIndex
 import com.example.model.ImpositionOrder
 import com.example.model.LayoutMode
 import com.example.model.SheetConfig
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.SafePredictiveBackHandler
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
 import com.example.util.tr
@@ -141,8 +140,7 @@ fun WorkspaceInteractiveTourOverlay(
     onFinish: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
 
@@ -278,23 +276,19 @@ fun WorkspaceInteractiveTourOverlay(
         offsetVal
     }
 
-    val isM3BlurActive = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
+    val isM3BlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
     val tourSpecularRim = com.example.ui.theme.rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val cardBg = when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.64f) else Color(0xFF0E1525).copy(alpha = 0.60f)
         else -> com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
     }
     val innerBg = com.example.ui.theme.themedSettingsSubCardColor()
     val titleColor = when {
-        isLiquid -> if (isLightTone) Color(0xFF0F172A) else Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     val subColor = when {
-        isLiquid -> if (isLightTone) Color(0xFF475569) else Color.White.copy(alpha = 0.80f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val borderColor = when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.24f)
         else -> MaterialTheme.colorScheme.outlineVariant
     }
 
@@ -317,11 +311,7 @@ fun WorkspaceInteractiveTourOverlay(
             .fillMaxSize()
             .zIndex(115f)
             .background(Color.Black.copy(alpha = 0.44f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {}
-            )
+            .absorbBackdropTaps()
             .padding(
                 top = statusTop + 12.dp,
                 bottom = navBottom + 12.dp,
@@ -371,13 +361,7 @@ fun WorkspaceInteractiveTourOverlay(
 
             // Main Coach Card
             Box(modifier = Modifier.fillMaxWidth()) {
-                if (isLiquid) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .liquidFrostedPanel(cornerRadius = 26.dp)
-                    )
-                } else if (isM3BlurActive) {
+                if (isM3BlurActive) {
                     com.example.ui.theme.Material3ExpressiveBlurBackdrop(
                         modifier = Modifier.matchParentSize(),
                         cornerRadius = 26.dp,
@@ -390,12 +374,12 @@ fun WorkspaceInteractiveTourOverlay(
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp),
                     color = cardBg,
-                    border = if (isLiquid || isM3BlurActive) {
+                    border = if (isM3BlurActive) {
                         BorderStroke(1.1.dp, tourSpecularRim)
                     } else {
                         BorderStroke(1.2.dp, borderColor)
                     },
-                    shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 10.dp,
+                    shadowElevation = if (isM3BlurActive) 0.dp else 10.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

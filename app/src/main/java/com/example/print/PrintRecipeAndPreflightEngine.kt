@@ -160,16 +160,16 @@ object PrintRecipeStore {
                     subtitle = unescapeField(parts[2]),
                     copies = parts[3].toIntOrNull()?.coerceIn(1, 99) ?: 1,
                     quality = PrintStationQuality.fromStoredName(parts[4]),
-                    colorMode = runCatching { PrintStationColorMode.valueOf(parts[5]) }
+                    colorMode = runCatching { PrintStationColorMode.valueOf(parts[5]) }.onFailure { com.example.util.AppLogger.d("PrintRecipeAndPreflightEngine", "Operation failed", it) }
                         .getOrDefault(PrintStationColorMode.COLOR),
-                    duplexMode = runCatching { PrintStationDuplexMode.valueOf(parts[6]) }
+                    duplexMode = runCatching { PrintStationDuplexMode.valueOf(parts[6]) }.onFailure { com.example.util.AppLogger.d("PrintRecipeAndPreflightEngine", "Operation failed", it) }
                         .getOrDefault(PrintStationDuplexMode.SIMPLEX),
-                    paperSize = runCatching { PaperSize.valueOf(parts[7]) }
+                    paperSize = runCatching { PaperSize.valueOf(parts[7]) }.onFailure { com.example.util.AppLogger.d("PrintRecipeAndPreflightEngine", "Operation failed", it) }
                         .getOrDefault(PaperSize.A4),
-                    orientation = runCatching { SheetOrientation.valueOf(parts[8]) }
+                    orientation = runCatching { SheetOrientation.valueOf(parts[8]) }.onFailure { com.example.util.AppLogger.d("PrintRecipeAndPreflightEngine", "Operation failed", it) }
                         .getOrDefault(SheetOrientation.AUTO),
                     layoutMode = layoutRaw.takeIf { it.isNotBlank() }?.let {
-                        runCatching { LayoutMode.valueOf(it) }.getOrNull()
+                        runCatching { LayoutMode.valueOf(it) }.onFailure { com.example.util.AppLogger.d("PrintRecipeAndPreflightEngine", "Operation failed", it) }.getOrNull()
                     },
                     isBuiltIn = false
                 )

@@ -61,8 +61,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.util.InAppUpdaterManager
@@ -89,13 +88,12 @@ fun AppDocumentationDialog(
     var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     FullScreenStudioDialog(
         onDismissRequest = onDismiss,
@@ -148,8 +146,6 @@ fun AppDocumentationDialog(
                             Surface(
                                 shape = RoundedCornerShape(15.dp),
                                 color = when {
-                                    isSelected && isLiquid && !isLightTone -> pillAccent.copy(alpha = 0.30f)
-                                    isSelected && isLiquid -> pillAccent.copy(alpha = 0.18f)
                                     isSelected && isPureWhite -> pillAccent.copy(alpha = 0.12f)
                                     isSelected -> MaterialTheme.colorScheme.primaryContainer
                                     else -> Color.Transparent
@@ -157,7 +153,7 @@ fun AppDocumentationDialog(
                                 border = if (isSelected) {
                                     BorderStroke(
                                         width = 1.2.dp,
-                                        color = if (isLiquid && !isLightTone) pillAccent.copy(alpha = 0.72f) else pillAccent.copy(alpha = 0.55f)
+                                        color = pillAccent.copy(alpha = 0.55f)
                                     )
                                 } else null,
                                 modifier = Modifier
@@ -179,7 +175,6 @@ fun AppDocumentationDialog(
                                         imageVector = tab.icon,
                                         contentDescription = null,
                                         tint = when {
-                                            isSelected && isLiquid && !isLightTone -> Color.White
                                             isSelected -> pillAccent
                                             else -> subColor
                                         },
@@ -190,10 +185,8 @@ fun AppDocumentationDialog(
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                         color = when {
-                                            isSelected && isLiquid && !isLightTone -> Color.White
                                             isSelected && isPureWhite -> pillAccent
-                                            isSelected && !isLiquid -> MaterialTheme.colorScheme.onPrimaryContainer
-                                            isSelected -> titleColor
+                                            isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
                                             else -> subColor
                                         },
                                         maxLines = 1
@@ -263,11 +256,11 @@ private fun UserGuideTabContent() {
         )
 
         DocCard(
-            title = "3. Unified Material 3 Expressive & Liquid Glass Studio",
+            title = "3. Unified Material 3 Expressive Studio",
             icon = Icons.Default.Palette,
             accent = colorful.violet,
             items = listOf(
-                "One-Tap Home Theme Switcher" to "Switch cleanly between 100% opaque Material 3 Expressive (default) and frosted Liquid Glass bokeh, or customize Full Dark, Full Light, and 9-color themes in Settings.",
+                "Themes, Custom Palettes & Frosted Blur" to "Choose from curated Material 3 Expressive themes, build custom Light and Dark palettes, or tune frosted App Blur in Studio Settings.",
                 "Modular Workspace & Accessibility" to "Reorganise, resize, minimise, and engage workspace panels, customize bars, scale fonts (0.5×–2.5×), and choose from 10 in-app languages."
             )
         )
@@ -300,11 +293,10 @@ private fun UserGuideTabContent() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LegalAndSecurityTabContent() {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         modifier = Modifier
@@ -325,7 +317,7 @@ private fun LegalAndSecurityTabContent() {
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = colorful.amber.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                        color = colorful.amber.copy(alpha = 0.14f),
                         border = BorderStroke(1.dp, colorful.amber.copy(alpha = 0.50f)),
                         modifier = Modifier.size(38.dp)
                     ) {
@@ -333,7 +325,7 @@ private fun LegalAndSecurityTabContent() {
                             Icon(
                                 Icons.Default.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.amber,
+                                tint = colorful.amber,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -398,7 +390,7 @@ private fun LegalAndSecurityTabContent() {
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = colorful.emerald.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                        color = colorful.emerald.copy(alpha = 0.14f),
                         border = BorderStroke(1.dp, colorful.emerald.copy(alpha = 0.50f)),
                         modifier = Modifier.size(38.dp)
                     ) {
@@ -406,7 +398,7 @@ private fun LegalAndSecurityTabContent() {
                             Icon(
                                 Icons.Default.Security,
                                 contentDescription = null,
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.emerald,
+                                tint = colorful.emerald,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -434,7 +426,7 @@ private fun LegalAndSecurityTabContent() {
                     text = "GitHub: ${com.example.util.GitHubRepositoryConfig.HTML_URL}",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
-                    color = if (isLiquid && !isLightTone) Color.White else colorful.emerald
+                    color = colorful.emerald
                 )
             }
         }
@@ -444,7 +436,7 @@ private fun LegalAndSecurityTabContent() {
             text = tr("Third-Party Libraries & Acknowledgements"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
-            color = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+            color = colorful.cyan,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
         )
         Text(
@@ -503,7 +495,7 @@ private fun LegalAndSecurityTabContent() {
                         text = copyright,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isLiquid && !isLightTone) colorful.cyan else colorful.primary
+                        color = colorful.primary
                     )
                     Text(
                         text = tr(licenseNote),
@@ -523,11 +515,10 @@ private fun LegalAndSecurityTabContent() {
 private fun AboutAppTabContent(
     onOpenLegalAndSecurity: () -> Unit = {}
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         modifier = Modifier
@@ -571,7 +562,7 @@ private fun AboutAppTabContent(
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = colorful.violet.copy(alpha = if (isLiquid && !isLightTone) 0.28f else 0.16f),
+                    color = colorful.violet.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, colorful.violet.copy(alpha = 0.55f)),
                     modifier = Modifier.size(40.dp)
                 ) {
@@ -579,7 +570,7 @@ private fun AboutAppTabContent(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.violet,
+                            tint = colorful.violet,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -629,7 +620,7 @@ private fun AboutAppTabContent(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = colorful.emerald.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                    color = colorful.emerald.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, colorful.emerald.copy(alpha = 0.50f)),
                     modifier = Modifier.size(38.dp)
                 ) {
@@ -637,7 +628,7 @@ private fun AboutAppTabContent(
                         Icon(
                             imageVector = Icons.Default.Security,
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.emerald,
+                            tint = colorful.emerald,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -684,10 +675,9 @@ private fun DocCard(
     accent: Color = LocalThemeColorfulPalette.current.cyan,
     items: List<Pair<String, String>>
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val isLightTone = LocalIsLightCanvasTone.current
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     StudioGlassCard(cornerRadius = 22.dp) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -697,7 +687,7 @@ private fun DocCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = accent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                    color = accent.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -705,7 +695,7 @@ private fun DocCard(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else accent,
+                            tint = accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }

@@ -46,6 +46,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -172,7 +173,7 @@ fun rememberAnimationSpeedScale(): Float {
 }
 
 /**
- * Material 3 Expressive & Liquid Glass Calibrated Spring Motion Physics Tokens.
+ * Material 3 Expressive Calibrated Spring Motion Physics Tokens.
  *
  * Weight hierarchy:
  * - Small controls (buttons, chips, icons): high stiffness, controlled damping (crisp & light)
@@ -208,7 +209,7 @@ object ExpressiveMotion {
     val navigationOffset = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 700f)
     val navigationFade = spring<Float>(dampingRatio = 0.94f, stiffness = 860f)
 
-    // Liquid Glass subtle specular/elevation touch response
+    // Expressive subtle specular/elevation touch response
     val glassTouch = spring<Float>(dampingRatio = 0.84f, stiffness = 940f)
 
     // Slow critically damped settle (overscroll & large surfaces without bounce)
@@ -336,7 +337,7 @@ fun expressiveContentTransform(
 /**
  * Draw-phase tactile spring press modifier (zero recomposition during animation frames).
  * - Material 3 Expressive: crisp subtle compression on press with controlled spring settle.
- * - Liquid Glass: subtle compression + gentle specular luminance response without animating blur.
+ * - Expressive: subtle compression + gentle specular luminance response without animating blur.
  * - Respects system reduced-motion preferences cleanly.
  */
 @Composable
@@ -344,12 +345,10 @@ fun Modifier.tactileSpringPress(
     interactionSource: MutableInteractionSource,
     enabled: Boolean = true,
     pressedScale: Float = 0.96f,
-    liquidHighlightAlpha: Float = 0.10f,
+    specularHighlightAlpha: Float = 0.10f,
     isHeavyPanel: Boolean = false
 ): Modifier {
     val isPressed by interactionSource.collectIsPressedAsState()
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = rememberAnimationSpeedScale()
 
@@ -379,19 +378,7 @@ fun Modifier.tactileSpringPress(
         .drawBehind {
             val h = highlightState.value
             if (h > 0.01f && enabled) {
-                if (isLiquid) {
-                    val alpha = liquidHighlightAlpha * h * (if (isLightTone) 1.3f else 1.0f)
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = alpha),
-                                Color.White.copy(alpha = alpha * 0.25f)
-                            )
-                        )
-                    )
-                } else {
-                    drawRect(color = Color.Black.copy(alpha = 0.035f * h))
-                }
+                drawRect(color = Color.Black.copy(alpha = 0.035f * h))
             }
         }
 }
@@ -699,295 +686,9 @@ fun rememberDeviceTilt(
     }
 }
 
-/**
- * Modifier for 3D parallax depth shift reacting to physical device tilt.
- * Internal text and icons appear suspended behind the glass pane with optical depth.
- */
-@Composable
-fun Modifier.liquidParallax(
-    depth: Dp = 6.dp,
-    invert: Boolean = false
-): Modifier {
-    // Gyroscope tilt does NOT move UI buttons physically.
-    // The Refraction Lens & 7-band Chromatic Aberration dispersion inside the glass shader reacts to tilt.
-    return this
-}
-
-/**
- * Ensures optimal WCAG contrast against Liquid Glass translucent backdrops.
- * Dynamically supports both deep OLED dark glass and luminous light-toned frosted glass.
- */
-fun ensureGlassLegibility(contentColor: Color, isLightTone: Boolean = false, fallback: Color? = null): Color {
-    val defaultFallback = fallback ?: (if (isLightTone) Color(0xFF090D16) else Color(0xFFF8FAFC))
-    if (contentColor == Color.Unspecified) return defaultFallback
-    val lum = 0.299f * contentColor.red + 0.587f * contentColor.green + 0.114f * contentColor.blue
-    return if (isLightTone) {
-        // On luminous light-toned surfaces, bright/white or low-alpha colors become washed out: enforce deep ink/slate
-        if (lum > 0.42f || contentColor.alpha < 0.75f) defaultFallback else contentColor.copy(alpha = 1f)
-    } else {
-        // On dark glow glass surfaces, dark/mid-tone or low-alpha colors become dim: enforce crisp bright white/accent
-        if (lum < 0.58f || contentColor.alpha < 0.75f) defaultFallback else contentColor.copy(alpha = 1f)
-    }
-}
-
-/**
- * Unified Liquid Glassmorphism Modifier for Authentic Apple-Style Frosted Glass.
- *
- * Handles the dual-tier rendering engine automatically:
- * 1. API 33+ (Android 13+): Uses AGSL RuntimeShader for SDF rounded-rect refraction,
- *    7-band chromatic dispersion, and normal-mapped surface depth.
- * 2. API 31-32 (Android 12): Uses native RenderEffect.createBlurEffect on the graphics layer
- *    coupled with dynamic specular linear-gradient shaders.
- * 3. API <31 Fallback: Renders a high-contrast smoked translucent scrim with dynamic
- *    incident-angle specular highlights and high-legibility content enforcement.
- */
-@Composable
-fun Modifier.liquidGlass(
-    cornerRadius: Dp,
-    isActive: Boolean = false,
-    blurRadius: Float = LocalLiquidBlurRadius.current,
-    glassOpacity: Float = LocalLiquidGlassOpacity.current,
-    tiltOffset: Offset = LocalLiquidTiltOffset.current,
-    isButton: Boolean = false,
-    useBackgroundOnly: Boolean = false,
-    hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current)
-): Modifier = this.liquidGlassBackdrop(
-    cornerRadius = cornerRadius,
-    isActive = isActive,
-    blurRadius = blurRadius,
-    glassOpacity = glassOpacity,
-    tiltOffset = tiltOffset,
-    isButton = isButton,
-    useBackgroundOnly = useBackgroundOnly,
-    hazeState = hazeState
-)
-
-/**
- * Three-Tier Tonal Glow Backdrop Modifier with Real-Time Haze Backdrop Blur & Harmonic Refraction:
- * - Tier 0 (Background): Live dynamic tonal glow mesh running behind the screen.
- * - Tier 1 (Middle UI - isButton = false): Real-time Gaussian blur + translucent shade allowing the live
- *   background & scrolled content beneath to glow through cleanly.
- * - Tier 2 (Buttons/Controls - isButton = true): Higher blur dispersion and distinctly higher contrast.
- */
-@Composable
-fun Modifier.liquidGlassBackdrop(
-    cornerRadius: Dp,
-    isActive: Boolean,
-    blurRadius: Float = LocalLiquidBlurRadius.current,
-    glassOpacity: Float = LocalLiquidGlassOpacity.current,
-    tiltOffset: Offset = LocalLiquidTiltOffset.current,
-    isButton: Boolean = false,
-    useBackgroundOnly: Boolean = false,
-    hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current)
-): Modifier {
-    val lightAngleX = -tiltOffset.x * 0.45f
-    val lightAngleY = -tiltOffset.y * 0.45f
-
-    // Always couple to live LocalLiquidBlurRadius and LocalLiquidGlassOpacity so sliders work everywhere
-    val liveBlur = LocalLiquidBlurRadius.current
-    val liveOpacity = LocalLiquidGlassOpacity.current
-    val effectiveBlur = ((blurRadius * 0.35f) + (liveBlur * 0.65f)).coerceIn(15f, 150f)
-    val baseOpacity = liveOpacity.coerceIn(0.10f, 0.85f)
-    val preset = LocalLiquidGlowPreset.current
-    val palette = remember(preset) { getMeshGlowPalette(preset) }
-    val isLight = LocalIsLiquidLightTone.current
-    val meshPhases = LocalLiquidMeshPhases.current
-
-    // Buttons have noticeably MORE frosted diffusion than the middle UI
-    val targetBlurPx = if (isButton) {
-        (effectiveBlur * 0.95f).coerceIn(16f, 145f)
-    } else {
-        (effectiveBlur * 0.62f).coerceIn(8f, 95f)
-    }
-    // Normalized optical blur spread factor (0.2f .. 2.2f) driven by the Blur Radius slider
-    val blurSpread = (targetBlurPx / 42f).coerceIn(0.20f, 2.25f)
-
-    val orbPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
-    val orbMatrix = remember { Matrix() }
-    val intensity = meshPhases.intensity
-    val unitShaders = remember(palette, isLight, isButton, baseOpacity, intensity) {
-        val bleedThrough = (1.08f - baseOpacity * 0.60f).coerceIn(0.24f, 1.0f) *
-            (if (isButton) 1.18f else 0.88f)
-        val n1Alpha = ((if (isLight) 0.28f else 0.38f) * intensity * bleedThrough).coerceIn(0.04f, 0.62f)
-        val n2Alpha = ((if (isLight) 0.24f else 0.34f) * intensity * bleedThrough).coerceIn(0.03f, 0.56f)
-        val s1MidFactor = 0.52f + 0.12f * (blurSpread / 2.25f)
-        val s2MidFactor = 0.48f + 0.12f * (blurSpread / 2.25f)
-        Pair(
-            RadialGradient(
-                0f, 0f, 1f,
-                intArrayOf(
-                    palette.primary.copy(alpha = n1Alpha).toArgb(),
-                    palette.primary.copy(alpha = n1Alpha * s1MidFactor).toArgb(),
-                    palette.primary.copy(alpha = n1Alpha * 0.20f).toArgb(),
-                    android.graphics.Color.TRANSPARENT
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            ),
-            RadialGradient(
-                0f, 0f, 1f,
-                intArrayOf(
-                    palette.secondary.copy(alpha = n2Alpha).toArgb(),
-                    palette.secondary.copy(alpha = n2Alpha * s2MidFactor).toArgb(),
-                    palette.secondary.copy(alpha = n2Alpha * 0.18f).toArgb(),
-                    android.graphics.Color.TRANSPARENT
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
-        )
-    }
-
-    val shadeOverlay = remember(isButton, isActive, isLight, baseOpacity, palette) {
-        if (!isButton) {
-            if (isLight) {
-                Color(0xFFCBD5E1).copy(alpha = (baseOpacity * 0.52f).coerceIn(0.14f, 0.48f))
-            } else {
-                Color(0xFF050914).copy(alpha = (baseOpacity * 0.74f).coerceIn(0.22f, 0.70f))
-            }
-        } else {
-            if (isActive) {
-                if (isLight) {
-                    palette.primary.copy(alpha = (baseOpacity * 0.34f).coerceIn(0.16f, 0.38f))
-                } else {
-                    palette.primary.copy(alpha = (baseOpacity * 0.48f).coerceIn(0.22f, 0.48f))
-                }
-            } else {
-                if (isLight) {
-                    Color.White.copy(alpha = (baseOpacity * 0.88f).coerceIn(0.42f, 0.88f))
-                } else {
-                    Color(0xFF1E293B).copy(alpha = (baseOpacity * 0.78f).coerceIn(0.28f, 0.72f))
-                }
-            }
-        }
-    }
-
-    val frostHazeColor = remember(blurSpread, isButton, isLight, palette) {
-        val frostHazeAlpha = ((blurSpread / 2.25f) * (if (isButton) 0.18f else 0.10f)).coerceIn(0.02f, 0.20f)
-        if (isLight) Color.White.copy(alpha = frostHazeAlpha * 1.25f) else palette.primary.copy(alpha = frostHazeAlpha * 0.55f)
-    }
-
-    val glazeBrush = remember(isButton, isLight) {
-        val glazeAlpha = if (isButton) {
-            if (isLight) 0.40f else 0.22f
-        } else {
-            if (isLight) 0.20f else 0.11f
-        }
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = glazeAlpha),
-                Color.White.copy(alpha = glazeAlpha * 0.25f),
-                Color.Transparent,
-                if (isLight) Color.Black.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.20f)
-            )
-        )
-    }
-
-    val borderBrush = remember(isLight, isActive, isButton, palette, tiltOffset, lightAngleX, lightAngleY) {
-        Brush.linearGradient(
-            colors = if (isLight) {
-                listOf(
-                    Color.White.copy(alpha = if (isActive || isButton) 0.95f else 0.75f),
-                    palette.primary.copy(alpha = if (isActive) 0.75f else if (isButton) 0.45f else 0.28f),
-                    Color.Black.copy(alpha = if (isButton) 0.14f else 0.10f)
-                )
-            } else {
-                listOf(
-                    if (isActive) palette.primary.copy(alpha = 0.92f) else Color.White.copy(alpha = if (isButton) 0.68f else 0.42f),
-                    Color.White.copy(alpha = if (isButton) 0.22f else 0.12f),
-                    if (isActive) palette.secondary.copy(alpha = 0.65f) else Color.White.copy(alpha = if (isButton) 0.38f else 0.20f)
-                )
-            },
-            start = if (tiltOffset == Offset.Zero) Offset.Zero else Offset((0.5f + lightAngleX) * 120f, (0.5f + lightAngleY) * 120f),
-            end = Offset.Infinite
-        )
-    }
-
-    val windowBlurReady = LocalWindowBlurReady.current
-    val disableHeavyShaders = LocalDisableHeavyShaders.current
-    val realBlurDp = remember(effectiveBlur, isButton) {
-        val baseDp = ((effectiveBlur / 75f) * 26f).coerceIn(10f, 28f)
-        (if (isButton) baseDp * 1.12f else baseDp).coerceAtMost(28f).dp
-    }
-    val realBlurStyle = remember(realBlurDp, shadeOverlay) {
-        HazeBlurStyle {
-            blurEnabled(true)
-            backgroundColor(Color.Transparent)
-            blurRadius(realBlurDp)
-            noiseFactor(0f)
-            fallbackColorEffect(HazeColorEffect.tint(shadeOverlay))
-        }
-    }
-    val shape = remember(cornerRadius) { ContinuousRoundedCornerShape(cornerRadius) }
-
-    return this.then(
-        Modifier
-            .clip(shape)
-            .then(
-                if (hazeState != null && windowBlurReady && !disableHeavyShaders) {
-                    Modifier.hazeBlur(
-                        input = HazeInput.Sources(hazeState),
-                        style = realBlurStyle,
-                        performanceMode = HazePerformanceMode.Default
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                if (w <= 0f || h <= 0f) return@drawBehind
-
-                // 1. Synchronized translucent harmonic glow bleed-through (zero allocations)
-                val p1 = meshPhases.phase1
-                val p2 = meshPhases.phase2
-                val breath = meshPhases.breathScale
-                val activeScale = if (isActive) 1.22f else 1.0f
-
-                val n1x = w * (0.35f + 0.22f * cos(p1))
-                val n1y = h * (0.32f + 0.20f * sin(p1 * 1.2f))
-                val n1Radius = (maxOf(w, h) * (0.52f + 0.42f * blurSpread) * breath * activeScale).coerceAtLeast(16f)
-
-                val n2x = w * (0.68f + 0.20f * sin(p2))
-                val n2y = h * (0.65f + 0.22f * cos(p2 * 0.85f))
-                val n2Radius = (maxOf(w, h) * (0.48f + 0.40f * blurSpread) * activeScale).coerceAtLeast(16f)
-
-                drawIntoCanvas { canvas ->
-                    val nativeCanvas = canvas.nativeCanvas
-                    orbMatrix.setScale(n1Radius, n1Radius)
-                    orbMatrix.postTranslate(n1x, n1y)
-                    unitShaders.first.setLocalMatrix(orbMatrix)
-                    orbPaint.shader = unitShaders.first
-                    nativeCanvas.drawCircle(n1x, n1y, n1Radius, orbPaint)
-
-                    orbMatrix.setScale(n2Radius, n2Radius)
-                    orbMatrix.postTranslate(n2x, n2y)
-                    unitShaders.second.setLocalMatrix(orbMatrix)
-                    orbPaint.shader = unitShaders.second
-                    nativeCanvas.drawCircle(n2x, n2y, n2Radius, orbPaint)
-                }
-
-                // 2. Three-Tier Optical Shade
-                drawRect(shadeOverlay)
-
-                // 3. Optical Frosted Blur Diffusion Haze
-                drawRect(color = frostHazeColor)
-
-                // 4. Directional top-down specular glaze
-                drawRect(brush = glazeBrush)
-            }
-            // Universal Specular Edge Highlight Border (100% crisp, unblurred)
-            .border(
-                width = if (isActive) 1.5.dp else if (isButton) 1.2.dp else 1.dp,
-                brush = borderBrush,
-                shape = shape
-            )
-    )
-}
 
 @Composable
-fun Modifier.liquidMagneticMotion(
+fun Modifier.tactileMagneticMotion(
     enabled: Boolean = true,
     maxDisplacement: Dp = 8.dp,
     elevationScale: Float = 1.022f
@@ -995,15 +696,10 @@ fun Modifier.liquidMagneticMotion(
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = rememberAnimationSpeedScale()
     if (!enabled || reducedMotion || speedScale <= 0f) return this
-    val isLiquid = LocalIsLiquidTheme.current
 
     var isPressed by remember { androidx.compose.runtime.mutableStateOf(false) }
 
-    val targetScale = when {
-        !isPressed -> 1.0f
-        isLiquid -> elevationScale
-        else -> 0.965f
-    }
+    val targetScale = if (isPressed) 0.965f else 1.0f
     val animatedScaleState = animateFloatAsState(
         targetValue = targetScale,
         animationSpec = ExpressiveMotion.scaledSpring(
@@ -1051,94 +747,16 @@ fun Modifier.liquidMagneticMotion(
 }
 
 /**
- * Universal 3-tier Tonal Glow modifier for panels, sheets, dialogs, toolbars, and buttons.
- * Applies crystal-clear translucent optical diffusion, 3-tier shade depth, and specular edge highlight border,
- * allowing the live moving Tonal Glow background beneath to be clearly seen while keeping child text 100% sharp.
+ * Consumes pointer taps on modal/overlay card bodies or dimmed backdrops without
+ * registering a clickable semantics node (so TalkBack doesn't announce "double tap to activate").
  */
-@Composable
-fun Modifier.tonalFrostedPanel(
-    cornerRadius: Dp = 24.dp,
-    blurRadius: Float = LocalLiquidBlurRadius.current,
-    glassOpacity: Float = LocalLiquidGlassOpacity.current,
-    borderAlpha: Float = 0.35f,
-    isGlassActive: Boolean = false,
-    isButton: Boolean = false,
-    useBackgroundOnly: Boolean = false,
-    hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current)
-): Modifier = this.liquidFrostedPanel(
-    cornerRadius = cornerRadius,
-    blurRadius = blurRadius,
-    glassOpacity = glassOpacity,
-    borderAlpha = borderAlpha,
-    isGlassActive = isGlassActive,
-    isButton = isButton,
-    useBackgroundOnly = useBackgroundOnly,
-    hazeState = hazeState
-)
-
-@Composable
-fun Modifier.tonalGlowBackdrop(
-    cornerRadius: Dp,
-    isActive: Boolean = false,
-    isButton: Boolean = false,
-    blurRadius: Float = LocalLiquidBlurRadius.current,
-    glassOpacity: Float = LocalLiquidGlassOpacity.current,
-    tiltOffset: Offset = LocalLiquidTiltOffset.current,
-    useBackgroundOnly: Boolean = false,
-    hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current)
-): Modifier = this.liquidGlassBackdrop(
-    cornerRadius = cornerRadius,
-    isActive = isActive,
-    isButton = isButton,
-    blurRadius = blurRadius,
-    glassOpacity = glassOpacity,
-    tiltOffset = tiltOffset,
-    useBackgroundOnly = useBackgroundOnly,
-    hazeState = hazeState
-)
-
-@Composable
-fun Modifier.tonalMagneticMotion(
-    enabled: Boolean = true,
-    maxDisplacement: Dp = 14.dp,
-    elevationScale: Float = 1.06f
-): Modifier = this.liquidMagneticMotion(
-    enabled = enabled,
-    maxDisplacement = maxDisplacement,
-    elevationScale = elevationScale
-)
-
-@Composable
-fun Modifier.liquidFrostedPanel(
-    cornerRadius: Dp = 24.dp,
-    blurRadius: Float = LocalLiquidBlurRadius.current,
-    glassOpacity: Float = LocalLiquidGlassOpacity.current,
-    borderAlpha: Float = 0.35f,
-    isGlassActive: Boolean = false,
-    isButton: Boolean = false,
-    useBackgroundOnly: Boolean = false,
-    hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current)
-): Modifier {
-    val isLiquid = LocalIsLiquidTheme.current
-    if (!isLiquid) return this
-    val tilt = LocalLiquidTiltOffset.current
-
-    return this.liquidGlassBackdrop(
-        cornerRadius = cornerRadius,
-        isActive = isGlassActive,
-        isButton = isButton,
-        blurRadius = blurRadius,
-        glassOpacity = glassOpacity,
-        tiltOffset = tilt,
-        useBackgroundOnly = useBackgroundOnly,
-        hazeState = hazeState
-    )
+fun Modifier.absorbBackdropTaps(): Modifier = pointerInput(Unit) {
+    detectTapGestures { }
 }
 
 /**
  * Material 3 Expressive Morphing Surface
  * Interactive surface with super bouncy spring physics, adaptive shape-morphing, and ripple.
- * Coexists seamlessly with Tonal Glow 3-tier optical depth when LocalIsLiquidTheme is active.
  *
  * Employs a strict 2-layer z-index architecture:
  * - Layer 0 (zIndex = 0f): The Button Backdrop Box with higher blur and contrasting translucent shade.
@@ -1162,8 +780,6 @@ fun ExpressiveMorphSurface(
     content: @Composable () -> Unit
 ) {
     val isPressed by interactionSource.collectIsPressedAsState()
-    val isLiquid = LocalIsLiquidTheme.current
-    val tilt = LocalLiquidTiltOffset.current
     val morphPolicy = LocalExpressiveMorphPolicy.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = rememberAnimationSpeedScale()
@@ -1197,13 +813,7 @@ fun ExpressiveMorphSurface(
 
     Box(
         modifier = modifier
-            .then(
-                if (isLiquid && enabled && onClick != null) {
-                    Modifier.liquidMagneticMotion(enabled = true)
-                } else {
-                    Modifier.scale(scale)
-                }
-            )
+            .scale(scale)
             .then(
                 if (onClick != null) {
                     Modifier
@@ -1219,67 +829,7 @@ fun ExpressiveMorphSurface(
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (isLiquid) {
-            // LAYER 0: Elevated Button Backdrop with higher blur & contrasting translucent shade (zIndex = 0f)
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
-                    .liquidGlassBackdrop(
-                        cornerRadius = cornerRadius,
-                        isActive = isSelected,
-                        isButton = true,
-                        tiltOffset = tilt
-                    )
-            )
-
-            // LAYER 1: Foreground Content (zIndex = 1f)
-            val preset = LocalLiquidGlowPreset.current
-            val palette = remember(preset) { getMeshGlowPalette(preset) }
-            val isLight = LocalIsLiquidLightTone.current
-            val defaultFallback = if (isLight) Color(0xFF090D16) else Color(0xFFF8FAFC)
-            val selectedFallback = if (isLight) Color(0xFF090D16) else Color.White
-            val rawContentColor = if (contentColor != Color.Unspecified && contentColor != MaterialTheme.colorScheme.onSurface) contentColor else (if (isSelected) selectedFallback else defaultFallback)
-            val effectiveContentColor = ensureGlassLegibility(rawContentColor, isLightTone = isLight, fallback = if (isSelected) selectedFallback else defaultFallback)
-            val currentStyle = LocalTextStyle.current
-
-            CompositionLocalProvider(
-                LocalContentColor provides effectiveContentColor,
-                LocalTextStyle provides currentStyle
-            ) {
-                Box(
-                    modifier = Modifier.zIndex(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    content()
-                }
-            }
-
-            // LAYER 2: Specular Rim Layer (zIndex = 2f) — parent Box handles magnetic motion
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(2f)
-                    .border(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = if (isSelected) listOf(
-                                palette.primary.copy(alpha = 0.90f),
-                                palette.secondary.copy(alpha = 0.55f)
-                            ) else if (isLight) listOf(
-                                palette.primary.copy(alpha = 0.35f),
-                                Color.White.copy(alpha = 0.70f),
-                                palette.secondary.copy(alpha = 0.25f)
-                            ) else listOf(
-                                Color.White.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.14f),
-                                Color.White.copy(alpha = 0.25f)
-                            )
-                        ),
-                        shape = effectiveShape
-                    )
-            )
-        } else {
+        run {
             val isPureWhite = LocalIsPureWhiteTheme.current
             val resolvedBg = solidBgColor
             val resolvedBorder = border ?: when {
@@ -1383,23 +933,17 @@ fun themedFloatingGlassTintColor(
     defaultColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     isFloatingBar: Boolean = true
 ): Color {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isCustom = LocalIsCustomTheme.current
     val customCard = LocalThemeCardContainer.current
-    val materialBlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val materialBlurActive = LocalMaterialBlurEnabled.current
     val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
     val barAlpha = (materialTintAlpha - 0.16f).coerceIn(0.14f, 0.84f)
     val cardAlpha = (materialTintAlpha - 0.10f).coerceIn(0.18f, 0.88f)
     val isDarkSurface = !isLightTone
 
     return when {
-        isLiquid -> if (isLightTone) {
-            Color.White.copy(alpha = if (isFloatingBar) 0.62f else 0.56f)
-        } else {
-            Color(0xFF101828).copy(alpha = if (isFloatingBar) 0.52f else 0.44f)
-        }
         isPureWhite -> if (materialBlurActive) {
             Color(0xFFF8FAFC).copy(alpha = if (isFloatingBar) (barAlpha + 0.08f).coerceIn(0.24f, 0.88f) else (cardAlpha + 0.10f).coerceIn(0.28f, 0.92f))
         } else {
@@ -1444,17 +988,15 @@ fun themedSettingsCardColor(): Color =
 
 @Composable
 fun themedSettingsSubCardColor(): Color {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isCustom = LocalIsCustomTheme.current
     val customCard = LocalThemeCardContainer.current
-    val materialBlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val materialBlurActive = LocalMaterialBlurEnabled.current
     val tintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
     val subAlpha = (tintAlpha - 0.18f).coerceIn(0.16f, 0.84f)
     val isDarkSurface = !isLightTone
     return when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.68f) else Color(0xFF141D2E).copy(alpha = 0.56f)
         isPureWhite -> if (materialBlurActive) Color.White.copy(alpha = (subAlpha + 0.12f).coerceIn(0.24f, 0.90f)) else Color.White
         isCustom && customCard != Color.Unspecified -> {
             val base = lerp(customCard, if (isDarkSurface) Color(0xFF1E293B) else Color.White, 0.25f)
@@ -1473,8 +1015,6 @@ fun themedSettingsBorderColor(
     highlighted: Boolean = false,
     accent: Color = MaterialTheme.colorScheme.primary
 ): Color {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val customOutline = LocalThemeBorderOutline.current
     val customSubtle = LocalThemeBorderSubtle.current
@@ -1485,7 +1025,6 @@ fun themedSettingsBorderColor(
     return when {
         highlighted -> safeAccent.copy(alpha = 0.72f)
         customSubtle != Color.Unspecified -> customSubtle.copy(alpha = 0.85f)
-        isLiquid -> if (isLightTone) Color(0xFF0F172A).copy(alpha = 0.18f) else Color.White.copy(alpha = 0.26f)
         isPureWhite -> MaterialTheme.colorScheme.outlineVariant
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
     }
@@ -1609,91 +1148,7 @@ fun ExpressiveMorphButton(
         label = "expressive_content_color"
     )
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val tilt = LocalLiquidTiltOffset.current
-
-    val preset = LocalLiquidGlowPreset.current
-    val palette = remember(preset) { getMeshGlowPalette(preset) }
-    val isLight = LocalIsLiquidLightTone.current
-    val defaultBtnFallback = if (isLight) Color(0xFF090D16) else Color(0xFFF8FAFC)
-    val selectedBtnFallback = if (isLight) Color(0xFF090D16) else Color.White
-
-    val rawBtnColor = if (isSelected) selectedContentColor else unselectedContentColor
-    val effectiveBtnContentColor = if (isLiquid) {
-        ensureGlassLegibility(rawBtnColor, isLightTone = isLight, fallback = if (isSelected) selectedBtnFallback else defaultBtnFallback)
-    } else contentColor
-
-    val currentBtnStyle = LocalTextStyle.current
-
-    if (isLiquid) {
-        Box(
-            modifier = modifier
-                .minimumInteractiveComponentSize()
-                .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    enabled = enabled,
-                    onClick = onClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            // LAYER 0: Elevated Button Backdrop with higher blur & contrasting translucent shade (zIndex = 0f)
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
-                    .liquidGlassBackdrop(
-                        cornerRadius = cornerRadius,
-                        isActive = isSelected,
-                        isButton = true,
-                        tiltOffset = tilt
-                    )
-            )
-
-            // LAYER 1: Foreground Content (zIndex = 1f)
-            CompositionLocalProvider(
-                LocalContentColor provides effectiveBtnContentColor,
-                LocalTextStyle provides currentBtnStyle
-            ) {
-                Row(
-                    modifier = Modifier
-                        .zIndex(1f)
-                        .padding(horizontal = horizontalPadding, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    content()
-                }
-            }
-
-            // LAYER 2: Specular Rim & Motion Layer (zIndex = 2f)
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(2f)
-                    .liquidMagneticMotion(enabled = enabled, elevationScale = 1.08f)
-                    .border(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = if (isSelected) listOf(
-                                palette.primary.copy(alpha = 0.88f),
-                                palette.secondary.copy(alpha = 0.50f)
-                            ) else if (isLight) listOf(
-                                palette.primary.copy(alpha = 0.35f),
-                                Color.White.copy(alpha = 0.70f),
-                                palette.secondary.copy(alpha = 0.25f)
-                            ) else listOf(
-                                Color.White.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.14f),
-                                Color.White.copy(alpha = 0.25f)
-                            )
-                        ),
-                        shape = ContinuousRoundedCornerShape(cornerRadius)
-                    )
-            )
-        }
-    } else {
+    run {
         val isPureWhite = LocalIsPureWhiteTheme.current
         val effectiveBorder = if (isPureWhite) {
             BorderStroke(
@@ -1781,91 +1236,7 @@ fun ExpressiveChip(
         label = "chip_content_color"
     )
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val tilt = LocalLiquidTiltOffset.current
-
-    val preset = LocalLiquidGlowPreset.current
-    val palette = remember(preset) { getMeshGlowPalette(preset) }
-    val isLight = LocalIsLiquidLightTone.current
-    val defaultChipFallback = if (isLight) Color(0xFF090D16) else Color(0xFFF8FAFC)
-    val selectedChipFallback = if (isLight) Color(0xFF090D16) else Color.White
-
-    val rawChipColor = if (isSelected) selectedContentColor else unselectedContentColor
-    val effectiveChipContentColor = if (isLiquid) {
-        ensureGlassLegibility(rawChipColor, isLightTone = isLight, fallback = if (isSelected) selectedChipFallback else defaultChipFallback)
-    } else contentColor
-
-    val currentChipStyle = LocalTextStyle.current
-
-    if (isLiquid) {
-        Box(
-            modifier = modifier
-                .minimumInteractiveComponentSize()
-                .defaultMinSize(minWidth = 38.dp, minHeight = 38.dp)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    enabled = enabled,
-                    onClick = onClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            // LAYER 0: Elevated Button Backdrop with higher blur & contrasting translucent shade (zIndex = 0f)
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
-                    .liquidGlassBackdrop(
-                        cornerRadius = cornerRadius,
-                        isActive = isSelected,
-                        isButton = true,
-                        tiltOffset = tilt
-                    )
-            )
-
-            // LAYER 1: Foreground Content (zIndex = 1f)
-            CompositionLocalProvider(
-                LocalContentColor provides effectiveChipContentColor,
-                LocalTextStyle provides currentChipStyle
-            ) {
-                Row(
-                    modifier = Modifier
-                        .zIndex(1f)
-                        .padding(horizontal = horizontalPadding, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    content()
-                }
-            }
-
-            // LAYER 2: Specular Rim & Motion Layer (zIndex = 2f)
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(2f)
-                    .liquidMagneticMotion(enabled = enabled, elevationScale = 1.08f)
-                    .border(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = if (isSelected) listOf(
-                                palette.primary.copy(alpha = 0.88f),
-                                palette.secondary.copy(alpha = 0.50f)
-                            ) else if (isLight) listOf(
-                                palette.primary.copy(alpha = 0.35f),
-                                Color.White.copy(alpha = 0.70f),
-                                palette.secondary.copy(alpha = 0.25f)
-                            ) else listOf(
-                                Color.White.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.14f),
-                                Color.White.copy(alpha = 0.25f)
-                            )
-                        ),
-                        shape = ContinuousRoundedCornerShape(cornerRadius)
-                    )
-            )
-        }
-    } else {
+    run {
         val isPureWhite = LocalIsPureWhiteTheme.current
         val effectiveBorder = if (isPureWhite) {
             BorderStroke(
@@ -1997,91 +1368,7 @@ private class ExpressiveButtonGroupScopeImpl(
             label = "segmented_content_color"
         )
 
-        val isLiquid = LocalIsLiquidTheme.current
-        val tilt = LocalLiquidTiltOffset.current
-
-        val preset = LocalLiquidGlowPreset.current
-        val palette = remember(preset) { getMeshGlowPalette(preset) }
-        val isLight = LocalIsLiquidLightTone.current
-        val defaultNavFallback = if (isLight) Color(0xFF090D16) else Color(0xFFF8FAFC)
-        val selectedNavFallback = if (isLight) Color(0xFF090D16) else Color.White
-
-        val rawItemColor = if (isSelected) selectedContentColor else unselectedContentColor
-        val effectiveItemContentColor = if (isLiquid) {
-            ensureGlassLegibility(rawItemColor, isLightTone = isLight, fallback = if (isSelected) selectedNavFallback else defaultNavFallback)
-        } else contentColor
-
-        val currentItemStyle = LocalTextStyle.current
-
-        if (isLiquid) {
-            Box(
-                modifier = modifier
-                    .minimumInteractiveComponentSize()
-                    .defaultMinSize(minWidth = 44.dp, minHeight = 42.dp)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        enabled = enabled,
-                        onClick = onClick
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                // LAYER 0: Elevated Button Backdrop with higher blur & contrasting translucent shade (zIndex = 0f)
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .zIndex(0f)
-                        .liquidGlassBackdrop(
-                            cornerRadius = outerStart,
-                            isActive = isSelected,
-                            isButton = true,
-                            tiltOffset = tilt
-                        )
-                )
-
-                // LAYER 1: Foreground Content (zIndex = 1f)
-                CompositionLocalProvider(
-                    LocalContentColor provides effectiveItemContentColor,
-                    LocalTextStyle provides currentItemStyle
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .zIndex(1f)
-                            .padding(horizontal = horizontalPadding, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        content()
-                    }
-                }
-
-                // LAYER 2: Specular Rim & Motion Layer (zIndex = 2f)
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .zIndex(2f)
-                        .liquidMagneticMotion(enabled = enabled, elevationScale = 1.08f)
-                        .border(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            brush = Brush.linearGradient(
-                                colors = if (isSelected) listOf(
-                                    palette.primary.copy(alpha = 0.88f),
-                                    palette.secondary.copy(alpha = 0.50f)
-                                ) else if (isLight) listOf(
-                                    palette.primary.copy(alpha = 0.35f),
-                                    Color.White.copy(alpha = 0.70f),
-                                    palette.secondary.copy(alpha = 0.25f)
-                                ) else listOf(
-                                    Color.White.copy(alpha = 0.42f),
-                                    Color.White.copy(alpha = 0.14f),
-                                    Color.White.copy(alpha = 0.25f)
-                                )
-                            ),
-                            shape = shape
-                        )
-                )
-            }
-        } else {
+        run {
             val isPureWhite = LocalIsPureWhiteTheme.current
             val effectiveBorder = if (isPureWhite) {
                 BorderStroke(
@@ -2374,7 +1661,7 @@ fun Modifier.expressiveRubberBandOverscroll(
  * shines through while menu items stand out as elevated buttons.
  */
 @Composable
-fun LiquidDropdownMenu(
+fun StudioDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2383,113 +1670,45 @@ fun LiquidDropdownMenu(
     shape: androidx.compose.ui.graphics.Shape = ContinuousRoundedCornerShape(22.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLight = LocalIsLiquidLightTone.current
-    val glassOpacity = LocalLiquidGlassOpacity.current
-    val preset = LocalLiquidGlowPreset.current
-    val palette = remember(preset) { getMeshGlowPalette(preset) }
-
-    if (isLiquid) {
-        val accentColor = palette.primary
-        // DropdownMenu lives in a separate Android Popup window that cannot sample live Haze blur,
-        // so keep a high-legibility frosted tint that prevents sharp underlying text bleed-through.
-        val panelAlpha = (glassOpacity + 0.62f).coerceIn(0.92f, 0.97f)
-        val menuBgBrush = if (isLight) {
-            Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFFF1F5F9).copy(alpha = panelAlpha),
-                    Color(0xFFE2E8F0).copy(alpha = panelAlpha)
-                )
-            )
-        } else {
-            Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFF0E1626).copy(alpha = panelAlpha),
-                    Color(0xFF162135).copy(alpha = panelAlpha)
-                )
-            )
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismissRequest,
-            modifier = modifier
-                .shadow(
-                    elevation = 16.dp,
-                    shape = shape,
-                    spotColor = accentColor.copy(alpha = 0.28f),
-                    ambientColor = Color.Black.copy(alpha = 0.65f)
-                )
-                .clip(shape)
-                .background(menuBgBrush)
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.52f),
-                            Color.White.copy(alpha = if (isLight) 0.72f else 0.26f),
-                            accentColor.copy(alpha = 0.24f)
-                        )
-                    ),
-                    shape = shape
-                ),
-            offset = offset,
-            properties = properties,
-            shape = shape,
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            border = null
-        ) {
-            CompositionLocalProvider(
-                LocalContentColor provides if (isLight) Color(0xFF0F172A) else Color.White
-            ) {
-                Column(
-                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
-                    content = content
-                )
-            }
-        }
+    val isLight = LocalIsLightCanvasTone.current
+    val materialBlur = LocalMaterialBlurEnabled.current
+    val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
+    val specularRim = rememberUnifiedSpecularRim(isLightTone = isLight, strong = false)
+    // Popup windows do not inherit Activity Haze blur; keep surface frosted and readable.
+    val menuColor = if (materialBlur) {
+        themedSettingsCardColor().copy(alpha = (materialTintAlpha + 0.42f).coerceIn(0.92f, 0.97f))
     } else {
-        val materialBlur = LocalMaterialBlurEnabled.current
-        val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
-        val specularRim = rememberUnifiedSpecularRim(isLightTone = isLight, strong = false)
-        // Popup windows do not inherit Activity Haze blur; keep surface frosted and readable.
-        val menuColor = if (materialBlur) {
-            themedSettingsCardColor().copy(alpha = (materialTintAlpha + 0.42f).coerceIn(0.92f, 0.97f))
-        } else {
-            themedSettingsCardColor()
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismissRequest,
-            modifier = modifier.then(
-                if (materialBlur) {
-                    Modifier.border(width = 1.dp, brush = specularRim, shape = shape)
-                } else {
-                    Modifier.border(width = 1.dp, color = themedSettingsBorderColor(), shape = shape)
-                }
-            ),
-            offset = offset,
-            properties = properties,
-            shape = shape,
-            containerColor = menuColor,
-            tonalElevation = 0.dp,
-            shadowElevation = if (materialBlur) 12.dp else 8.dp
-        ) {
-            Column(
-                modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
-                content = content
-            )
-        }
+        themedSettingsCardColor()
+    }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier.then(
+            if (materialBlur) {
+                Modifier.border(width = 1.dp, brush = specularRim, shape = shape)
+            } else {
+                Modifier.border(width = 1.dp, color = themedSettingsBorderColor(), shape = shape)
+            }
+        ),
+        offset = offset,
+        properties = properties,
+        shape = shape,
+        containerColor = menuColor,
+        tonalElevation = 0.dp,
+        shadowElevation = if (materialBlur) 12.dp else 8.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+            content = content
+        )
     }
 }
 
 /**
- * High-legibility, tactile liquid dropdown menu item with contrasting button shade.
+ * High-legibility, tactile dropdown menu item with Material 3 Expressive styling.
  */
 @Composable
-fun LiquidDropdownMenuItem(
+fun StudioDropdownMenuItem(
     text: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2499,53 +1718,28 @@ fun LiquidDropdownMenuItem(
     isSelected: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLight = LocalIsLiquidLightTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val itemShape = ContinuousRoundedCornerShape(14.dp)
-    val preset = LocalLiquidGlowPreset.current
-    val palette = remember(preset) { getMeshGlowPalette(preset) }
-    val accentColor = palette.primary
 
     val itemBgColor = when {
-        !isLiquid -> when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isM3BlurActive) 0.88f else 1f)
-            isPressed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-            else -> Color.Transparent
-        }
-        isPressed -> accentColor.copy(alpha = 0.24f)
-        isSelected -> accentColor.copy(alpha = 0.20f)
+        isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isM3BlurActive) 0.88f else 1f)
+        isPressed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
         else -> Color.Transparent
     }
 
     val itemBorder = when {
-        isLiquid && isSelected -> BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
         isM3BlurActive && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
         isPureWhite && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f))
         else -> null
     }
 
-    val textColor = when {
-        !isLiquid -> if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-        isSelected -> accentColor.ensureWcagContrastOver(
-            if (isLight) Color(0xFFF1F5F9) else Color(0xFF0E1626),
-            ContrastEngine.WCAG_NORMAL_TEXT_AA
-        )
-        isLight -> Color(0xFF090D16)
-        else -> Color(0xFFF8FAFC)
-    }
-
-    val menuRefBg = when {
-        isLiquid && isLight -> Color(0xFFF1F5F9)
-        isLiquid -> Color(0xFF0E1626)
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val accessibleAccent = accentColor.ensureWcagContrastOver(menuRefBg, ContrastEngine.WCAG_UI_COMPONENT_AA)
+    val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val menuRefBg = MaterialTheme.colorScheme.surfaceContainerHigh
 
     Surface(
         onClick = {
@@ -2570,7 +1764,11 @@ fun LiquidDropdownMenuItem(
         ) {
             if (leadingIcon != null) {
                 CompositionLocalProvider(
-                    LocalContentColor provides if (isLiquid) accessibleAccent else (if (isSelected) MaterialTheme.colorScheme.primary.ensureWcagContrastOver(menuRefBg, ContrastEngine.WCAG_UI_COMPONENT_AA) else MaterialTheme.colorScheme.onSurfaceVariant)
+                    LocalContentColor provides if (isSelected) {
+                        MaterialTheme.colorScheme.primary.ensureWcagContrastOver(menuRefBg, ContrastEngine.WCAG_UI_COMPONENT_AA)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 ) {
                     Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
                         leadingIcon()
@@ -2588,7 +1786,7 @@ fun LiquidDropdownMenuItem(
 
             if (trailingIcon != null) {
                 CompositionLocalProvider(
-                    LocalContentColor provides if (isLiquid) (if (isLight) Color(0xFF334155) else Color(0xFFCBD5E1)) else MaterialTheme.colorScheme.onSurfaceVariant
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
                 ) {
                     Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
                         trailingIcon()
@@ -2600,28 +1798,10 @@ fun LiquidDropdownMenuItem(
 }
 
 /**
- * Standard MenuItemColors helper for standard DropdownMenuItem in Tonal Glow.
+ * Standard MenuItemColors helper for DropdownMenuItem.
  */
 @Composable
-fun liquidMenuItemColors(): MenuItemColors {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLight = LocalIsLiquidLightTone.current
-    return if (isLiquid) {
-        val preset = LocalLiquidGlowPreset.current
-        val palette = remember(preset) { getMeshGlowPalette(preset) }
-        val refBg = if (isLight) Color(0xFFDBEAFE) else Color(0xFF0F172A)
-        MenuDefaults.itemColors(
-            textColor = if (isLight) Color(0xFF090D16) else Color(0xFFF8FAFC),
-            leadingIconColor = palette.primary.ensureWcagContrastOver(refBg, ContrastEngine.WCAG_UI_COMPONENT_AA),
-            trailingIconColor = if (isLight) Color(0xFF334155) else Color(0xFFCBD5E1),
-            disabledTextColor = if (isLight) Color(0xFF64748B) else Color(0xFF94A3B8),
-            disabledLeadingIconColor = if (isLight) Color(0xFF64748B) else Color(0xFF64748B),
-            disabledTrailingIconColor = if (isLight) Color(0xFF64748B) else Color(0xFF64748B)
-        )
-    } else {
-        MenuDefaults.itemColors()
-    }
-}
+fun studioMenuItemColors(): MenuItemColors = MenuDefaults.itemColors()
 
 /**
  * Gently caps `LocalDensity.fontScale` for compact persistent chrome (floating bottom docks,
@@ -2651,11 +1831,11 @@ fun ProvideClampedFontScale(
 
 /**
  * Shared specular rim brush for dialogs, bottom sheets, and elevated panels so
- * Material 3 Expressive and Liquid Glass carry identical edge finish in every corner of the app.
+ * Material 3 Expressive carry identical edge finish in every corner of the app.
  */
 @Composable
 fun rememberUnifiedSpecularRim(
-    isLightTone: Boolean = LocalIsLiquidLightTone.current,
+    isLightTone: Boolean = LocalIsLightCanvasTone.current,
     strong: Boolean = false
 ): Brush {
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -2725,8 +1905,7 @@ fun Modifier.android16BackdropBlur(
     noiseFactor: Float = 0f,
     isButton: Boolean = false
 ): Modifier {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isBlurActive = isLiquid || LocalMaterialBlurEnabled.current
+    val isBlurActive = LocalMaterialBlurEnabled.current
     if (!isBlurActive || hazeState == null) return this
 
     val windowBlurReady = LocalWindowBlurReady.current
@@ -2742,20 +1921,12 @@ fun Modifier.android16BackdropBlur(
             .background(fastSurfaceColor)
     }
 
-    val liveLiquidBlur = LocalLiquidBlurRadius.current
     val liveMaterialBlur = LocalMaterialBlurRadius.current.coerceIn(8f, 48f)
-    val resolvedBlurDp = if (isLiquid) {
-        blurRadius?.coerceAtMost(28.dp) ?: run {
-            val baseDp = ((liveLiquidBlur / 75f) * 26f).coerceIn(10f, 28f)
-            (if (isButton) baseDp * 1.12f else baseDp).coerceAtMost(28f).dp
-        }
+    val resolvedBlurDp = if (blurRadius != null) {
+        val scale = (liveMaterialBlur / 28f).coerceIn(0.28f, 1.50f)
+        (blurRadius.value * scale).coerceIn(6f, 28f).dp
     } else {
-        if (blurRadius != null) {
-            val scale = (liveMaterialBlur / 28f).coerceIn(0.28f, 1.50f)
-            (blurRadius.value * scale).coerceIn(6f, 28f).dp
-        } else {
-            (if (isButton) (liveMaterialBlur * 0.85f).coerceIn(6f, 26f) else liveMaterialBlur.coerceAtMost(28f)).dp
-        }
+        (if (isButton) (liveMaterialBlur * 0.85f).coerceIn(6f, 26f) else liveMaterialBlur.coerceAtMost(28f)).dp
     }
 
     val blurStyle = remember(resolvedBlurDp, tintColor, fallbackColor, noiseFactor) {
@@ -2797,9 +1968,8 @@ fun Material3ExpressiveBlurBackdrop(
     hazeState: HazeState? = if (useBackgroundOnly) LocalBackgroundHazeState.current else (LocalBackdropHazeState.current ?: LocalBackgroundHazeState.current),
     blurRadius: Dp = 26.dp
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
     val blurEnabled = LocalMaterialBlurEnabled.current
-    if (isLiquid || !blurEnabled) return
+    if (!blurEnabled) return
 
     val shape = ContinuousRoundedCornerShape(cornerRadius)
     val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
@@ -2833,9 +2003,7 @@ fun Material3ExpressiveBlurBackdrop(
 }
 
 /**
- * Unified modal / dialog / sheet backdrop container that applies:
- * - Liquid Glass: real-time Haze backdrop blur + frosted translucent backdrop (`liquidFrostedPanel`) + diagonal specular rim
- * - Pure White / Material 3 Expressive: Android 16/17 real-time Haze blur when inline (or window behind-blur in Dialog) + tonal frost
+ * Unified modal / dialog / sheet backdrop container using Material 3 Expressive real-time Haze blur + tonal frost.
  */
 @Composable
 fun ExpressiveModalSurface(
@@ -2847,12 +2015,11 @@ fun ExpressiveModalSurface(
     useBackgroundOnly: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
     val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
-    val isM3BlurActive = !isLiquid && materialBlurEnabled
+    val isM3BlurActive = materialBlurEnabled
     val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     val colorful = LocalThemeColorfulPalette.current
     val shape = ContinuousRoundedCornerShape(cornerRadius)
@@ -2865,11 +2032,6 @@ fun ExpressiveModalSurface(
     val hasInlineHaze = modalHazeState != null
 
     val containerBg = when {
-        isLiquid -> if (hasInlineHaze) {
-            if (isLightTone) Color(0xFFF8FAFC).copy(alpha = 0.50f) else Color(0xFF0E1525).copy(alpha = 0.44f)
-        } else {
-            if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.72f) else Color(0xFF0A1120).copy(alpha = 0.68f)
-        }
         isPureWhite -> Color.White.copy(
             alpha = if (isM3BlurActive) (if (hasInlineHaze) (materialTintAlpha - 0.04f).coerceIn(0.20f, 0.90f) else (materialTintAlpha + 0.16f).coerceIn(0.42f, 0.94f)) else 1f
         )
@@ -2888,32 +2050,15 @@ fun ExpressiveModalSurface(
         }
         else -> themedDialogContainerColor()
     }
-    val contentCol = when {
-        isLiquid -> if (isLightTone) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-        else -> MaterialTheme.colorScheme.onSurface
-    }
+    val contentCol = MaterialTheme.colorScheme.onSurface
     val borderStroke = when {
-        isLiquid -> BorderStroke(1.2.dp, specularRim)
         isM3BlurActive -> BorderStroke(1.dp, specularRim)
         isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     }
 
     Box(modifier = modifier) {
-        if (isLiquid) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
-                    .liquidFrostedPanel(
-                        cornerRadius = cornerRadius,
-                        borderAlpha = 0.42f,
-                        isButton = false,
-                        useBackgroundOnly = useBackgroundOnly,
-                        hazeState = modalHazeState
-                    )
-            )
-        } else if (isM3BlurActive) {
+        if (isM3BlurActive) {
             Material3ExpressiveBlurBackdrop(
                 modifier = Modifier
                     .matchParentSize()
@@ -2930,8 +2075,8 @@ fun ExpressiveModalSurface(
             shape = shape,
             color = containerBg,
             contentColor = contentCol,
-            tonalElevation = if (isLiquid || isPureWhite || isM3BlurActive) 0.dp else tonalElevation,
-            shadowElevation = if (isLiquid || hasInlineHaze) 0.dp else shadowElevation,
+            tonalElevation = if (isPureWhite || isM3BlurActive) 0.dp else tonalElevation,
+            shadowElevation = if (hasInlineHaze) 0.dp else shadowElevation,
             border = borderStroke,
             modifier = Modifier
                 .fillMaxWidth()
@@ -2943,7 +2088,7 @@ fun ExpressiveModalSurface(
 }
 
 /**
- * Unified Material 3 Expressive & Liquid Glass AlertDialog replacement.
+ * Unified Material 3 Expressive AlertDialog replacement.
  * Automatically renders inside [LocalStudioOverlayHost] when available so the previous
  * screen/studio blurs live behind the alert card, falling back cleanly to Dialog if detached.
  */
@@ -2959,13 +2104,11 @@ fun ExpressiveAlertDialog(
     text: (@Composable () -> Unit)? = null,
     cornerRadius: Dp = 28.dp
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
     val isLightBars = LocalIsLightSystemBars.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
     val overlayHost = LocalStudioOverlayHost.current
-    val titleColor = if (isLiquid) (if (isLightTone) Color(0xFF090D16) else Color(0xFFF8FAFC)) else MaterialTheme.colorScheme.onSurface
-    val bodyColor = if (isLiquid) (if (isLightTone) Color(0xFF1E293B) else Color(0xFFE2E8F0)) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val alertBody: @Composable (
         motion: ExpressiveDialogMotionController,
@@ -3105,11 +2248,7 @@ fun ExpressiveAlertDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
-                        modifier = Modifier.clickable(
-                            interactionSource = cardInteraction,
-                            indication = null,
-                            onClick = {}
-                        )
+                        modifier = Modifier.absorbBackdropTaps()
                     ) {
                         alertBody(slotMotion, slotBackState)
                     }
@@ -3135,7 +2274,7 @@ fun ExpressiveAlertDialog(
             val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
             applyAndroid16DialogWindowBlur(
                 window = dialogWindow,
-                enabled = isLiquid || materialBlurEnabled,
+                enabled = materialBlurEnabled,
                 blurRadiusPx = blurPx
             )
             if (dialogWindow != null) {

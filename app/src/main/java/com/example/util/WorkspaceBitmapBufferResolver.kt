@@ -40,8 +40,7 @@ object WorkspaceBitmapBufferResolver {
             if (ownedByCaller && !bitmap.isRecycled) {
                 try {
                     bitmap.recycle()
-                } catch (_: Throwable) {
-                }
+                } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("WorkspaceBitmapBufferResolver", "Ignored Throwable", ignoredEx) }
             }
         }
     }
@@ -282,7 +281,7 @@ object WorkspaceBitmapBufferResolver {
                 val extracted = extractOrientedCroppedBuffer(decoded, rot, combinedCrop)
                 if (extracted != null) {
                     if (extracted.first !== decoded && !decoded.isRecycled) {
-                        try { decoded.recycle() } catch (_: Throwable) {}
+                        try { decoded.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("WorkspaceBitmapBufferResolver", "Ignored Throwable", ignoredEx) }
                     }
                     return ResolvedBitmapBuffer(
                         bitmap = extracted.first,
@@ -290,7 +289,7 @@ object WorkspaceBitmapBufferResolver {
                         sourceKind = BufferSourceKind.FULL_RES_SOURCE_IMAGE
                     )
                 } else {
-                    try { decoded.recycle() } catch (_: Throwable) {}
+                    try { decoded.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("WorkspaceBitmapBufferResolver", "Ignored Throwable", ignoredEx) }
                 }
             }
         }
@@ -334,7 +333,7 @@ object WorkspaceBitmapBufferResolver {
             val rect = computeHighResCropPixelRect(eff.width, eff.height, effSub)
             val sliced = runCatching {
                 Bitmap.createBitmap(eff, rect[0], rect[1], rect[2], rect[3])
-            }.getOrNull()
+            }.onFailure { com.example.util.AppLogger.d("WorkspaceBitmapBufferResolver", "Operation failed", it) }.getOrNull()
             if (sliced != null && !sliced.isRecycled) {
                 return ResolvedBitmapBuffer(
                     bitmap = sliced,

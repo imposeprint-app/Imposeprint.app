@@ -23,9 +23,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.zIndex
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.LocalBackgroundHazeState
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
-import com.example.ui.theme.LocalLiquidBlurRadius
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalMaterialBlurRadius
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -473,22 +471,13 @@ fun SignatureWeaveDialog(
     }
 
     var currentStageIndex by remember { mutableIntStateOf(0) }
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val dialogController = rememberExpressiveDialogController()
 
-    val titleColor = when {
-        isLiquid && !isLightTone -> Color.White
-        isLiquid -> Color(0xFF0F172A)
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    val stageAccent = if (isLiquid && !isLightTone) {
-        Color(0xFF38BDF8)
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val stageAccent = MaterialTheme.colorScheme.primary
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -600,16 +589,12 @@ fun SignatureWeaveDialog(
             onDismissRequest?.let { dialogController.dismissFromPredictiveBack(it) }
         }
         val belowHaze = LocalBackgroundHazeState.current
-        val isBlurActive = isLiquid || materialBlurEnabled
+        val isBlurActive = materialBlurEnabled
         val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
         val canRenderOverlayBlur = isBlurActive && windowBlurReady && !disableHeavyShaders && belowHaze != null
         val baseScrimAlpha = if (isBlurActive) 0.24f else 0.38f
-        val fixedBlurDp = if (isLiquid) {
-            ((LocalLiquidBlurRadius.current / 75f) * 26f).coerceIn(10f, 28f).dp
-        } else {
-            (LocalMaterialBlurRadius.current.coerceIn(8f, 28f) * 0.85f).coerceAtLeast(1f).dp
-        }
+        val fixedBlurDp = (LocalMaterialBlurRadius.current.coerceIn(8f, 28f) * 0.85f).coerceAtLeast(1f).dp
         val scrimTint = Color.Black.copy(alpha = baseScrimAlpha)
         val scrimBlurStyle = remember(fixedBlurDp, scrimTint) {
             HazeBlurStyle {
@@ -685,7 +670,7 @@ fun SignatureWeaveDialog(
                 runCatching { dialogWindow?.setDimAmount(0f) }
                 applyAndroid16DialogWindowBlur(
                     window = dialogWindow,
-                    enabled = isLiquid || materialBlurEnabled,
+                    enabled = materialBlurEnabled,
                     blurRadiusPx = dialogBlurPx
                 )
             }

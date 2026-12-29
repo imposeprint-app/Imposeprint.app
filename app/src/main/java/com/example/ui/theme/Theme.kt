@@ -428,81 +428,9 @@ private val ModernLightColorScheme = lightColorScheme(
     outlineVariant = OutlineVariantLight
 )
 
-// 5. Liquid OS (Sleek OLED Dark Glass Aesthetic with Crystal-Clear Contrast)
-private val LiquidOSDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF38BDF8), // Electric Sky 400 (Contrast ratio >10.5:1 against black)
-    onPrimary = Color(0xFF070D18),
-    primaryContainer = Color(0x3338BDF8),
-    onPrimaryContainer = Color(0xFF7DD3FC),
-    secondary = Color(0xFF38BDF8),
-    onSecondary = Color(0xFF070D18),
-    secondaryContainer = Color(0x3338BDF8),
-    onSecondaryContainer = Color(0xFF7DD3FC),
-    tertiary = Color(0xFFA78BFA),
-    onTertiary = Color(0xFF070D18),
-    tertiaryContainer = Color(0x33818CF8),
-    onTertiaryContainer = Color(0xFFDDD6FE),
-    error = ErrorDark,
-    onError = OnErrorDark,
-    background = Color(0xFF030712),
-    onBackground = Color.White,
-    surface = Color(0xEE080E1A), // Smoked crystal glass base for maximum legibility
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xF20F172A),
-    onSurfaceVariant = Color(0xFFCBD5E1), // High-legibility Slate 200
-    surfaceContainerLowest = Color(0xFF03060E),
-    surfaceContainerLow = Color(0xEB060B16),
-    surfaceContainer = Color(0xEE080E1A), // Smoked dark glass for menus and dialogs
-    surfaceContainerHigh = Color(0xF20F172A),
-    surfaceContainerHighest = Color(0xF51E293B),
-    outline = Color(0x6038BDF8),
-    outlineVariant = Color(0x38FFFFFF)
-)
-
-private val LiquidOSLightColorScheme = lightColorScheme(
-    primary = Color(0xFF0284C7), // High-contrast Vivid Sky
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0F2FE),
-    onPrimaryContainer = Color(0xFF0369A1),
-    secondary = Color(0xFF0284C7),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE0F2FE),
-    onSecondaryContainer = Color(0xFF0369A1),
-    tertiary = Color(0xFF7C3AED),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFEDE9FE),
-    onTertiaryContainer = Color(0xFF6D28D9),
-    error = ErrorLight,
-    onError = OnErrorLight,
-    background = Color(0xFFF8FAFC),
-    onBackground = Color(0xFF0F172A),
-    surface = Color(0xF2FFFFFF), // Frosted Ice Glass
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF334155),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = Color(0xF0F1F5F9),
-    surfaceContainerHigh = Color(0xFFE2E8F0),
-    surfaceContainerHighest = Color(0xFFCBD5E1),
-    outline = Color(0xFF94A3B8),
-    outlineVariant = Color(0xFFCBD5E1)
-)
-
 // ============================================================================
-// TONAL GLOW COMPOSITION LOCALS & COLOR SCHEME ENGINE
+// THEME COMPOSITION LOCALS & COLORFUL PALETTE
 // ============================================================================
-
-typealias TonalMeshPhases = LiquidMeshPhases
-
-@androidx.compose.runtime.Immutable
-data class LiquidMeshPhases(
-    val phase1: Float = 0f,
-    val phase2: Float = 0f,
-    val breathScale: Float = 1.0f,
-    val intensity: Float = 0.75f,
-    val tiltOffset: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero
-)
 
 @androidx.compose.runtime.Immutable
 data class ThemeColorfulPalette(
@@ -545,275 +473,17 @@ val LocalAppAnimationsEnabled = staticCompositionLocalOf { true }
 val LocalAppAnimationScale = staticCompositionLocalOf { 1.0f }
 val LocalSystemReducedMotion = staticCompositionLocalOf { false }
 
-val LocalIsLiquidTheme = staticCompositionLocalOf { false }
-val LocalLiquidGlowPreset = staticCompositionLocalOf { "liquid_glass" }
-val LocalLiquidGlowIntensity = compositionLocalOf { 0.75f }
-val LocalLiquidGlowIsDynamic = compositionLocalOf { true }
-val LocalLiquidTiltOffset = compositionLocalOf { androidx.compose.ui.geometry.Offset.Zero }
-val LocalLiquidParallaxMultiplier = compositionLocalOf { 1.0f }
-val LocalLiquidBlurRadius = compositionLocalOf { 75f }
-val LocalLiquidGlassOpacity = compositionLocalOf { 0.32f }
-val LocalLiquidMeshPhases = compositionLocalOf { LiquidMeshPhases() }
-val LocalIsLiquidLightTone = compositionLocalOf { false }
-
-val LocalIsTonalGlowTheme get() = LocalIsLiquidTheme
-val LocalTonalGlowPreset get() = LocalLiquidGlowPreset
-val LocalTonalGlowIntensity get() = LocalLiquidGlowIntensity
-val LocalTonalGlowIsDynamic get() = LocalLiquidGlowIsDynamic
-val LocalTonalBlurRadius get() = LocalLiquidBlurRadius
-val LocalTonalGlassOpacity get() = LocalLiquidGlassOpacity
-val LocalIsTonalLightTone get() = LocalIsLiquidLightTone
-
-fun getTonalGlowColorScheme(
-    preset: String,
-    darkTheme: Boolean,
-    context: Context? = null,
-    dynamicColor: Boolean = false,
-    glassOpacity: Float = 0.32f,
-    forceLightOverride: Boolean? = null
-): ColorScheme {
-    val clampedOpacity = glassOpacity.coerceIn(0.10f, 0.85f)
-    val palette = getMeshGlowPalette(preset)
-    val useLightTone = forceLightOverride ?: !darkTheme
-
-    return if (useLightTone) {
-        val bg = if (palette.isLightTone) palette.baseBackground else Color(0xFFF0F7FF)
-        val midAlpha = (clampedOpacity * 0.58f).coerceIn(0.14f, 0.55f)
-        val btnAlpha = (clampedOpacity * 0.88f).coerceIn(0.38f, 0.88f)
-        val surfaceTint = Color(0xFFDCE5F2).copy(alpha = midAlpha).compositeOver(bg)
-        val p = palette.primary.ensureWcagContrastOver(surfaceTint, ContrastEngine.WCAG_UI_COMPONENT_AA)
-        val s = palette.secondary.ensureWcagContrastOver(surfaceTint, ContrastEngine.WCAG_UI_COMPONENT_AA)
-        val t = palette.accent.ensureWcagContrastOver(surfaceTint, ContrastEngine.WCAG_UI_COMPONENT_AA)
-        val pContainer = p.copy(alpha = (clampedOpacity * 0.28f).coerceIn(0.14f, 0.34f)).compositeOver(Color.White.copy(alpha = 0.86f))
-        val sContainer = s.copy(alpha = (clampedOpacity * 0.24f).coerceIn(0.12f, 0.30f)).compositeOver(Color.White.copy(alpha = 0.84f))
-        val tContainer = t.copy(alpha = (clampedOpacity * 0.24f).coerceIn(0.12f, 0.30f)).compositeOver(Color.White.copy(alpha = 0.84f))
-        val deepInk = Color(0xFF090D16)
-        val deepSlate = Color(0xFF1E293B)
-        lightColorScheme(
-            primary = p,
-            onPrimary = if (isLuminanceBright(p)) deepInk else Color.White,
-            primaryContainer = pContainer,
-            onPrimaryContainer = deepInk,
-            secondary = s,
-            onSecondary = if (isLuminanceBright(s)) deepInk else Color.White,
-            secondaryContainer = sContainer,
-            onSecondaryContainer = deepInk,
-            tertiary = t,
-            onTertiary = if (isLuminanceBright(t)) deepInk else Color.White,
-            tertiaryContainer = tContainer,
-            onTertiaryContainer = deepInk,
-            error = ErrorLight,
-            onError = OnErrorLight,
-            background = bg,
-            onBackground = deepInk,
-            surface = Color(0xFFDCE5F2).copy(alpha = midAlpha),
-            onSurface = deepInk,
-            surfaceVariant = Color(0xFFCBD5E1).copy(alpha = (midAlpha * 1.12f).coerceIn(0.18f, 0.65f)),
-            onSurfaceVariant = deepSlate,
-            surfaceContainerLowest = Color.White.copy(alpha = (btnAlpha * 0.78f).coerceIn(0.32f, 0.80f)),
-            surfaceContainerLow = Color(0xFFE2E8F0).copy(alpha = (midAlpha * 0.95f).coerceIn(0.16f, 0.54f)),
-            surfaceContainer = Color(0xFFDCE5F2).copy(alpha = midAlpha),
-            surfaceContainerHigh = Color(0xFFCBD5E1).copy(alpha = (midAlpha * 1.15f).coerceIn(0.20f, 0.68f)),
-            surfaceContainerHighest = Color.White.copy(alpha = btnAlpha),
-            outline = p.copy(alpha = 0.62f),
-            outlineVariant = Color(0xFF0F172A).copy(alpha = 0.24f)
-        )
-    } else {
-        val bg = if (!palette.isLightTone) palette.baseBackground else Color(0xFF070D18)
-        val midAlpha = (clampedOpacity * 0.80f).coerceIn(0.22f, 0.74f)
-        val btnAlpha = (clampedOpacity * 0.82f).coerceIn(0.32f, 0.76f)
-        val surfaceTint = Color(0xFF070C18).copy(alpha = midAlpha).compositeOver(bg)
-        val p = palette.primary.ensureWcagContrastOver(surfaceTint, ContrastEngine.WCAG_UI_COMPONENT_AA)
-        val s = palette.secondary.ensureWcagContrastOver(surfaceTint, ContrastEngine.WCAG_UI_COMPONENT_AA)
-        val t = palette.accent.ensureWcagContrastOver(surfaceTint, ContrastEngine.WCAG_UI_COMPONENT_AA)
-        val pContainer = p.copy(alpha = (clampedOpacity * 0.48f).coerceIn(0.22f, 0.48f)).compositeOver(Color(0xFF0F172A).copy(alpha = 0.84f))
-        val sContainer = s.copy(alpha = (clampedOpacity * 0.42f).coerceIn(0.18f, 0.44f)).compositeOver(Color(0xFF0F172A).copy(alpha = 0.82f))
-        val tContainer = t.copy(alpha = (clampedOpacity * 0.42f).coerceIn(0.18f, 0.44f)).compositeOver(Color(0xFF0F172A).copy(alpha = 0.82f))
-        val surfaceBase = Color(0xFF070C18).copy(alpha = midAlpha)
-        val crispWhite = Color(0xFFF8FAFC)
-        val brightSilver = Color(0xFFE2E8F0)
-        darkColorScheme(
-            primary = p,
-            onPrimary = if (isLuminanceBright(p)) Color(0xFF070D18) else Color.White,
-            primaryContainer = pContainer,
-            onPrimaryContainer = crispWhite,
-            secondary = s,
-            onSecondary = if (isLuminanceBright(s)) Color(0xFF070D18) else Color.White,
-            secondaryContainer = sContainer,
-            onSecondaryContainer = crispWhite,
-            tertiary = t,
-            onTertiary = if (isLuminanceBright(t)) Color(0xFF070D18) else Color.White,
-            tertiaryContainer = tContainer,
-            onTertiaryContainer = crispWhite,
-            error = ErrorDark,
-            onError = OnErrorDark,
-            background = bg,
-            onBackground = crispWhite,
-            surface = surfaceBase,
-            onSurface = crispWhite,
-            surfaceVariant = Color(0xFF0F172A).copy(alpha = (midAlpha * 1.08f).coerceIn(0.26f, 0.80f)),
-            onSurfaceVariant = brightSilver,
-            surfaceContainerLowest = Color(0xFF040812).copy(alpha = (midAlpha * 0.80f).coerceIn(0.18f, 0.60f)),
-            surfaceContainerLow = Color(0xFF060B16).copy(alpha = (midAlpha * 0.92f).coerceIn(0.20f, 0.68f)),
-            surfaceContainer = surfaceBase,
-            surfaceContainerHigh = Color(0xFF111C33).copy(alpha = (midAlpha * 1.08f).coerceIn(0.26f, 0.78f)),
-            surfaceContainerHighest = Color(0xFF1E293B).copy(alpha = btnAlpha),
-            outline = p.copy(alpha = 0.65f),
-            outlineVariant = Color.White.copy(alpha = 0.26f)
-        )
-    }
-}
-
-fun getLiquidOSColorScheme(preset: String, darkTheme: Boolean, glassOpacity: Float = 0.32f): ColorScheme =
-    getTonalGlowColorScheme(preset = preset, darkTheme = darkTheme, glassOpacity = glassOpacity)
-
-fun getLiquidGlowColors(preset: String, intensity: Float = 0.75f): List<Color> {
-    val alphaFactor = intensity.coerceIn(0.1f, 1.0f)
-    val baseColors = when (preset.lowercase()) {
-        "opal", "pearl", "frosted_pearl" -> listOf(
-            Color(0xFF0284C7),
-            Color(0xFF0D9488),
-            Color(0xFF8B5CF6),
-            Color(0xFFBAE6FD),
-            Color(0xFFCCFBF1)
-        )
-        "celestial_dawn", "dawn", "amber_dawn" -> listOf(
-            Color(0xFFD97706),
-            Color(0xFFE11D48),
-            Color(0xFF0284C7),
-            Color(0xFFFEF3C7),
-            Color(0xFFFFE4E6)
-        )
-        "rose_quartz", "blush", "quartz" -> listOf(
-            Color(0xFFE11D48),
-            Color(0xFFDB2777),
-            Color(0xFF9333EA),
-            Color(0xFFFFE4E6),
-            Color(0xFFFCE7F3)
-        )
-        "mint_frost", "sage", "arctic_mint" -> listOf(
-            Color(0xFF059669),
-            Color(0xFF0D9488),
-            Color(0xFF0284C7),
-            Color(0xFFD1FAE5),
-            Color(0xFFCCFBF1)
-        )
-        "lavender_mist", "lilac", "lavender" -> listOf(
-            Color(0xFF7C3AED),
-            Color(0xFF4F46E5),
-            Color(0xFF0284C7),
-            Color(0xFFEDE9FE),
-            Color(0xFFE0E7FF)
-        )
-        "emerald", "forest" -> listOf(
-            Color(0xFF10B981),
-            Color(0xFF047857),
-            Color(0xFF024E38),
-            Color(0xFF01281D),
-            Color(0xFF000F0B)
-        )
-        "liquid_glass", "glass" -> listOf(
-            Color(0xFF60A5FA),
-            Color(0xFF4F6DF5),
-            Color(0xFF14B8A6),
-            Color(0xFF1D4ED8),
-            Color(0xFF0A1633)
-        )
-        "indigo", "nebula" -> listOf(
-            Color(0xFF818CF8),
-            Color(0xFF4F46E5),
-            Color(0xFF312E81),
-            Color(0xFF1A184B),
-            Color(0xFF0A0923)
-        )
-        "sapphire", "oceanic" -> listOf(
-            Color(0xFF38BDF8),
-            Color(0xFF0284C7),
-            Color(0xFF0369A1),
-            Color(0xFF073A57),
-            Color(0xFF021724)
-        )
-        "ruby", "crimson" -> listOf(
-            Color(0xFFFB7185),
-            Color(0xFFE11D48),
-            Color(0xFF9F1239),
-            Color(0xFF4C0519),
-            Color(0xFF1C0109)
-        )
-        "amethyst", "violet" -> listOf(
-            Color(0xFFC084FC),
-            Color(0xFF9333EA),
-            Color(0xFF6B21A8),
-            Color(0xFF3B0764),
-            Color(0xFF170129)
-        )
-        else -> listOf( // "obsidian", "midnight"
-            Color(0xFF94A3B8),
-            Color(0xFF475569),
-            Color(0xFF1E293B),
-            Color(0xFF0F172A),
-            Color(0xFF050B14)
-        )
-    }
-
-    return baseColors.mapIndexed { idx, color ->
-        val posRatio = 1f - (idx.toFloat() / (baseColors.size - 1))
-        val scaledAlpha = (posRatio * alphaFactor * 0.85f + 0.15f * alphaFactor).coerceIn(0f, 1f)
-        color.copy(alpha = scaledAlpha)
-    }
-}
-
-fun getLiquidBackgroundBrush(preset: String = "indigo", intensity: Float = 0.75f): Brush {
-    val palette = getMeshGlowPalette(preset)
-    val alphaFactor = intensity.coerceIn(0.2f, 1.0f)
-    if (palette.isLightTone) {
-        return Brush.radialGradient(
-            colors = listOf(
-                palette.primary.copy(alpha = 0.25f * alphaFactor),
-                palette.secondary.copy(alpha = 0.15f * alphaFactor),
-                palette.deep.copy(alpha = 0.35f),
-                palette.baseBackground
-            ),
-            radius = 1400f
-        )
-    }
-
-    val (coreColor, midColor) = when (preset.lowercase()) {
-        "liquid_glass", "glass" -> Color(0xFF3B6CF5) to Color(0xFF1E3A8A)
-        "emerald", "forest" -> Color(0xFF064E3B) to Color(0xFF022C22)
-        "sapphire", "oceanic" -> Color(0xFF0369A1) to Color(0xFF082F49)
-        "ruby", "crimson" -> Color(0xFFBE123C) to Color(0xFF4C0519)
-        "amethyst", "violet" -> Color(0xFF7E22CE) to Color(0xFF3B0764)
-        "obsidian", "midnight" -> Color(0xFF334155) to Color(0xFF0F172A)
-        else -> Color(0xFF4338CA) to Color(0xFF1E1B4B)
-    }
-
-    return Brush.radialGradient(
-        colors = listOf(
-            coreColor.copy(alpha = 0.38f * alphaFactor),
-            midColor.copy(alpha = 0.22f * alphaFactor),
-            Color(0xFF05070B),
-            Color(0xFF04060A)
-        ),
-        radius = 1400f
-    )
-}
+val LocalIsLightCanvasTone = compositionLocalOf { false }
 
 @Composable
 fun AppTheme(
-    themeMode: AppThemeMode = AppThemeMode.TONAL_GLOW,
+    themeMode: AppThemeMode = AppThemeMode.NORDIC_SLATE,
     themeId: String? = null,
     customConfig: com.example.util.CustomThemeConfig? = null,
     builtInOverrides: Map<String, com.example.util.BuiltInPaletteOverride> = emptyMap(),
     customPalettes: List<com.example.util.CustomPalettePreset> = emptyList(),
     activeCustomPaletteId: String? = null,
     themeRevision: Int = 0,
-    glowPreset: String? = null,
-    glowIntensity: Float = 0.75f,
-    isDynamicGlow: Boolean = true,
-    parallaxIntensity: Float = 1.0f,
-    blurRadius: Float = 75f,
-    glassOpacity: Float = 0.32f,
     brightnessOverride: String = "system",
     materialBlurEnabled: Boolean = true,
     materialBlurRadius: Float = 28f,
@@ -859,20 +529,6 @@ fun AppTheme(
     val isCustomThemeId = effectiveThemeId.equals("custom", ignoreCase = true) ||
         effectiveThemeId.startsWith("custom:", ignoreCase = true)
     val isCustomTheme = !dynamicColor && isCustomThemeId
-    val isLiquidPresetTheme = !dynamicColor && (effectiveThemeId == "liquid_os" || effectiveThemeId == "tonal_glow")
-    val effectiveGlowPreset = glowPreset ?: "indigo"
-    val effectiveGlowIntensity = glowIntensity.coerceIn(0.1f, 1.0f)
-    val effectiveParallaxMultiplier = parallaxIntensity.coerceIn(0.0f, 1.5f)
-    val effectiveBlurRadius = blurRadius.coerceIn(15f, 150f)
-    val effectiveGlassOpacity = glassOpacity.coerceIn(0.08f, 0.85f)
-
-    val masterPhase1 = 0.85f
-    val masterPhase2 = 1.65f
-    val masterBreathScale = 1.0f
-    val tiltOffset = androidx.compose.ui.geometry.Offset.Zero
-
-    val effectivePalette = remember(effectiveGlowPreset) { getMeshGlowPalette(effectiveGlowPreset) }
-
     val resolvedCustomPreset = remember(effectiveThemeId, customPalettes, activeCustomPaletteId) {
         if (!isCustomThemeId) null
         else {
@@ -885,14 +541,6 @@ fun AppTheme(
         }
     }
 
-    val tonalGlowCanvasIsLight = remember(backgroundInfographicConfig) {
-        if (backgroundInfographicConfig.tonalGlowEnabled && backgroundInfographicConfig.tonalGlowBackgroundColor != null) {
-            ContrastEngine.isLightSurfaceArgb(backgroundInfographicConfig.tonalGlowBackgroundColor)
-        } else {
-            null
-        }
-    }
-
     // Independent Light & Dark polarity support across ALL built-in and custom palettes
     val effectiveDarkTheme = remember(
         effectiveThemeId,
@@ -900,16 +548,12 @@ fun AppTheme(
         darkTheme,
         brightnessOverride,
         customConfig,
-        effectivePalette,
-        resolvedCustomPreset,
-        tonalGlowCanvasIsLight
+        resolvedCustomPreset
     ) {
         when {
             brightnessOverride.equals("dark", ignoreCase = true) -> true
             brightnessOverride.equals("light", ignoreCase = true) -> false
-            tonalGlowCanvasIsLight != null -> !tonalGlowCanvasIsLight
             !dynamicColor && isCustomTheme -> customConfig?.isDark ?: darkTheme
-            !dynamicColor && isLiquidPresetTheme -> !effectivePalette.isLightTone
             !dynamicColor && effectiveThemeId.equals("studio_pro_dark", ignoreCase = true) -> true
             !dynamicColor && effectiveThemeId.equals("pure_white_light", ignoreCase = true) -> false
             else -> darkTheme
@@ -942,14 +586,10 @@ fun AppTheme(
         (!effectiveDarkTheme && effectiveThemeId.equals("pure_white_light", ignoreCase = true) && activeBuiltInOverride == null) ||
             (isCustomTheme && activeAppearance?.let { !effectiveDarkTheme && it.background == 0xFFFFFFFFL } == true)
         )
-    val isLiquid = isLiquidPresetTheme
-
     val baseColorScheme: ColorScheme = remember(
         effectiveThemeId,
-        effectiveGlowPreset,
         effectiveDarkTheme,
         dynamicColor,
-        effectiveGlassOpacity,
         customConfig,
         activeAppearance,
         brightnessOverride,
@@ -998,22 +638,6 @@ fun AppTheme(
             effectiveThemeId == "modern_expressive" -> {
                 if (effectiveDarkTheme) ModernDarkColorScheme else ModernLightColorScheme
             }
-            effectiveThemeId == "tonal_glow" || effectiveThemeId == "liquid_os" -> {
-                val explicitLight = when {
-                    tonalGlowCanvasIsLight != null -> tonalGlowCanvasIsLight
-                    brightnessOverride.equals("light", ignoreCase = true) -> true
-                    brightnessOverride.equals("dark", ignoreCase = true) -> false
-                    else -> effectivePalette.isLightTone
-                }
-                getTonalGlowColorScheme(
-                    preset = effectiveGlowPreset,
-                    darkTheme = effectiveDarkTheme,
-                    context = baseContext,
-                    dynamicColor = dynamicColor,
-                    glassOpacity = effectiveGlassOpacity,
-                    forceLightOverride = explicitLight
-                )
-            }
             else -> {
                 val studioTheme = StudioThemeCatalog.findThemeById(effectiveThemeId, customConfig)
                 getOrCreateColorSchemeForStudioTheme(studioTheme, effectiveDarkTheme)
@@ -1021,40 +645,16 @@ fun AppTheme(
         }
     }
 
-    // Reconcile Background Infographic + Live Tonal Glow custom background color so light/mint/pastel
-    // canvases NEVER receive white text even when the underlying palette polarity is Dark!
-    val effectiveCanvasArgb = remember(baseColorScheme, backgroundInfographicConfig, isLiquid, effectivePalette) {
-        val rawBgArgb = if (isLiquid) {
-            effectivePalette.baseBackground.toArgbLong()
-        } else {
-            baseColorScheme.background.toArgbLong()
-        }
-        val glowBgOverride = backgroundInfographicConfig.tonalGlowBackgroundColor
-        if (backgroundInfographicConfig.tonalGlowEnabled && glowBgOverride != null) {
-            glowBgOverride
-        } else if (glowBgOverride != null && backgroundInfographicConfig.isEnabled) {
-            glowBgOverride
-        } else {
-            rawBgArgb
-        }
+    val effectiveCanvasArgb = remember(baseColorScheme) {
+        baseColorScheme.background.toArgbLong()
     }
 
     val canvasIsLight = remember(effectiveCanvasArgb) {
         ContrastEngine.isLightSurfaceArgb(effectiveCanvasArgb)
     }
 
-    val isLightTone = remember(isLiquid, effectiveDarkTheme, canvasIsLight, backgroundInfographicConfig) {
-        if (backgroundInfographicConfig.tonalGlowEnabled && backgroundInfographicConfig.tonalGlowBackgroundColor != null) {
-            canvasIsLight
-        } else if (isLiquid) {
-            when {
-                brightnessOverride.equals("light", ignoreCase = true) -> true
-                brightnessOverride.equals("dark", ignoreCase = true) -> false
-                else -> effectivePalette.isLightTone
-            }
-        } else {
-            !effectiveDarkTheme || canvasIsLight
-        }
+    val isLightTone = remember(effectiveDarkTheme, canvasIsLight) {
+        !effectiveDarkTheme || canvasIsLight
     }
 
     // Enforce WCAG AA on ColorScheme tokens by evaluating against composited visual surfaces
@@ -1166,16 +766,6 @@ fun AppTheme(
         }
     }
 
-    val meshPhases = remember(masterPhase1, masterPhase2, masterBreathScale, effectiveGlowIntensity, tiltOffset) {
-        LiquidMeshPhases(
-            phase1 = masterPhase1,
-            phase2 = masterPhase2,
-            breathScale = masterBreathScale,
-            intensity = effectiveGlowIntensity,
-            tiltOffset = tiltOffset
-        )
-    }
-
     val resolvedBtnContainer = when {
         activeAppearance != null -> Color(activeAppearance.buttonContainer)
         isCustomTheme && customConfig != null -> Color(customConfig.buttonContainer)
@@ -1216,8 +806,11 @@ fun AppTheme(
         if (disableHeavyShaders) {
             windowBlurReadyState.value = false
         } else if (!windowBlurReadyState.value) {
-            // Let Frame #0 & initial SurfaceSyncGroup commit cleanly before activating multi-pass backdrop blur.
+            // Let Frame #0 & initial SurfaceSyncGroup transactions commit cleanly before
+            // compiling/activating multi-pass Haze backdrop blur and full-screen RenderEffects.
             androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+            kotlinx.coroutines.delay(150L)
             androidx.compose.runtime.withFrameNanos { }
             windowBlurReadyState.value = true
         }
@@ -1245,16 +838,7 @@ fun AppTheme(
         LocalEffectiveCanvasColor provides Color(effectiveCanvasArgb),
         LocalIsLightSystemBars provides isLightTone,
         LocalThemeColorfulPalette provides colorfulPalette,
-        LocalIsLiquidTheme provides isLiquid,
-        LocalLiquidGlowPreset provides effectiveGlowPreset,
-        LocalLiquidGlowIntensity provides effectiveGlowIntensity,
-        LocalLiquidGlowIsDynamic provides isDynamicGlow,
-        LocalLiquidTiltOffset provides tiltOffset,
-        LocalLiquidParallaxMultiplier provides effectiveParallaxMultiplier,
-        LocalLiquidBlurRadius provides effectiveBlurRadius,
-        LocalLiquidGlassOpacity provides effectiveGlassOpacity,
-        LocalLiquidMeshPhases provides meshPhases,
-        LocalIsLiquidLightTone provides isLightTone,
+        LocalIsLightCanvasTone provides isLightTone,
         LocalBackgroundInfographicConfig provides backgroundInfographicConfig,
         LocalAppAnimationsEnabled provides animationsEnabled,
         LocalAppAnimationScale provides animationSpeedScale.coerceIn(0.5f, 1.5f),

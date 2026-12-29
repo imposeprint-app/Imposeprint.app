@@ -74,15 +74,13 @@ import com.example.ui.ProjectSortOrder
 import com.example.ui.navigation.HomeActionCallbacks
 import com.example.ui.navigation.HomeActionRouter
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.Material3ExpressiveBlurBackdrop
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.android16BackdropBlur
 import com.example.ui.theme.bestContrastingForeground
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.tactileSpringPress
@@ -93,8 +91,7 @@ import com.example.util.tr
 
 /**
  * Floating pill navigation bar for Portrait Home Studio:
- * - Material 3 Expressive: solid opaque elevated tonal capsule with primaryContainer active pill
- * - Liquid Glass: frosted glass capsule with luminous specular rim and radial glowing spotlight
+ * - Material 3 Expressive: elevated tonal capsule with primaryContainer active pill and optional frosted blur
  * - Uses HomeActionRouter as single source of truth for action specs & dispatch.
  */
 @Composable
@@ -125,8 +122,7 @@ fun ExpressiveFloatingBottomBar(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
@@ -190,25 +186,7 @@ fun ExpressiveFloatingBottomBar(
                 .defaultMinSize(minHeight = 68.dp)
                 .wrapContentHeight()
         ) {
-            if (isLiquid) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .zIndex(0f)
-                        .liquidFrostedPanel(cornerRadius = 34.dp, borderAlpha = 0.45f, isButton = false)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = if (isLightTone) 0.58f else 0.18f),
-                                    Color.White.copy(alpha = if (isLightTone) 0.36f else 0.10f)
-                                )
-                            ),
-                            capsuleShape
-                        )
-                        .border(1.2.dp, glassBorder, capsuleShape)
-                )
-            } else {
-                val materialBlur = LocalMaterialBlurEnabled.current
+            val materialBlur = LocalMaterialBlurEnabled.current
                 if (materialBlur) {
                     Material3ExpressiveBlurBackdrop(
                         modifier = Modifier
@@ -236,7 +214,6 @@ fun ExpressiveFloatingBottomBar(
                         .matchParentSize()
                         .zIndex(0f)
                 ) {}
-            }
 
             BoxWithConstraints(
                 modifier = Modifier
@@ -262,16 +239,6 @@ fun ExpressiveFloatingBottomBar(
                                 .padding(horizontal = 2.dp)
                                 .then(
                                     when {
-                                        isLiquid && !isLightTone -> Modifier.background(
-                                            Brush.radialGradient(
-                                                colors = listOf(
-                                                    Color.White.copy(alpha = 0.44f),
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                                                    Color.Transparent
-                                                )
-                                            ),
-                                            dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
-                                        )
                                         else -> Modifier.background(
                                             MaterialTheme.colorScheme.primaryContainer,
                                             dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
@@ -305,7 +272,6 @@ fun ExpressiveFloatingBottomBar(
                                     icon = Icons.Default.FilterList,
                                     isSelected = isFilterActive,
                                     badgeCount = 0,
-                                    isLiquid = isLiquid,
                                     isLightTone = isLightTone,
                                     isLightSurface = isLightSurface,
                                     onClick = {
@@ -346,7 +312,6 @@ fun ExpressiveFloatingBottomBar(
                                 icon = if (isSelected) spec.icon else spec.unselectedIcon,
                                 isSelected = isSelected,
                                 badgeCount = badge,
-                                isLiquid = isLiquid,
                                 isLightTone = isLightTone,
                                 isLightSurface = isLightSurface,
                                 showLocalPill = showLocal,
@@ -372,7 +337,6 @@ private fun BottomCapsuleNavItem(
     icon: ImageVector,
     isSelected: Boolean,
     badgeCount: Int,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     isLightSurface: Boolean,
     showLocalPill: Boolean = true,
@@ -393,7 +357,7 @@ private fun BottomCapsuleNavItem(
         label = "capsule_local_pill_alpha"
     )
 
-    val activeTint = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.primary
+    val activeTint = MaterialTheme.colorScheme.primary
     val inactiveTint = MaterialTheme.colorScheme.onSurfaceVariant
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) activeTint else inactiveTint,
@@ -407,7 +371,7 @@ private fun BottomCapsuleNavItem(
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 pressedScale = 0.94f,
-                liquidHighlightAlpha = 0.14f
+                specularHighlightAlpha = 0.14f
             )
             .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp))
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
@@ -420,16 +384,6 @@ private fun BottomCapsuleNavItem(
                     .graphicsLayer { alpha = localPillAlphaState.value }
                     .then(
                         when {
-                            isLiquid && !isLightTone -> Modifier.background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = 0.44f),
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp)
-                            )
                             else -> Modifier
                                 .padding(horizontal = 2.dp)
                                 .background(
@@ -457,7 +411,7 @@ private fun BottomCapsuleNavItem(
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = if (isSelected && isLiquid && !isLightTone) Color(0xFF93C5FD) else contentColor,
+                    tint = contentColor,
                     modifier = Modifier.size(22.dp)
                 )
                 androidx.compose.animation.AnimatedVisibility(
@@ -502,7 +456,7 @@ private fun BottomCapsuleNavItem(
 
 /**
  * Floating vertical navigation rail for Landscape & Wide-Screen Home Studio
- * in Material 3 Expressive (solid opaque) & Liquid Glass (frosted translucent) styles.
+ * in Material 3 Expressive style.
  */
 @Composable
 fun ExpressiveLandscapeNavigationRail(
@@ -514,7 +468,6 @@ fun ExpressiveLandscapeNavigationRail(
     onSelectDrafts: () -> Unit,
     onOpenCreate: () -> Unit,
     onOpenSettings: () -> Unit,
-    onToggleVisualStyle: () -> Unit = {},
     onStartSearch: () -> Unit = {},
     selectedCategory: ProjectCategoryFilter = ProjectCategoryFilter.ALL,
     sortOrder: ProjectSortOrder = ProjectSortOrder.DATE_DESC,
@@ -532,8 +485,7 @@ fun ExpressiveLandscapeNavigationRail(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
@@ -586,25 +538,7 @@ fun ExpressiveLandscapeNavigationRail(
                 .width(railWidth)
                 .fillMaxHeight()
         ) {
-            if (isLiquid) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .zIndex(0f)
-                        .liquidFrostedPanel(cornerRadius = 28.dp, borderAlpha = 0.45f, isButton = false)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = if (isLightTone) 0.56f else 0.17f),
-                                    Color.White.copy(alpha = if (isLightTone) 0.34f else 0.09f)
-                                )
-                            ),
-                            railShape
-                        )
-                        .border(1.2.dp, glassBorder, railShape)
-                )
-            } else {
-                val materialBlur = LocalMaterialBlurEnabled.current
+            val materialBlur = LocalMaterialBlurEnabled.current
                 if (materialBlur) {
                     Material3ExpressiveBlurBackdrop(
                         modifier = Modifier
@@ -632,7 +566,6 @@ fun ExpressiveLandscapeNavigationRail(
                         .matchParentSize()
                         .zIndex(0f)
                 ) {}
-            }
 
             Column(
                 modifier = Modifier
@@ -654,16 +587,7 @@ fun ExpressiveLandscapeNavigationRail(
                     when (actionId) {
                         HomeBarItem.NEW_PROJECT_FAB.id -> {
                             val createInteraction = remember { MutableInteractionSource() }
-                            val createBg = if (isLiquid) {
-                                Brush.linearGradient(
-                                    listOf(
-                                        primaryColor.copy(alpha = 0.85f),
-                                        secondaryColor.copy(alpha = 0.92f)
-                                    )
-                                )
-                            } else {
-                                Brush.linearGradient(listOf(primaryColor, secondaryColor))
-                            }
+                            val createBg = Brush.linearGradient(listOf(primaryColor, secondaryColor))
                             val createFg = primaryColor.bestContrastingForeground()
                             Box(
                                 modifier = Modifier
@@ -672,7 +596,7 @@ fun ExpressiveLandscapeNavigationRail(
                                     .tactileSpringPress(
                                         interactionSource = createInteraction,
                                         pressedScale = 0.93f,
-                                        liquidHighlightAlpha = 0.22f
+                                        specularHighlightAlpha = 0.22f
                                     )
                                     .shadow(
                                         elevation = 5.dp,
@@ -683,7 +607,7 @@ fun ExpressiveLandscapeNavigationRail(
                                     .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp))
                                     .background(createBg)
                                     .border(
-                                        width = if (isLiquid) 1.1.dp else 0.dp,
+                                        width = 0.dp,
                                         brush = glassBorder,
                                         shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp)
                                     )
@@ -727,7 +651,6 @@ fun ExpressiveLandscapeNavigationRail(
                                     icon = Icons.Default.FilterList,
                                     isSelected = isFilterActive,
                                     badgeCount = 0,
-                                    isLiquid = isLiquid,
                                     isLightTone = isLightTone,
                                     isLightSurface = isLightSurface,
                                     onClick = {
@@ -770,7 +693,6 @@ fun ExpressiveLandscapeNavigationRail(
                                 icon = if (isSelected) spec.icon else spec.unselectedIcon,
                                 isSelected = isSelected,
                                 badgeCount = badge,
-                                isLiquid = isLiquid,
                                 isLightTone = isLightTone,
                                 isLightSurface = isLightSurface,
                                 showLocalPill = true,

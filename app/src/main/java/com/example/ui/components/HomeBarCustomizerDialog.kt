@@ -81,8 +81,7 @@ import com.example.model.BarCustomizerScope
 import com.example.model.HomeBarItem
 import com.example.model.UserPreferences
 import com.example.ui.theme.ExpressiveMorphSurface
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -158,16 +157,11 @@ fun HomeBarCustomizerDialog(
         }
     }
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
-    val isM3BlurCustomizer = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurCustomizer = LocalMaterialBlurEnabled.current
     val colorful = LocalThemeColorfulPalette.current
-    val accentColor = if (isLiquid) {
-        if (isLightTone) Color(0xFF0284C7) else Color(0xFF38BDF8)
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
+    val accentColor = MaterialTheme.colorScheme.primary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
     val applyDefaultHome = {
@@ -215,8 +209,8 @@ fun HomeBarCustomizerDialog(
     FullScreenStudioDialog(
         onDismissRequest = onDismissRequest
     ) { _ ->
-        val textColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-        val subTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+        val textColor = MaterialTheme.colorScheme.onSurface
+        val subTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
         BoxWithConstraints(
             modifier = Modifier
@@ -342,21 +336,20 @@ fun HomeBarCustomizerDialog(
                     Surface(
                         shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
                         color = when {
-                            isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.56f) else Color.White.copy(alpha = 0.10f)
                             isM3BlurCustomizer -> themedSettingsSubCardColor()
-                            isPureWhite -> Color(0xFFF8FAFC)
+                            isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
                             else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
                         },
                         border = BorderStroke(
                             1.25.dp,
-                            if (isLiquid || isM3BlurCustomizer) specularRim
+                            if (isM3BlurCustomizer) specularRim
                             else SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
                         ),
                         modifier = Modifier
                             .width(278.dp)
                             .fillMaxHeight()
                             .then(
-                                if (isLiquid || isM3BlurCustomizer) {
+                                if (isM3BlurCustomizer) {
                                     Modifier.android16BackdropBlur(
                                         cornerRadius = 24.dp,
                                         shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp),
@@ -444,8 +437,7 @@ fun HomeBarCustomizerDialog(
                                             isSelected = isSelected,
                                             shape = CircleShape,
                                             color = if (isSelected) {
-                                                if (isLiquid) (if (isLightTone) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.18f))
-                                                else MaterialTheme.colorScheme.primaryContainer
+                                                MaterialTheme.colorScheme.primaryContainer
                                             } else Color.Transparent,
                                             contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else subTextColor,
                                             border = BorderStroke(
@@ -497,8 +489,7 @@ fun HomeBarCustomizerDialog(
                             // Floating capsule actions matching Main Editor edit toolbar
                             Surface(
                                 shape = CircleShape,
-                                color = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.55f else 0.12f)
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier.fillMaxWidth()
@@ -619,8 +610,7 @@ fun HomeBarCustomizerDialog(
                         Surface(
                             shape = CircleShape,
                             color = when {
-                                isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.08f)
-                                isPureWhite -> Color(0xFFF8FAFC)
+                                isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
                                 else -> MaterialTheme.colorScheme.surfaceContainerHigh
                             },
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
@@ -647,8 +637,7 @@ fun HomeBarCustomizerDialog(
                                         isSelected = isSelected,
                                         shape = CircleShape,
                                         color = if (isSelected) {
-                                            if (isLiquid) (if (isLightTone) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.18f))
-                                            else MaterialTheme.colorScheme.primaryContainer
+                                            MaterialTheme.colorScheme.primaryContainer
                                         } else Color.Transparent,
                                         contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else subTextColor,
                                         border = if (isSelected) BorderStroke(1.25.dp, accentColor.copy(alpha = 0.50f)) else null,
@@ -709,7 +698,6 @@ fun HomeBarCustomizerDialog(
                         tonalElevation = if (isPureWhite) 0.dp else 4.dp,
                         shadowElevation = if (isPureWhite) 0.dp else 5.dp,
                         color = when {
-                            isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.12f)
                             isPureWhite -> Color.White
                             else -> MaterialTheme.colorScheme.surfaceContainerHigh
                         },

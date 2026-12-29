@@ -43,8 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.print.PrintStationJobStatus
 import com.example.print.PrintStationManager
 import com.example.print.PrinterLiveStatus
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.tactileSpringPress
@@ -55,7 +54,7 @@ import com.example.util.tr
  * Displays the active Wi-Fi printer's real IPP status, lowest ink level, active print queue pill,
  * and quick refresh in one compact 48dp strip so documents remain prominently above the fold.
  *
- * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Liquid Glass).
+ * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Expressive).
  */
 @Composable
 fun HomePrinterCommandBar(
@@ -67,13 +66,12 @@ fun HomePrinterCommandBar(
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
 
     val accent = scheme.primary
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
     val positive = if (isLightTone) Color(0xFF15803D) else Color(0xFF34D399)
     val warn = if (isLightTone) Color(0xFFB45309) else Color(0xFFFBBF24)
     val pillBg = com.example.ui.theme.themedSettingsSubCardColor()
@@ -87,6 +85,7 @@ fun HomePrinterCommandBar(
     LaunchedEffect(Unit) {
         androidx.compose.runtime.withFrameNanos { }
         androidx.compose.runtime.withFrameNanos { }
+        kotlinx.coroutines.delay(450L)
         PrintStationManager.startDiscovery(context)
     }
     DisposableEffect(Unit) {

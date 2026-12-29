@@ -50,15 +50,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CropRect
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.Material3ExpressiveBlurBackdrop
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.getMeshGlowPalette
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.tactileSpringPress
 import com.example.ui.theme.themedCardContainerColor
@@ -408,31 +404,22 @@ internal fun UnifiedCropGlassCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
     val bg = when {
-        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.16f)
         else -> themedCardContainerColor(if (isPureWhite) Color.White else MaterialTheme.colorScheme.surfaceContainerLow)
     }
     val border = when {
-        isLiquid -> BorderStroke(1.dp, specularRim)
         isM3BlurActive -> BorderStroke(1.dp, specularRim)
         isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     }
 
     Box(modifier = modifier) {
-        if (isLiquid) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .liquidFrostedPanel(cornerRadius = cornerRadius, borderAlpha = 0.28f, isButton = false, useBackgroundOnly = true)
-            )
-        } else if (isM3BlurActive) {
+        if (isM3BlurActive) {
             Material3ExpressiveBlurBackdrop(
                 modifier = Modifier.matchParentSize(),
                 cornerRadius = cornerRadius,
@@ -445,7 +432,7 @@ internal fun UnifiedCropGlassCard(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
             color = bg,
             border = border,
-            shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 2.dp,
+            shadowElevation = if (isM3BlurActive) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             content()
@@ -463,24 +450,14 @@ internal fun UnifiedCropPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
-    val liquidPresetId = LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(liquidPresetId) { getMeshGlowPalette(liquidPresetId) }
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isSelected)
     val interaction = remember { MutableInteractionSource() }
 
     val bgBrush = when {
-        isLiquid && isSelected -> Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
-        isLiquid -> Brush.horizontalGradient(
-            listOf(
-                Color.White.copy(alpha = if (isLightTone) 0.50f else 0.18f),
-                Color.White.copy(alpha = if (isLightTone) 0.36f else 0.12f)
-            )
-        )
         isSelected -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
         else -> Brush.horizontalGradient(
             listOf(
@@ -491,7 +468,6 @@ internal fun UnifiedCropPill(
     }
     val fgColor by animateColorAsState(
         targetValue = when {
-            isLiquid -> if (isLightTone && !isSelected) MaterialTheme.colorScheme.onSurface else Color.White
             isSelected -> Color.White
             accentTextWhenUnselected -> primaryColor
             else -> MaterialTheme.colorScheme.onSurface
@@ -504,7 +480,7 @@ internal fun UnifiedCropPill(
             .height(40.dp)
             .tactileSpringPress(interaction, pressedScale = 0.94f)
             .shadow(
-                elevation = if (isLiquid || isM3BlurActive || !isSelected) 0.dp else 4.dp,
+                elevation = if (isM3BlurActive || !isSelected) 0.dp else 4.dp,
                 shape = CircleShape,
                 ambientColor = primaryColor,
                 spotColor = primaryColor
@@ -524,7 +500,7 @@ internal fun UnifiedCropPill(
             .border(
                 width = 1.dp,
                 brush = when {
-                    isLiquid || (isM3BlurActive && !isSelected) -> specularRim
+                    (isM3BlurActive && !isSelected) -> specularRim
                     isSelected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     accentTextWhenUnselected -> Brush.linearGradient(listOf(primaryColor.copy(alpha = 0.45f), secondaryColor.copy(alpha = 0.35f)))
                     else -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
@@ -543,7 +519,7 @@ internal fun UnifiedCropPill(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = if (isSelected || (isLiquid && !isLightTone)) fgColor else primaryColor,
+                    tint = if (isSelected) fgColor else primaryColor,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -565,9 +541,8 @@ internal fun UnifiedCropNudgePill(
     onMinus: () -> Unit,
     onPlus: () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val fg = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val isLightTone = LocalIsLightCanvasTone.current
+    val fg = MaterialTheme.colorScheme.onSurface
     val haptic = LocalHapticFeedback.current
 
     UnifiedCropGlassCard(cornerRadius = 20.dp) {

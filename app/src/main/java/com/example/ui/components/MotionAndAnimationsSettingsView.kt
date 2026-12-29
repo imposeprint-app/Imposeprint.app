@@ -64,12 +64,10 @@ import androidx.compose.ui.unit.sp
 import android.provider.Settings
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.ExpressiveStaggeredReveal
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.bestContrastingForeground
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberAnimationSpeedScale
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.tactileSpringPress
@@ -113,8 +111,7 @@ fun MotionAndAnimationsSettingsView(
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val effectiveSpeedScale = rememberAnimationSpeedScale()
@@ -131,10 +128,10 @@ fun MotionAndAnimationsSettingsView(
 
     val cardBg = themedSettingsCardColor()
     val subCardBg = themedSettingsSubCardColor()
-    val textColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val subTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val accentPrimary = MaterialTheme.colorScheme.primary
-    val sliderInactiveTrack = (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.22f)
+    val sliderInactiveTrack = (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.22f)
 
     val presets = remember(colorful) {
         listOf(
@@ -190,7 +187,6 @@ fun MotionAndAnimationsSettingsView(
                     border = themedSettingsBorder(highlighted = animationsEnabled, accent = accentPrimary),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (isLiquid) Modifier.liquidFrostedPanel(cornerRadius = 22.dp, isButton = false) else Modifier)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -278,7 +274,6 @@ fun MotionAndAnimationsSettingsView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .alpha(if (animationsEnabled) 1f else 0.52f)
-                        .then(if (isLiquid) Modifier.liquidFrostedPanel(cornerRadius = 22.dp, isButton = false) else Modifier)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),

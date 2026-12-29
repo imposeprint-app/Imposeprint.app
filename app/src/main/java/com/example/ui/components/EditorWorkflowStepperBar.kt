@@ -56,8 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.expressiveContentTransform
 import com.example.ui.theme.expressiveSpringExpand
 import com.example.ui.theme.expressiveSpringShrink
@@ -84,7 +83,7 @@ enum class EditorWorkflowStage(val stepNumber: String, val label: String) {
  * Tapping any stage smoothly reveals its contextual action tray; tapping again or choosing a tool
  * collapses back to full canvas focus.
  *
- * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Liquid Glass).
+ * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Expressive).
  */
 @Composable
 fun EditorWorkflowStepperBar(
@@ -102,15 +101,14 @@ fun EditorWorkflowStepperBar(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
 
     val reducedMotion = rememberIsReducedMotionEnabled()
     val speedScale = rememberAnimationSpeedScale()
     val accent = scheme.primary
     val onAccent = scheme.onPrimary
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
     val trackBg = themedSettingsSubCardColor()
     val hairline = themedSettingsBorderColor()
 

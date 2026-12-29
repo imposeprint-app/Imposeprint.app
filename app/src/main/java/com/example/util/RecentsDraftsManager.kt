@@ -194,10 +194,10 @@ class RecentsDraftsManager(private val context: Context) {
             copiedSuccessfully = false
         } finally {
             if (!copiedSuccessfully) {
-                try { if (tmpFile.exists()) tmpFile.delete() } catch (_: Exception) {}
-                try { if (targetFile.exists()) targetFile.delete() } catch (_: Exception) {}
+                try { if (tmpFile.exists()) tmpFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
+                try { if (targetFile.exists()) targetFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
             } else {
-                try { if (tmpFile.exists()) tmpFile.delete() } catch (_: Exception) {}
+                try { if (tmpFile.exists()) tmpFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
             }
         }
 
@@ -220,8 +220,8 @@ class RecentsDraftsManager(private val context: Context) {
             fileSizeFormatted = formattedSize
         )
 
-        val resolvedCanonical = runCatching { resolvedFile.canonicalPath }.getOrDefault(resolvedFile.absolutePath)
-        val sourceCanonical = runCatching { sourceFile.canonicalPath }.getOrDefault(sourceFile.absolutePath)
+        val resolvedCanonical = runCatching { resolvedFile.canonicalPath }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(resolvedFile.absolutePath)
+        val sourceCanonical = runCatching { sourceFile.canonicalPath }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(sourceFile.absolutePath)
         val filesToDelete = mutableListOf<String>()
 
         updateRecentsAtomically { current ->
@@ -253,7 +253,7 @@ class RecentsDraftsManager(private val context: Context) {
         filesToDelete.distinct().forEach { path ->
             try {
                 val f = File(path)
-                val candCanonical = runCatching { f.canonicalPath }.getOrDefault(f.absolutePath)
+                val candCanonical = runCatching { f.canonicalPath }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(f.absolutePath)
                 if (f.exists() &&
                     f.parentFile == recentsDir &&
                     candCanonical != resolvedCanonical &&
@@ -288,7 +288,7 @@ class RecentsDraftsManager(private val context: Context) {
             }
         }
         recentsDir.listFiles()?.forEach {
-            try { it.delete() } catch (_: Exception) {}
+            try { it.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -297,7 +297,7 @@ class RecentsDraftsManager(private val context: Context) {
         val files = recentsDir.listFiles() ?: return
         for (f in files) {
             if (f.isFile && !validPaths.contains(f.absolutePath)) {
-                try { f.delete() } catch (_: Exception) {}
+                try { f.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
             }
         }
     }
@@ -614,10 +614,10 @@ class RecentsDraftsManager(private val context: Context) {
                         tmpFile.delete()
                     }
                 } catch (_: Throwable) {
-                    try { if (tmpFile.exists()) tmpFile.delete() } catch (_: Exception) {}
+                    try { if (tmpFile.exists()) tmpFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
                 } finally {
                     if (scaled != null && scaled !== exportBmp && !scaled.isRecycled) {
-                        try { scaled.recycle() } catch (_: Exception) {}
+                        try { scaled.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
                     }
                 }
             }
@@ -681,7 +681,7 @@ class RecentsDraftsManager(private val context: Context) {
         // Purge any orphan files inside this draft folder (e.g. from removed or reordered pages)
         draftFolder.listFiles()?.forEach { f ->
             if (f.isFile && !validDraftFiles.contains(f.name)) {
-                try { f.delete() } catch (_: Exception) {}
+                try { f.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
             }
         }
 
@@ -771,7 +771,7 @@ class RecentsDraftsManager(private val context: Context) {
                     )
                     val scaledPreview = runCatching {
                         Bitmap.createScaledBitmap(decodedBmp, previewW, previewH, true)
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrNull()
                     if (scaledPreview != null && scaledPreview !== decodedBmp && !scaledPreview.isRecycled) {
                         previewBmp = scaledPreview
                         val runtime = Runtime.getRuntime()
@@ -780,7 +780,7 @@ class RecentsDraftsManager(private val context: Context) {
                         if (freeHeap > estimatedBytes * 3L + 32L * 1024L * 1024L) {
                             highResBmp = decodedBmp
                         } else if (savedSourceImagePath != null) {
-                            try { decodedBmp.recycle() } catch (_: Throwable) {}
+                            try { decodedBmp.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Throwable", ignoredEx) }
                         } else {
                             highResBmp = decodedBmp
                         }
@@ -868,7 +868,7 @@ class RecentsDraftsManager(private val context: Context) {
             }
         }
         draftsDir.listFiles()?.forEach {
-            try { it.deleteRecursively() } catch (_: Exception) {}
+            try { it.deleteRecursively() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -877,7 +877,7 @@ class RecentsDraftsManager(private val context: Context) {
         val folders = draftsDir.listFiles() ?: return
         for (folder in folders) {
             if (folder.isDirectory && !activeIds.contains(folder.name)) {
-                try { folder.deleteRecursively() } catch (_: Exception) {}
+                try { folder.deleteRecursively() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
             }
         }
     }
@@ -1060,7 +1060,7 @@ class RecentsDraftsManager(private val context: Context) {
                         val orientName = sheetOrientationsObj.optString(key)
                         try {
                             perSheetMap[idx] = SheetOrientation.valueOf(orientName)
-                        } catch (_: Exception) {}
+                        } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("RecentsDraftsManager", "Ignored Exception", ignoredEx) }
                     }
                 }
             }
@@ -1093,16 +1093,16 @@ class RecentsDraftsManager(private val context: Context) {
             SheetConfig(
                 layoutMode = runCatching {
                     LayoutMode.valueOf(obj.optString("layoutMode", LayoutMode.TWO_IN_ONE.name))
-                }.getOrDefault(LayoutMode.TWO_IN_ONE),
+                }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(LayoutMode.TWO_IN_ONE),
                 impositionOrder = runCatching {
                     ImpositionOrder.valueOf(obj.optString("impositionOrder", ImpositionOrder.SEQUENTIAL.name))
-                }.getOrDefault(ImpositionOrder.SEQUENTIAL),
+                }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(ImpositionOrder.SEQUENTIAL),
                 paperSize = runCatching {
                     PaperSize.valueOf(obj.optString("paperSize", PaperSize.A4.name))
-                }.getOrDefault(PaperSize.A4),
+                }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(PaperSize.A4),
                 orientation = runCatching {
                     SheetOrientation.valueOf(obj.optString("orientation", SheetOrientation.LANDSCAPE.name))
-                }.getOrDefault(SheetOrientation.LANDSCAPE),
+                }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(SheetOrientation.LANDSCAPE),
                 marginPt = UserPreferencesManager.sanitizeFiniteFloat(obj.optDouble("marginPt", 18.0), 18f, 0f, 144f),
                 spacingPt = UserPreferencesManager.sanitizeFiniteFloat(obj.optDouble("spacingPt", 8.0), 8f, 0f, 72f),
                 drawMargins = obj.optBoolean("drawMargins", true),
@@ -1171,16 +1171,16 @@ class RecentsDraftsManager(private val context: Context) {
                         duplexEdgeName = psObj.optString("duplexEdgeName", "LONG_EDGE").ifBlank { "LONG_EDGE" },
                         isBlackAndWhite = psObj.optBoolean("isBlackAndWhite", false),
                         paperSizeOverride = psObj.optString("paperSizeOverride", "").takeIf { it.isNotBlank() }?.let { raw ->
-                            runCatching { PaperSize.valueOf(raw) }.getOrNull()
+                            runCatching { PaperSize.valueOf(raw) }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrNull()
                         },
                         orientationOverride = psObj.optString("orientationOverride", "").takeIf { it.isNotBlank() }?.let { raw ->
-                            runCatching { SheetOrientation.valueOf(raw) }.getOrNull()
+                            runCatching { SheetOrientation.valueOf(raw) }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrNull()
                         },
                         printQuality = runCatching {
                             com.example.model.PdfOptimizationPreset.valueOf(
                                 psObj.optString("printQuality", com.example.model.PdfOptimizationPreset.PRINT_MASTER.name)
                             )
-                        }.getOrDefault(com.example.model.PdfOptimizationPreset.PRINT_MASTER),
+                        }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrDefault(com.example.model.PdfOptimizationPreset.PRINT_MASTER),
                         sheetFilterName = psObj.optString("sheetFilterName", "ALL").ifBlank { "ALL" },
                         excludedSheetNumbers = excludedSet,
                         printCropRect = psObj.optJSONObject("printCropRect")?.let { crObj ->
@@ -1191,10 +1191,10 @@ class RecentsDraftsManager(private val context: Context) {
                             com.example.model.CropRect(l, t, r, b).takeIf { !it.isFull }
                         },
                         printLayoutModeOverride = psObj.optString("printLayoutModeOverride", "").takeIf { it.isNotBlank() }?.let { raw ->
-                            runCatching { LayoutMode.valueOf(raw) }.getOrNull()
+                            runCatching { LayoutMode.valueOf(raw) }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrNull()
                         },
                         printImpositionOrderOverride = psObj.optString("printImpositionOrderOverride", "").takeIf { it.isNotBlank() }?.let { raw ->
-                            runCatching { ImpositionOrder.valueOf(raw) }.getOrNull()
+                            runCatching { ImpositionOrder.valueOf(raw) }.onFailure { com.example.util.AppLogger.d("RecentsDraftsManager", "Operation failed", it) }.getOrNull()
                         },
                         printMarginPtOverride = if (psObj.has("printMarginPtOverride")) {
                             UserPreferencesManager.sanitizeFiniteFloat(psObj.optDouble("printMarginPtOverride", 0.0), 0f, 0f, 144f)

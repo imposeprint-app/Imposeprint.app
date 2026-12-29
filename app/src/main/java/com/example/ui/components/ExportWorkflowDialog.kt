@@ -144,7 +144,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.model.ComposedSheet
 import com.example.model.ExportFormat
 import com.example.model.ExportImageColorMode
@@ -162,8 +161,7 @@ import com.example.ui.theme.ExpressiveMorphButton
 import com.example.ui.theme.ExpressiveMorphSurface
 import com.example.ui.theme.LocalIsCustomTheme
 import com.example.ui.theme.LocalIsDarkTheme
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeCardContainer
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -295,8 +293,7 @@ fun ExportWorkflowDialog(
     }
     val safeBaseFileName = ExportFormat.stripKnownExtension(exportFileName).trim().ifBlank { "ImposePrint_Document" }
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val isCustomTheme = LocalIsCustomTheme.current
     val colorful = LocalThemeColorfulPalette.current
@@ -440,54 +437,32 @@ fun ExportWorkflowDialog(
     FullScreenStudioDialog(
         onDismissRequest = onDismiss
     ) { _ ->
-        val isM3BlurActive = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
-        val liquidTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-        val liquidSubTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.70f) else MaterialTheme.colorScheme.onSurfaceVariant
+        val isM3BlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
+        val liquidTextColor = MaterialTheme.colorScheme.onSurface
+        val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
         val liquidFieldBg = when {
-            isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.04f) else Color(0xFF020617).copy(alpha = 0.65f)
             isM3BlurActive -> com.example.ui.theme.themedSettingsSubCardColor()
             isPureWhite -> Color.White
             else -> MaterialTheme.colorScheme.surface
         }
         val liquidCardBg = when {
-            isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.04f) else Color(0xFF090D16).copy(alpha = 0.85f)
             isM3BlurActive -> com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainer)
             isPureWhite -> Color.White
             isCustomTheme -> LocalThemeCardContainer.current
             else -> MaterialTheme.colorScheme.surfaceContainer
         }
         val liquidCardBorder = when {
-            isLiquid -> if (isLightTone) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.25f)
-            isPureWhite -> Color(0xFFE2E8F0)
+            isPureWhite -> MaterialTheme.colorScheme.outlineVariant
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         }
         val liquidAccentText = colorful.cyan.ensureWcagContrastOver(
-            background = if (isLiquid) {
-                if (isLightTone) Color(0xFFF1F5F9) else Color(0xFF0F172A)
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
+            background = MaterialTheme.colorScheme.surface,
             minRatio = ContrastEngine.WCAG_NORMAL_TEXT_AA
         )
         val exportChipColors = when {
-            isLiquid -> FilterChipDefaults.filterChipColors(
-                containerColor = if (isLightTone) Color.Black.copy(alpha = 0.05f) else Color(0xFF0F172A).copy(alpha = 0.65f),
-                labelColor = liquidTextColor,
-                iconColor = liquidTextColor,
-                selectedContainerColor = Color.Transparent,
-                selectedLabelColor = liquidAccentText,
-                selectedLeadingIconColor = liquidAccentText
-            )
             else -> themedFilterChipColors(accent = colorful.cyan)
         }
-        val exportChipBorder = if (isLiquid) {
-            FilterChipDefaults.filterChipBorder(
-                enabled = true,
-                selected = false,
-                borderColor = if (isLightTone) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.30f),
-                selectedBorderColor = liquidAccentText
-            )
-        } else null
+        val exportChipBorder: BorderStroke? = null
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -497,7 +472,7 @@ fun ExportWorkflowDialog(
             val isCompactLandscapeHeight = isLandscapeStudio && maxHeight < 440.dp
 
             // FullScreenStudioDialog already renders the blurred previous-screen backdrop when Blur is ON.
-            if (!isLiquid && !isPureWhite && !isM3BlurActive) {
+            if (!isPureWhite && !isM3BlurActive) {
                 ExpressiveHeaderBackdrop(
                     modifier = Modifier
                         .matchParentSize()
@@ -600,7 +575,7 @@ fun ExportWorkflowDialog(
                     unfocusedTextColor = liquidTextColor,
                     focusedContainerColor = liquidFieldBg,
                     unfocusedContainerColor = liquidFieldBg,
-                    focusedBorderColor = if (isLiquid) liquidAccentText else MaterialTheme.colorScheme.primary,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = liquidCardBorder
                 )
 
@@ -1099,7 +1074,7 @@ fun ExportWorkflowDialog(
 
                 com.example.ui.theme.ProvideClampedFontScale(maxScale = 1.18f) {
                     if (isLandscapeStudio) {
-                        // EXPRESSIVE & LIQUID GLASS LANDSCAPE 2-PANE EXPORT STUDIO
+                        // EXPRESSIVE LANDSCAPE 2-PANE EXPORT STUDIO
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -1284,7 +1259,7 @@ fun ExportWorkflowDialog(
                             }
                         }
                     } else {
-                        // EXPRESSIVE & LIQUID GLASS PORTRAIT EXPORT & DELIVERY (Clean 2-Tab Layout)
+                        // EXPRESSIVE PORTRAIT EXPORT & DELIVERY (Clean 2-Tab Layout)
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -1538,9 +1513,9 @@ fun ExportWorkflowDialog(
             var zoomScale by remember { mutableFloatStateOf(1f) }
             var panOffset by remember { mutableStateOf(Offset.Zero) }
 
-            val isLightToneFullscreen = com.example.ui.theme.LocalIsLiquidLightTone.current
-            val fsTitleColor = if (isLiquid && !isLightToneFullscreen) Color.White else MaterialTheme.colorScheme.onSurface
-            val fsSubColor = if (isLiquid && !isLightToneFullscreen) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+            val isLightToneFullscreen = com.example.ui.theme.LocalIsLightCanvasTone.current
+            val fsTitleColor = MaterialTheme.colorScheme.onSurface
+            val fsSubColor = MaterialTheme.colorScheme.onSurfaceVariant
 
             Surface(
                 modifier = Modifier.fillMaxSize(),
@@ -1554,7 +1529,6 @@ fun ExportWorkflowDialog(
                                 .fillMaxWidth()
                                 .background(
                                     when {
-                                        isLiquid -> if (isLightToneFullscreen) Color.White.copy(alpha = 0.72f) else Color(0xFF0F172A).copy(alpha = 0.80f)
                                         isPureWhite -> Color.White
                                         else -> MaterialTheme.colorScheme.surfaceContainerHigh
                                     }
@@ -1736,7 +1710,6 @@ fun ExportWorkflowDialog(
                             .fillMaxWidth()
                             .background(
                                 when {
-                                    isLiquid -> if (isLightToneFullscreen) Color.White.copy(alpha = 0.72f) else Color(0xFF0F172A).copy(alpha = 0.80f)
                                     isPureWhite -> Color.White
                                     else -> MaterialTheme.colorScheme.surfaceContainerHigh
                                 }

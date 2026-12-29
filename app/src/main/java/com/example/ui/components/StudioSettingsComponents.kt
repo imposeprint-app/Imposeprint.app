@@ -64,10 +64,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.expressiveSpringExpand
 import com.example.ui.theme.expressiveSpringShrink
-import com.example.ui.theme.getMeshGlowPalette
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.util.InAppUpdaterManager
 import com.example.util.UpdateChannel
@@ -180,15 +178,12 @@ internal fun AboutAndShortcutsContent(
         InAppUpdaterManager.getSelectedChannel(context)
     }
 
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val currentGlowPresetId = LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(currentGlowPresetId) { getMeshGlowPalette(currentGlowPresetId) }
-    val liquidTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val liquidPrimaryAccent = if (isLiquid) activeLiquidPalette.primary else MaterialTheme.colorScheme.primary
+    val liquidTextColor = MaterialTheme.colorScheme.onSurface
+    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val liquidPrimaryAccent = MaterialTheme.colorScheme.primary
     val cardBg = com.example.ui.theme.themedSettingsCardColor()
     val cardBorder = com.example.ui.theme.themedSettingsBorderColor()
     val aboutReducedMotion = rememberIsReducedMotionEnabled()
@@ -205,8 +200,8 @@ internal fun AboutAndShortcutsContent(
     val heroIdentityCard: @Composable () -> Unit = {
         Surface(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
-            color = if (isLiquid || isPureWhite) cardBg else MaterialTheme.colorScheme.primaryContainer,
-            border = BorderStroke(1.dp, if (isLiquid || isPureWhite) liquidPrimaryAccent.copy(alpha = 0.45f) else Color.Transparent),
+            color = if (isPureWhite) cardBg else MaterialTheme.colorScheme.primaryContainer,
+            border = BorderStroke(1.dp, if (isPureWhite) liquidPrimaryAccent.copy(alpha = 0.45f) else Color.Transparent),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -226,12 +221,12 @@ internal fun AboutAndShortcutsContent(
                             text = com.example.util.tr("ImposePrint Studio"),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (isLiquid || isPureWhite) liquidTextColor else MaterialTheme.colorScheme.onPrimaryContainer
+                            color = if (isPureWhite) liquidTextColor else MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
                             text = com.example.util.tr("Multi-Format Imposition & Prepress Engine"),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isLiquid || isPureWhite) liquidSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            color = if (isPureWhite) liquidSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                     }
                 }
@@ -284,7 +279,7 @@ internal fun AboutAndShortcutsContent(
                 Text(
                     text = com.example.util.tr("Developed through AI via Google AI Studio from human-provided prompts. Not manually hand-coded; correctness and security are not guaranteed."),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isLiquid || isPureWhite) liquidSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    color = if (isPureWhite) liquidSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                     lineHeight = 17.sp
                 )
             }

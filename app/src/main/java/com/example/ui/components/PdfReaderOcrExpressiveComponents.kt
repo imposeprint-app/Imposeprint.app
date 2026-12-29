@@ -108,14 +108,12 @@ import androidx.compose.ui.zIndex
 import com.example.model.PageItem
 import com.example.model.PdfEditableTextBlock
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.Material3ExpressiveBlurBackdrop
 import com.example.ui.theme.ProvideClampedFontScale
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.tactileSpringPress
@@ -127,7 +125,7 @@ import com.example.util.tr
 import kotlin.math.roundToInt
 
 /**
- * Material 3 Expressive & Liquid Glass OCR Editor Workspace (Portrait & Landscape).
+ * Material 3 Expressive OCR Editor Workspace (Portrait & Landscape).
  * Features floating translucent/tonal glass capsules, 4-action OCR strip, side-by-side
  * Document Preview & Recognised Text cards, fullscreen document inspection, and floating
  * bottom page navigator capsule.
@@ -166,8 +164,7 @@ internal fun OcrExpressiveWorkspace(
     onExportClick: (() -> Unit)? = null,
     pageCanvasContent: @Composable (PageItem, List<PdfEditableTextBlock>) -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
@@ -177,18 +174,18 @@ internal fun OcrExpressiveWorkspace(
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val softSpecularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val glassSurfaceBg = com.example.ui.theme.themedFloatingGlassTintColor(
         defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
         isFloatingBar = true
     )
     val glassBorderStroke: BorderStroke = when {
-        isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
+        isM3BlurActive -> BorderStroke(1.dp, specularRim)
         isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         else -> BorderStroke(1.dp, themedSettingsBorderColor())
     }
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val primaryAccent = MaterialTheme.colorScheme.primary
     val secondaryAccent = MaterialTheme.colorScheme.secondary
 
@@ -215,7 +212,6 @@ internal fun OcrExpressiveWorkspace(
                     cornerRadius = 18.dp,
                     backgroundColor = glassSurfaceBg,
                     border = glassBorderStroke,
-                    isLiquid = isLiquid,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -379,7 +375,6 @@ internal fun OcrExpressiveWorkspace(
                     cornerRadius = 20.dp,
                     backgroundColor = glassSurfaceBg,
                     border = glassBorderStroke,
-                    isLiquid = isLiquid,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -397,8 +392,8 @@ internal fun OcrExpressiveWorkspace(
                                 onBackToImpose()
                             },
                             size = 44.dp,
-                            tint = if (isLiquid) Color.White else primaryAccent,
-                            containerTint = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.42f else 0.18f) else MaterialTheme.colorScheme.primaryContainer,
+                            tint = primaryAccent,
+                            containerTint = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.testTag("ocr_back_button")
                         )
 
@@ -445,8 +440,8 @@ internal fun OcrExpressiveWorkspace(
                                     onExportClick()
                                 },
                                 size = 40.dp,
-                                tint = if (isLiquid) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
-                                containerTint = if (isLiquid) Color(0xFF38BDF8).copy(alpha = 0.34f) else MaterialTheme.colorScheme.primaryContainer,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                containerTint = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.testTag("ocr_portrait_export_button")
                             )
                         }
@@ -530,14 +525,13 @@ internal fun OcrExpressiveWorkspace(
             ) {
                 // LEFT CARD: Framed Document Preview Card
                 val previewCardBorder = when {
-                    isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
+                    isM3BlurActive -> BorderStroke(1.dp, specularRim)
                     else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
                 }
                 OcrGlassContainer(
                     cornerRadius = 20.dp,
                     backgroundColor = glassSurfaceBg,
                     border = previewCardBorder,
-                    isLiquid = isLiquid,
                     modifier = Modifier
                         .weight(if (isLandscape) 1.08f else 0.47f)
                         .fillMaxHeight()
@@ -572,14 +566,14 @@ internal fun OcrExpressiveWorkspace(
                                 }
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (isLiquid) Color.Black.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    border = if (isLiquid) BorderStroke(0.8.dp, softSpecularRim) else null
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    border = null
                                 ) {
                                     Text(
                                         text = "${selectedPageIndex + 1} / ${pages.size}",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isLiquid) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -588,15 +582,10 @@ internal fun OcrExpressiveWorkspace(
                                 Surface(
                                     shape = CircleShape,
                                     color = when {
-                                        isLiquid -> Color(0xFF1E293B).copy(alpha = 0.72f)
                                         isLandscape -> MaterialTheme.colorScheme.surfaceContainerHigh
                                         else -> MaterialTheme.colorScheme.inverseSurface
                                     },
-                                    border = if (isLiquid) {
-                                        BorderStroke(1.dp, softSpecularRim)
-                                    } else {
-                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                                    },
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                                     shadowElevation = 2.dp,
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
@@ -613,7 +602,7 @@ internal fun OcrExpressiveWorkspace(
                                         Icon(
                                             imageVector = Icons.Default.ZoomOutMap,
                                             contentDescription = tr("Fullscreen Page View"),
-                                            tint = if (!isLiquid && isLandscape) primaryAccent else Color.White,
+                                            tint = if (isLandscape) primaryAccent else Color.White,
                                             modifier = Modifier.size(17.dp)
                                         )
                                     }
@@ -667,7 +656,6 @@ internal fun OcrExpressiveWorkspace(
                     cornerRadius = 20.dp,
                     backgroundColor = glassSurfaceBg,
                     border = glassBorderStroke,
-                    isLiquid = isLiquid,
                     modifier = Modifier
                         .weight(if (isLandscape) 0.92f else 0.53f)
                         .fillMaxHeight()
@@ -692,7 +680,7 @@ internal fun OcrExpressiveWorkspace(
                                 Icon(
                                     imageVector = Icons.Default.Description,
                                     contentDescription = null,
-                                    tint = if (isLiquid && !isLightTone) Color.White else primaryAccent,
+                                    tint = primaryAccent,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -714,8 +702,8 @@ internal fun OcrExpressiveWorkspace(
                                     onCopyAll()
                                 },
                                 size = 38.dp,
-                                tint = if (isLiquid && !isLightTone) Color.White else primaryAccent,
-                                containerTint = if (isLiquid && !isLightTone) Color(0xFF0EA5E9).copy(alpha = 0.28f) else primaryAccent.copy(alpha = 0.14f),
+                                tint = primaryAccent,
+                                containerTint = primaryAccent.copy(alpha = 0.14f),
                                 modifier = Modifier.testTag("ocr_copy_all_button")
                             )
                         }
@@ -736,7 +724,7 @@ internal fun OcrExpressiveWorkspace(
                                     add("${ocrReport.tilePassesRun} ${tr("passes")}")
                                 }
                             }
-                            val statusColor = (if (isLiquid && !isLightTone) Color(0xFF4ADE80) else Color(0xFF15803D))
+                            val statusColor = (Color(0xFF15803D))
                                 .let { c ->
                                     if (com.example.ui.theme.ContrastEngine.wcagContrastRatio(c.toArgbLong(), MaterialTheme.colorScheme.surface.toArgbLong()) >= 4.5f) c
                                     else colorful.emerald
@@ -751,7 +739,7 @@ internal fun OcrExpressiveWorkspace(
                                         .padding(top = 2.dp)
                                         .size(22.dp)
                                         .clip(CircleShape)
-                                        .background(if (isLiquid && !isLightTone) Color(0xFF22C55E) else Color(0xFF16A34A)),
+                                        .background(Color(0xFF16A34A)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -795,8 +783,8 @@ internal fun OcrExpressiveWorkspace(
                                         onCycleScanMode()
                                     },
                                     shape = CircleShape,
-                                    color = if (isLiquid) Color.White.copy(alpha = 0.16f) else primaryAccent.copy(alpha = 0.11f),
-                                    border = if (isLiquid) BorderStroke(0.8.dp, softSpecularRim) else null,
+                                    color = primaryAccent.copy(alpha = 0.11f),
+                                    border = null,
                                     modifier = Modifier.testTag("ocr_mode_cycle_button")
                                 ) {
                                     Row(
@@ -807,7 +795,7 @@ internal fun OcrExpressiveWorkspace(
                                         Icon(
                                             imageVector = Icons.Default.AutoAwesome,
                                             contentDescription = null,
-                                            tint = if (isLiquid) Color(0xFF7DD3FC) else primaryAccent,
+                                            tint = primaryAccent,
                                             modifier = Modifier.size(13.dp)
                                         )
                                         Text(
@@ -824,7 +812,7 @@ internal fun OcrExpressiveWorkspace(
                         }
 
                         HorizontalDivider(
-                            color = if (isLiquid) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                         )
 
                         // Inline Editing Tip Row (compact single-line hint in landscape so recognized blocks stay spacious)
@@ -836,7 +824,7 @@ internal fun OcrExpressiveWorkspace(
                             Icon(
                                 imageVector = Icons.Default.Description,
                                 contentDescription = null,
-                                tint = if (isLiquid) Color(0xFFC4B5FD) else primaryAccent,
+                                tint = primaryAccent,
                                 modifier = Modifier
                                     .padding(top = if (isLandscape) 0.dp else 2.dp)
                                     .size(if (isLandscape) 15.dp else 18.dp)
@@ -883,7 +871,6 @@ internal fun OcrExpressiveWorkspace(
                                 itemsIndexed(activeBlocks) { idx, block ->
                                     val blockInteraction = remember { MutableInteractionSource() }
                                     val blockBg = when {
-                                        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.44f else 0.14f)
                                         isPureWhite -> Color.White
                                         else -> MaterialTheme.colorScheme.surfaceContainerLowest
                                     }
@@ -892,8 +879,7 @@ internal fun OcrExpressiveWorkspace(
                                         color = blockBg,
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.55f else 0.24f)
-                                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -913,8 +899,7 @@ internal fun OcrExpressiveWorkspace(
                                                     .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                                                     .clip(RoundedCornerShape(7.dp))
                                                     .background(
-                                                        if (isLiquid) Color(0xFF38BDF8).copy(alpha = 0.24f)
-                                                        else primaryAccent.copy(alpha = 0.14f)
+                                                        primaryAccent.copy(alpha = 0.14f)
                                                     ),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -922,7 +907,7 @@ internal fun OcrExpressiveWorkspace(
                                                     text = "${idx + 1}",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (isLiquid) Color.White else primaryAccent,
+                                                    color = primaryAccent,
                                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                                 )
                                             }
@@ -951,7 +936,7 @@ internal fun OcrExpressiveWorkspace(
                                             Icon(
                                                 imageVector = Icons.Default.Edit,
                                                 contentDescription = tr("Edit Block"),
-                                                tint = if (isLiquid) Color(0xFF7DD3FC) else secondaryAccent,
+                                                tint = secondaryAccent,
                                                 modifier = Modifier.size(15.dp)
                                             )
                                         }
@@ -974,7 +959,6 @@ internal fun OcrExpressiveWorkspace(
                     cornerRadius = 28.dp,
                     backgroundColor = glassSurfaceBg,
                     border = glassBorderStroke,
-                    isLiquid = isLiquid,
                     modifier = Modifier
                         .then(if (isLandscape) Modifier.widthIn(min = 260.dp, max = 380.dp) else Modifier.fillMaxWidth())
                 ) {
@@ -994,8 +978,8 @@ internal fun OcrExpressiveWorkspace(
                                 onPreviousPage()
                             },
                             size = if (isLandscape) 40.dp else 48.dp,
-                            tint = if (isLiquid) Color.White else primaryAccent,
-                            containerTint = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.42f else 0.18f) else primaryAccent.copy(alpha = 0.12f),
+                            tint = primaryAccent,
+                            containerTint = primaryAccent.copy(alpha = 0.12f),
                             modifier = Modifier.testTag("ocr_prev_page_button")
                         )
 
@@ -1025,8 +1009,8 @@ internal fun OcrExpressiveWorkspace(
                                 onNextPage()
                             },
                             size = if (isLandscape) 40.dp else 48.dp,
-                            tint = if (isLiquid) Color.White else primaryAccent,
-                            containerTint = if (isLiquid) Color.White.copy(alpha = if (isLightTone) 0.42f else 0.18f) else primaryAccent.copy(alpha = 0.12f),
+                            tint = primaryAccent,
+                            containerTint = primaryAccent.copy(alpha = 0.12f),
                             modifier = Modifier.testTag("ocr_next_page_button")
                         )
                     }
@@ -1054,10 +1038,9 @@ internal fun OcrFullscreenPageDialog(
     onDismiss: () -> Unit,
     pageCanvasContent: @Composable (PageItem, List<PdfEditableTextBlock>) -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val isLightTone = LocalIsLightCanvasTone.current
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
@@ -1076,7 +1059,6 @@ internal fun OcrFullscreenPageDialog(
                             .fillMaxWidth()
                             .background(
                                 when {
-                                    isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.74f) else Color(0xFF0F172A).copy(alpha = 0.82f)
                                     else -> MaterialTheme.colorScheme.surfaceContainerHigh
                                 }
                             )
@@ -1234,21 +1216,13 @@ private fun OcrGlassContainer(
     cornerRadius: Dp,
     backgroundColor: Color,
     border: BorderStroke,
-    isLiquid: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
-    val isM3BlurActive = !isLiquid && materialBlurEnabled
+    val isM3BlurActive = materialBlurEnabled
     Box(modifier = modifier) {
-        if (isLiquid) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
-                    .liquidFrostedPanel(cornerRadius = cornerRadius, borderAlpha = 0.34f, isButton = false, useBackgroundOnly = true)
-            )
-        } else if (isM3BlurActive) {
+        if (isM3BlurActive) {
             Material3ExpressiveBlurBackdrop(
                 modifier = Modifier
                     .matchParentSize()
@@ -1264,7 +1238,7 @@ private fun OcrGlassContainer(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
             color = backgroundColor,
             border = border,
-            shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 4.dp,
+            shadowElevation = if (isM3BlurActive) 0.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .zIndex(1f)
@@ -1312,23 +1286,13 @@ private fun OcrPortraitActionTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isPrimaryGradient)
     val interaction = remember { MutableInteractionSource() }
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
 
     val bgBrush = when {
-        isLiquid && isPrimaryGradient -> Brush.verticalGradient(
-            listOf(Color(0xFF38BDF8).copy(alpha = 0.85f), Color(0xFF0284C7).copy(alpha = 0.92f))
-        )
-        isLiquid -> Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = if (isLightTone) 0.56f else 0.22f),
-                Color.White.copy(alpha = if (isLightTone) 0.38f else 0.13f)
-            )
-        )
         isPrimaryGradient -> Brush.linearGradient(
             listOf(
                 if (isCompactAccent) primaryColor.copy(alpha = 0.92f) else primaryColor,
@@ -1345,7 +1309,6 @@ private fun OcrPortraitActionTile(
 
     val fgColor by animateColorAsState(
         targetValue = when {
-            isLiquid -> if (isLightTone && !isPrimaryGradient) MaterialTheme.colorScheme.onSurface else Color.White
             isPrimaryGradient -> MaterialTheme.colorScheme.onPrimary
             else -> MaterialTheme.colorScheme.onSurface
         },
@@ -1353,7 +1316,6 @@ private fun OcrPortraitActionTile(
     )
     val iconColor = when {
         isPrimaryGradient -> Color.White
-        isLiquid && !isLightTone -> Color.White
         isActive -> primaryColor
         else -> MaterialTheme.colorScheme.primary
     }
@@ -1363,7 +1325,7 @@ private fun OcrPortraitActionTile(
             .height(64.dp)
             .tactileSpringPress(interaction, pressedScale = 0.94f)
             .shadow(
-                elevation = if (isLiquid) 0.dp else if (isPrimaryGradient) 5.dp else 2.dp,
+                elevation = if (isPrimaryGradient) 5.dp else 2.dp,
                 shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                 ambientColor = primaryColor,
                 spotColor = primaryColor
@@ -1373,7 +1335,6 @@ private fun OcrPortraitActionTile(
             .border(
                 width = 1.dp,
                 brush = when {
-                    isLiquid -> specularRim
                     isPrimaryGradient -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     else -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
                 },
@@ -1424,8 +1385,7 @@ private fun OcrLandscapeActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isHighlighted && !isSubtleHighlight)
@@ -1433,15 +1393,6 @@ private fun OcrLandscapeActionPill(
 
     val strongGradient = isHighlighted && !isSubtleHighlight
     val bgBrush = when {
-        isLiquid && strongGradient -> Brush.horizontalGradient(
-            listOf(Color(0xFF38BDF8).copy(alpha = 0.80f), Color(0xFF0284C7).copy(alpha = 0.88f))
-        )
-        isLiquid -> Brush.horizontalGradient(
-            listOf(
-                Color.White.copy(alpha = if (isLightTone) 0.54f else if (isHighlighted) 0.24f else 0.16f),
-                Color.White.copy(alpha = if (isLightTone) 0.40f else if (isHighlighted) 0.18f else 0.12f)
-            )
-        )
         strongGradient -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
         else -> Brush.horizontalGradient(
             listOf(
@@ -1452,13 +1403,11 @@ private fun OcrLandscapeActionPill(
     }
 
     val fgColor = when {
-        isLiquid -> if (isLightTone && !strongGradient) MaterialTheme.colorScheme.onSurface else Color.White
         strongGradient -> MaterialTheme.colorScheme.onPrimary
         else -> MaterialTheme.colorScheme.onSurface
     }
     val iconTint = when {
         strongGradient -> Color.White
-        isLiquid && !isLightTone -> Color.White
         isHighlighted -> primaryColor
         else -> primaryColor
     }
@@ -1469,7 +1418,7 @@ private fun OcrLandscapeActionPill(
             .height(42.dp)
             .tactileSpringPress(interaction, pressedScale = 0.95f)
             .shadow(
-                elevation = if (isLiquid) 0.dp else if (strongGradient) 4.dp else 1.dp,
+                elevation = if (strongGradient) 4.dp else 1.dp,
                 shape = CircleShape,
                 ambientColor = primaryColor,
                 spotColor = primaryColor
@@ -1479,7 +1428,6 @@ private fun OcrLandscapeActionPill(
             .border(
                 width = 1.dp,
                 brush = when {
-                    isLiquid -> specularRim
                     isHighlighted && isSubtleHighlight -> Brush.linearGradient(listOf(primaryColor.copy(alpha = 0.40f), secondaryColor.copy(alpha = 0.30f)))
                     else -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)))
                 },
@@ -1517,15 +1465,13 @@ private fun OcrGradientPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val interaction = remember { MutableInteractionSource() }
 
     val bgBrush = when {
-        isLiquid -> Brush.horizontalGradient(listOf(Color(0xFF38BDF8).copy(alpha = 0.88f), Color(0xFF0284C7).copy(alpha = 0.94f)))
         else -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
     }
     val fgColor = Color.White
@@ -1543,7 +1489,7 @@ private fun OcrGradientPillButton(
             .clip(CircleShape)
             .background(bgBrush, CircleShape)
             .border(
-                width = if (isLiquid) 1.1.dp else 0.dp,
+                width = 0.dp,
                 brush = specularRim,
                 shape = CircleShape
             )

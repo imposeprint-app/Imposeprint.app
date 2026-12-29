@@ -84,12 +84,11 @@ fun StorageBreakdownView(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val liquidTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val liquidTextColor = MaterialTheme.colorScheme.onSurface
+    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var showClearAllConfirmDialog by remember { mutableStateOf(false) }
     var showClearRecentsConfirmDialog by remember { mutableStateOf(false) }
@@ -123,19 +122,16 @@ fun StorageBreakdownView(
     }
 
     val heroCard: @Composable () -> Unit = {
-        val storageLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-        val storageLiquidPalette = remember(storageLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(storageLiquidPreset) }
         // 1. Storage Overview Hero Card
         ExpressiveMorphSurface(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = com.example.ui.theme.themedCardContainerColor(
-                if (isLiquid) {
-                    Color.White.copy(alpha = if (isLightTone) 0.62f else 0.13f)
-                } else MaterialTheme.colorScheme.surfaceContainer
+                MaterialTheme.colorScheme.surfaceContainer
             ),
-            border = BorderStroke(1.dp, if (isPureWhite) MaterialTheme.colorScheme.outlineVariant else if (isLiquid) {
-                Color.White.copy(alpha = if (isLightTone) 0.72f else 0.24f)
-            } else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            border = BorderStroke(
+                1.dp,
+                if (isPureWhite) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            ),
             modifier = Modifier.fillMaxWidth().testTag("storage_hero_card")
         ) {
             Column(
@@ -185,7 +181,7 @@ fun StorageBreakdownView(
 
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = healthColor.copy(alpha = if (isLiquid) 0.18f else 0.12f),
+                        color = healthColor.copy(alpha = 0.12f),
                         border = BorderStroke(1.dp, healthColor.copy(alpha = 0.45f))
                     ) {
                         Text(
@@ -219,7 +215,7 @@ fun StorageBreakdownView(
                             style = MaterialTheme.typography.headlineMedium,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isLiquid) storageLiquidPalette.primary else colorful.primary
+                            color = colorful.primary
                         )
 
                         Text(
@@ -238,7 +234,7 @@ fun StorageBreakdownView(
                             .fillMaxWidth()
                             .height(14.dp)
                             .clip(RoundedCornerShape(7.dp))
-                            .background(if (isLiquid) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         if (metrics.totalSizeBytes > 0) {
                             if (animatedDraftsFrac > 0.005f) {
@@ -309,7 +305,6 @@ fun StorageBreakdownView(
             actionLabel = com.example.util.tr("Compact Drafts"),
             actionIcon = Icons.Default.AutoFixHigh,
             onAction = onOptimizeDrafts,
-            isLiquid = isLiquid,
             testTag = "storage_item_drafts"
         )
     }
@@ -327,7 +322,6 @@ fun StorageBreakdownView(
             actionIcon = Icons.Default.DeleteSweep,
             actionEnabled = metrics.recentsCount > 0,
             onAction = { showClearRecentsConfirmDialog = true },
-            isLiquid = isLiquid,
             testTag = "storage_item_recents"
         )
     }
@@ -345,7 +339,6 @@ fun StorageBreakdownView(
             actionIcon = Icons.Default.CleaningServices,
             actionEnabled = metrics.cacheSizeBytes > 0,
             onAction = onClearCache,
-            isLiquid = isLiquid,
             testTag = "storage_item_cache"
         )
     }
@@ -363,7 +356,6 @@ fun StorageBreakdownView(
             actionIcon = Icons.Default.DeleteSweep,
             actionEnabled = metrics.apkCount > 0 || metrics.apkSizeBytes > 0,
             onAction = { showClearApksConfirmDialog = true },
-            isLiquid = isLiquid,
             testTag = "storage_item_apks"
         )
     }
@@ -372,7 +364,7 @@ fun StorageBreakdownView(
         // 3. 'Clear All' Action Banner
         ExpressiveMorphSurface(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
-            color = if (isLiquid) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f) else MaterialTheme.colorScheme.errorContainer,
+            color = MaterialTheme.colorScheme.errorContainer,
             border = BorderStroke(1.dp, colorful.coral.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth().testTag("storage_clear_all_card")
         ) {
@@ -654,8 +646,7 @@ private fun StorageLegendItem(
     size: String,
     pct: Int
 ) {
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -671,7 +662,7 @@ private fun StorageLegendItem(
             style = MaterialTheme.typography.labelMedium,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = if (isLiquid) (if (isLightTone) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.88f)) else MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -688,26 +679,24 @@ private fun FileTypeStorageCard(
     actionLabel: String,
     actionIcon: ImageVector,
     onAction: () -> Unit,
-    isLiquid: Boolean,
     testTag: String,
     actionEnabled: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
-    val cardTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val cardSubTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val cardTextColor = MaterialTheme.colorScheme.onSurface
+    val cardSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     ExpressiveMorphSurface(
         shape = RoundedCornerShape(16.dp),
         color = com.example.ui.theme.themedCardContainerColor(
-            if (isLiquid) {
-                if (isLightTone) Color.Black.copy(alpha = 0.03f) else Color.White.copy(alpha = 0.05f)
-            } else MaterialTheme.colorScheme.surfaceContainerLow
+            MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        border = BorderStroke(1.dp, if (isPureWhite) MaterialTheme.colorScheme.outlineVariant else if (isLiquid) {
-            if (isLightTone) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.1f)
-        } else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+        border = BorderStroke(
+            1.dp,
+            if (isPureWhite) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(testTag)
@@ -811,7 +800,7 @@ private fun FileTypeStorageCard(
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
                 color = accentColor,
-                trackColor = if (isLiquid) (if (isLightTone) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)) else MaterialTheme.colorScheme.surfaceVariant
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
 
             // Quick Action Button

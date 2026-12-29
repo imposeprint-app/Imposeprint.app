@@ -22,8 +22,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import com.example.ui.theme.ProvideClampedFontScale
-import com.example.ui.theme.liquidFrostedPanel
-import com.example.ui.theme.liquidGlassBackdrop
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import androidx.compose.foundation.horizontalScroll
@@ -175,22 +173,19 @@ fun OriginalPageStrip(
             label = "sidebar_w"
         )
 
-        val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-        val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+        val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
         val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
         val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
         val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
         val sidebarCorner = 22.dp
         val sidebarShape = RoundedCornerShape(sidebarCorner)
         val stripSurfaceColor = when {
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.44f else 0.13f)
-            isPureWhite -> Color(0xFFF8FAFC)
+            isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> com.example.ui.theme.themedCardContainerColor(
                 MaterialTheme.colorScheme.surfaceContainerHigh
             )
         }
         val stripBorder = when {
-            isLiquid -> BorderStroke(1.dp, specularRim)
             isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         }
@@ -200,15 +195,10 @@ fun OriginalPageStrip(
             shape = sidebarShape,
             color = stripSurfaceColor,
             border = stripBorder,
-            shadowElevation = if (isLiquid) 0.dp else 5.dp,
+            shadowElevation = 5.dp,
             modifier = modifier
                 .width(sidebarWidth)
                 .fillMaxHeight()
-                .then(
-                    if (isLiquid) {
-                        Modifier.liquidFrostedPanel(cornerRadius = sidebarCorner, isButton = false)
-                    } else Modifier
-                )
         ) {
             Column(
                 modifier = Modifier
@@ -242,7 +232,7 @@ fun OriginalPageStrip(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                 contentDescription = com.example.util.tr(if (isSidebarCollapsed) "Expand Sidebar" else "Collapse Sidebar"),
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                                tint = colorful.cyan,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .rotate(sidebarChevronRot)
@@ -253,10 +243,9 @@ fun OriginalPageStrip(
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = when {
-                                    isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.56f else 0.18f)
                                     else -> MaterialTheme.colorScheme.primaryContainer
                                 },
-                                border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                                border = null,
                                 modifier = Modifier.padding(end = 6.dp)
                             ) {
                                 Text(
@@ -264,7 +253,6 @@ fun OriginalPageStrip(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = when {
-                                        isLiquid && !isLightTone -> Color.White
                                         else -> MaterialTheme.colorScheme.onPrimaryContainer
                                     },
                                     maxLines = 1,
@@ -650,7 +638,6 @@ fun OriginalPageStrip(
         }
     }
 
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
     val portraitStripBg = com.example.ui.theme.themedCardContainerColor(
@@ -658,21 +645,15 @@ fun OriginalPageStrip(
     )
     Surface(
         shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(20.dp),
-        color = if (isLiquid) Color.Transparent else portraitStripBg,
+        color = portraitStripBg,
         border = when {
-            isLiquid -> null
             isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
         },
-        shadowElevation = if (isLiquid) 0.dp else 2.dp,
+        shadowElevation = 2.dp,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .then(
-                if (isLiquid) {
-                    Modifier.liquidFrostedPanel(cornerRadius = 20.dp, isButton = false)
-                } else Modifier
-            )
             .onGloballyPositioned { coords ->
                 stripWidthPx = coords.size.width.toFloat()
             }
@@ -690,27 +671,10 @@ fun OriginalPageStrip(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = when {
-                        isLiquid -> Color.Transparent
-                        isPureWhite -> Color.White
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                    border = when {
-                        isLiquid -> null
-                        isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        else -> null
-                    },
+                    color = if (isPureWhite) Color.White else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    border = if (isPureWhite) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .then(
-                            if (isLiquid) {
-                                Modifier.liquidGlassBackdrop(
-                                    cornerRadius = 10.dp,
-                                    isActive = !isStripCollapsed,
-                                    isButton = true
-                                )
-                            } else Modifier
-                        )
                         .clickable { isStripCollapsed = !isStripCollapsed }
                 ) {
                     Row(
@@ -755,24 +719,11 @@ fun OriginalPageStrip(
                     Box {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = when {
-                                isLiquid -> Color.Transparent
-                                isPureWhite -> colorful.primary.copy(alpha = 0.12f)
-                                else -> MaterialTheme.colorScheme.primaryContainer
-                            },
-                            border = if (isLiquid) null else BorderStroke(1.dp, colorful.primary.copy(alpha = 0.45f)),
+                            color = if (isPureWhite) colorful.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, colorful.primary.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 38.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .then(
-                                    if (isLiquid) {
-                                        Modifier.liquidGlassBackdrop(
-                                            cornerRadius = 10.dp,
-                                            isActive = false,
-                                            isButton = true
-                                        )
-                                    } else Modifier
-                                )
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     showHeaderAddMenu = true

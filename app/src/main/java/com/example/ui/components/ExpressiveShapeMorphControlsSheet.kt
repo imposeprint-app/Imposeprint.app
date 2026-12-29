@@ -57,8 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.ExpressiveMorphConfig
 import com.example.model.ExpressiveMorphUiSection
 import com.example.ui.theme.ExpressiveShapeCycleRegistry
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.themedButtonBorder
 import com.example.ui.theme.themedButtonColors
@@ -68,7 +67,7 @@ import com.example.ui.theme.themedOutlinedButtonColors
 import com.example.util.tr
 
 /**
- * Full-Screen Material 3 Expressive & Liquid Glass Studio giving users complete control over
+ * Full-Screen Material 3 Expressive Studio giving users complete control over
  * dynamic shape morphing:
  * 1. Global Master Toggle — stop dynamic shape morphing completely across the entire app.
  * 2. Reset Morphed Shapes — return interacted buttons back to their calm resting shape.
@@ -83,13 +82,12 @@ fun ExpressiveShapeMorphControlsDialog(
     onDismiss: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val innerTileBg = com.example.ui.theme.themedSettingsSubCardColor()
     val subtleBorder = com.example.ui.theme.themedSettingsBorderColor()
 
@@ -187,7 +185,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                     shape = RoundedCornerShape(16.dp),
                                     colors = themedOutlinedButtonColors(titleColor),
                                     border = themedOutlinedButtonBorder(
-                                        if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.30f) else colorful.cyan.copy(alpha = 0.55f)
+                                        colorful.cyan.copy(alpha = 0.55f)
                                     ),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     modifier = Modifier
@@ -227,7 +225,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                             text = "${tr("Unblock All")} (${morphConfig.blockedRuleCount})",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.5.sp,
-                                            color = if (isLiquid && !isLightTone) Color.White else colorful.emerald,
+                                            color = colorful.emerald,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -251,7 +249,7 @@ fun ExpressiveShapeMorphControlsDialog(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = colorful.violet.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                                    color = colorful.violet.copy(alpha = 0.14f),
                                     border = BorderStroke(1.dp, colorful.violet.copy(alpha = 0.45f)),
                                     modifier = Modifier.size(36.dp)
                                 ) {
@@ -259,7 +257,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                         Icon(
                                             imageVector = Icons.Default.Tune,
                                             contentDescription = null,
-                                            tint = if (isLiquid && !isLightTone) Color.White else colorful.violet,
+                                            tint = colorful.violet,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -285,7 +283,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                 Surface(
                                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
                                     color = if (isBlocked) {
-                                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isLiquid && !isLightTone) 0.34f else 0.55f)
+                                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
                                     } else {
                                         innerTileBg
                                     },
@@ -378,7 +376,7 @@ fun ExpressiveShapeMorphControlsDialog(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = colorful.amber.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                                    color = colorful.amber.copy(alpha = 0.14f),
                                     border = BorderStroke(1.dp, colorful.amber.copy(alpha = 0.45f)),
                                     modifier = Modifier.size(36.dp)
                                 ) {
@@ -386,7 +384,7 @@ fun ExpressiveShapeMorphControlsDialog(
                                         Icon(
                                             imageVector = Icons.Default.AutoAwesome,
                                             contentDescription = null,
-                                            tint = if (isLiquid && !isLightTone) Color.White else colorful.amber,
+                                            tint = colorful.amber,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -420,7 +418,6 @@ fun ExpressiveShapeMorphControlsDialog(
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = when {
-                                            isExplicitlyBlocked && isLiquid && !isLightTone -> MaterialTheme.colorScheme.error.copy(alpha = 0.34f)
                                             isExplicitlyBlocked -> MaterialTheme.colorScheme.errorContainer
                                             isSectionBlocked || !morphConfig.enabled -> innerTileBg.copy(alpha = 0.55f)
                                             else -> innerTileBg
@@ -451,9 +448,9 @@ fun ExpressiveShapeMorphControlsDialog(
                                                 imageVector = if (isEffectiveBlocked) Icons.Default.Lock else Icons.Default.AutoAwesome,
                                                 contentDescription = null,
                                                 tint = when {
-                                                    isExplicitlyBlocked -> if (isLiquid && !isLightTone) Color(0xFFFFB4AB) else MaterialTheme.colorScheme.error
+                                                    isExplicitlyBlocked -> MaterialTheme.colorScheme.error
                                                     isEffectiveBlocked -> subColor
-                                                    else -> if (isLiquid && !isLightTone) Color.White else colorful.primary
+                                                    else -> colorful.primary
                                                 },
                                                 modifier = Modifier.size(14.dp)
                                             )
@@ -462,7 +459,6 @@ fun ExpressiveShapeMorphControlsDialog(
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = if (isExplicitlyBlocked) FontWeight.ExtraBold else FontWeight.SemiBold,
                                                 color = when {
-                                                    isExplicitlyBlocked && isLiquid && !isLightTone -> Color.White
                                                     isExplicitlyBlocked -> MaterialTheme.colorScheme.onErrorContainer
                                                     else -> titleColor
                                                 },

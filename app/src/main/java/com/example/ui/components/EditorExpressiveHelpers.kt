@@ -48,8 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.WorkspaceElementSize
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.ExpressivePolygonShape
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -68,17 +67,15 @@ internal fun ExpressiveDockModeCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val rim = rememberEditorSpecularRim(isLightTone = isLightTone, strong = isSelected)
 
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val targetBg = when {
-        isLiquid -> Color.White.copy(alpha = if (isSelected) (if (isLightTone) 0.75f else 0.28f) else (if (isLightTone) 0.42f else 0.14f))
         isPureWhite && !isM3BlurActive -> if (isSelected) colorful.primary.copy(alpha = 0.14f) else Color.White
         isSelected -> MaterialTheme.colorScheme.primaryContainer
         isM3BlurActive -> themedSettingsSubCardColor()
@@ -91,7 +88,6 @@ internal fun ExpressiveDockModeCard(
     )
     val animatedBorderWidth by animateDpAsState(
         targetValue = when {
-            isLiquid && isSelected -> 1.3.dp
             else -> 1.dp
         },
         animationSpec = ExpressiveMotion.respectReducedMotion(reducedMotion, ExpressiveMotion.fastSpatialDp),
@@ -123,7 +119,7 @@ internal fun ExpressiveDockModeCard(
     Surface(
         shape = dockTileMorphShape,
         color = animatedBg,
-        border = if (isLiquid || (isM3BlurActive && !isSelected)) {
+        border = if ((isM3BlurActive && !isSelected)) {
             BorderStroke(animatedBorderWidth, rim)
         } else {
             BorderStroke(animatedBorderWidth, animatedSolidBorderColor)
@@ -136,12 +132,12 @@ internal fun ExpressiveDockModeCard(
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 pressedScale = 0.94f,
-                liquidHighlightAlpha = 0.15f
+                specularHighlightAlpha = 0.15f
             )
             .defaultMinSize(minHeight = 52.dp)
             .clip(dockTileMorphShape)
             .then(
-                if (!isSelected && (isLiquid || isM3BlurActive)) {
+                if (!isSelected && (isM3BlurActive)) {
                     Modifier.android16BackdropBlur(
                         cornerRadius = 18.dp,
                         shape = dockTileMorphShape,
@@ -177,17 +173,14 @@ internal fun ExpressiveDockLabeledCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val reducedMotion = rememberIsReducedMotionEnabled()
 
     val targetTitleColor = when {
-        isLiquid && !isLightTone -> Color.White
         isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> textColor
     }
     val targetIconTint = when {
-        isLiquid && !isLightTone -> Color.White
         isSelected -> MaterialTheme.colorScheme.primary
         else -> textColor
     }
@@ -230,7 +223,7 @@ internal fun ExpressiveDockLabeledCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 14.sp),
-                    color = if (isSelected && !isLiquid) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else subTextColor,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else subTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -254,16 +247,14 @@ internal fun ExpressiveActionChip(
     customSize: WorkspaceElementSize? = null,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val interactionSource = remember { MutableInteractionSource() }
 
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val showsText = customSize?.showsTextLabel ?: true
     val bg = when {
-        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.54f else 0.18f)
         isM3BlurActive -> themedFloatingGlassTintColor(MaterialTheme.colorScheme.surfaceContainerHighest, isFloatingBar = true)
         isPureWhite -> Color.White
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
@@ -278,7 +269,7 @@ internal fun ExpressiveActionChip(
         shape = chipMorphShape,
         color = bg,
         border = when {
-            isLiquid || isM3BlurActive -> BorderStroke(1.dp, softRim)
+            isM3BlurActive -> BorderStroke(1.dp, softRim)
             isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         },
@@ -296,11 +287,11 @@ internal fun ExpressiveActionChip(
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 pressedScale = 0.93f,
-                liquidHighlightAlpha = 0.14f
+                specularHighlightAlpha = 0.14f
             )
             .clip(chipMorphShape)
             .then(
-                if (isLiquid || isM3BlurActive) {
+                if (isM3BlurActive) {
                     Modifier.android16BackdropBlur(
                         cornerRadius = 18.dp,
                         shape = chipMorphShape,

@@ -198,7 +198,7 @@ class ShardedPdfRendererPool private constructor(
                 page = slot.renderer.openPage(pageIndex)
                 block(page)
             } finally {
-                try { page?.close() } catch (_: Throwable) {}
+                try { page?.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
                 synchronized(lock) {
                     if (!closed) {
                         available.addLast(slot)
@@ -215,8 +215,8 @@ class ShardedPdfRendererPool private constructor(
             available.clear()
         }
         slots.forEach { slot ->
-            try { slot.renderer.close() } catch (_: Throwable) {}
-            try { slot.pfd.close() } catch (_: Throwable) {}
+            try { slot.renderer.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
+            try { slot.pfd.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
         }
     }
 
@@ -232,14 +232,14 @@ class ShardedPdfRendererPool private constructor(
                     val renderer = try {
                         PdfRenderer(pfd)
                     } catch (t: Throwable) {
-                        try { pfd.close() } catch (_: Throwable) {}
+                        try { pfd.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
                         if (created.isEmpty()) throw t else break
                     }
                     if (i == 0) {
                         resolvedPageCount = renderer.pageCount
                         if (resolvedPageCount <= 0) {
-                            try { renderer.close() } catch (_: Throwable) {}
-                            try { pfd.close() } catch (_: Throwable) {}
+                            try { renderer.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
+                            try { pfd.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
                             return null
                         }
                     }
@@ -254,8 +254,8 @@ class ShardedPdfRendererPool private constructor(
                 }
             } catch (_: Throwable) {
                 created.forEach { slot ->
-                    try { slot.renderer.close() } catch (_: Throwable) {}
-                    try { slot.pfd.close() } catch (_: Throwable) {}
+                    try { slot.renderer.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
+                    try { slot.pfd.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ParallelComputeEngine", "Ignored Throwable", ignoredEx) }
                 }
                 return null
             }

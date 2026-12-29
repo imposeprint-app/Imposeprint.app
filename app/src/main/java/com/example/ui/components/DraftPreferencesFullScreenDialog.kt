@@ -64,7 +64,7 @@ import com.example.util.tr
 
 /**
  * Full-Screen Studio for editing an individual saved draft's imposition specifications from the Home Screen.
- * Respects system bars, safe insets, Material 3 Expressive opaque surfaces, and Liquid Glass translucency.
+ * Respects system bars, safe insets, Material 3 Expressive opaque surfaces translucency.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

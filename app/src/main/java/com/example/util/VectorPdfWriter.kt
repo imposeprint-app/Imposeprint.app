@@ -541,9 +541,9 @@ object VectorPdfWriter {
             AppLogger.w("VectorPdfWriter", "Failed to write vector PDF", e)
             false
         } finally {
-            try { outDoc.close() } catch (_: Throwable) {}
+            try { outDoc.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("VectorPdfWriter", "Ignored Throwable", ignoredEx) }
             sourceDocs.values.forEach { src ->
-                try { src.close() } catch (_: Throwable) {}
+                try { src.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("VectorPdfWriter", "Ignored Throwable", ignoredEx) }
             }
         }
     }
@@ -1569,7 +1569,7 @@ object VectorPdfWriter {
             inText = false
         } catch (_: Throwable) {
             if (inText) {
-                runCatching { cs.endText() }
+                runCatching { cs.endText() }.onFailure { com.example.util.AppLogger.d("VectorPdfWriter", "Operation failed", it) }
                 inText = false
             }
             // Fallback to ASCII-only Helvetica if a font lacks a specific glyph
@@ -1593,7 +1593,7 @@ object VectorPdfWriter {
                     inText = false
                 } catch (_: Throwable) {
                     if (inText) {
-                        runCatching { cs.endText() }
+                        runCatching { cs.endText() }.onFailure { com.example.util.AppLogger.d("VectorPdfWriter", "Operation failed", it) }
                     }
                 }
             }

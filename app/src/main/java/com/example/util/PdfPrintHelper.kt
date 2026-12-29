@@ -140,7 +140,7 @@ object PdfPrintHelper {
             val callbackDispatched = AtomicBoolean(false)
             fun dispatchCancelled() {
                 if (callbackDispatched.compareAndSet(false, true)) {
-                    runCatching { callback?.onLayoutCancelled() }
+                    runCatching { callback?.onLayoutCancelled() }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 }
             }
             fun dispatchFailed(msg: String) {
@@ -152,12 +152,12 @@ object PdfPrintHelper {
                             msg
                         )
                     }
-                    runCatching { callback?.onLayoutFailed(msg) }
+                    runCatching { callback?.onLayoutFailed(msg) }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 }
             }
             fun dispatchFinished(info: PrintDocumentInfo, changed: Boolean) {
                 if (callbackDispatched.compareAndSet(false, true)) {
-                    runCatching { callback?.onLayoutFinished(info, changed) }
+                    runCatching { callback?.onLayoutFinished(info, changed) }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 }
             }
 
@@ -223,7 +223,7 @@ object PdfPrintHelper {
                     job.cancel()
                     dispatchCancelled()
                 }
-            }
+            }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
         }
 
         override fun onWrite(
@@ -235,7 +235,7 @@ object PdfPrintHelper {
             val callbackDispatched = AtomicBoolean(false)
             fun dispatchCancelled() {
                 if (callbackDispatched.compareAndSet(false, true)) {
-                    runCatching { callback?.onWriteCancelled() }
+                    runCatching { callback?.onWriteCancelled() }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 }
             }
             fun dispatchFailed(msg: String) {
@@ -247,7 +247,7 @@ object PdfPrintHelper {
                             msg
                         )
                     }
-                    runCatching { callback?.onWriteFailed(msg) }
+                    runCatching { callback?.onWriteFailed(msg) }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 }
             }
             fun dispatchFinished(ranges: Array<PageRange>) {
@@ -259,7 +259,7 @@ object PdfPrintHelper {
                             totalPageCount
                         )
                     }
-                    runCatching { callback?.onWriteFinished(ranges) }
+                    runCatching { callback?.onWriteFinished(ranges) }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 }
             }
 
@@ -323,7 +323,7 @@ object PdfPrintHelper {
                         dispatchFailed(t.localizedMessage ?: "Print writing failed")
                     }
                 } finally {
-                    try { input?.close() } catch (_: Exception) {}
+                    try { input?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
                     // Do NOT close output wrapping destination.fileDescriptor,
                     // as ParcelFileDescriptor is owned and closed by the print system.
                 }
@@ -334,7 +334,7 @@ object PdfPrintHelper {
                     job.cancel()
                     dispatchCancelled()
                 }
-            }
+            }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
         }
     }
 
@@ -468,7 +468,7 @@ object PdfPrintHelper {
                 if (pageCount > 0) {
                     val targetIndices = filter.resolvePageIndices(pageCount)
                     if (targetIndices.isEmpty()) return null
-                    val tempPassFile = File(context.cacheDir, "print_pass_${UUID.randomUUID()}.pdf")
+                    val tempPassFile = File(AndroidCompatUtils.sharedExportsDir(context), "print_pass_${UUID.randomUUID()}.pdf")
                     pdfBoxTempFile = tempPassFile
                     com.tom_roush.pdfbox.pdmodel.PDDocument().use { outDoc ->
                         for (srcIdx in targetIndices) {
@@ -479,11 +479,11 @@ object PdfPrintHelper {
                     if (tempPassFile.exists() && tempPassFile.length() > 0L) {
                         return tempPassFile
                     }
-                    try { tempPassFile.delete() } catch (_: Exception) {}
+                    try { tempPassFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
                 }
             }
         } catch (_: Throwable) {
-            try { pdfBoxTempFile?.delete() } catch (_: Exception) {}
+            try { pdfBoxTempFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
             // Fall back to PdfRenderer pass filtering below
         }
 
@@ -537,12 +537,12 @@ object PdfPrintHelper {
 
                     passDoc.finishPage(docPage)
                 } finally {
-                    try { bitmap?.recycle() } catch (_: Exception) {}
-                    try { page?.close() } catch (_: Exception) {}
+                    try { bitmap?.recycle() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
+                    try { page?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
                 }
             }
 
-            val tempPassFile = File(context.cacheDir, "print_pass_${UUID.randomUUID()}.pdf")
+            val tempPassFile = File(AndroidCompatUtils.sharedExportsDir(context), "print_pass_${UUID.randomUUID()}.pdf")
             fallbackTempFile = tempPassFile
             FileOutputStream(tempPassFile).use { fos ->
                 passDoc.writeTo(fos)
@@ -551,21 +551,21 @@ object PdfPrintHelper {
             if (tempPassFile.exists() && tempPassFile.length() > 0L) {
                 tempPassFile
             } else {
-                try { tempPassFile.delete() } catch (_: Exception) {}
+                try { tempPassFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
                 null
             }
         } catch (oom: OutOfMemoryError) {
-            try { fallbackTempFile?.delete() } catch (_: Exception) {}
+            try { fallbackTempFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
             AppLogger.e(TAG, "OOM extracting filtered pass file for $filter", oom)
             null
         } catch (t: Throwable) {
-            try { fallbackTempFile?.delete() } catch (_: Exception) {}
+            try { fallbackTempFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
             AppLogger.e(TAG, "Failed to extract filtered pass file for $filter", t)
             null
         } finally {
-            try { passDoc?.close() } catch (_: Exception) {}
-            try { renderer?.close() } catch (_: Exception) {}
-            try { pfd?.close() } catch (_: Exception) {}
+            try { passDoc?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
+            try { renderer?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
+            try { pfd?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfPrintHelper", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -758,7 +758,7 @@ object PdfPrintHelper {
                         android.media.ExifInterface.ORIENTATION_NORMAL
                     )
                 )
-            }.getOrNull()
+            }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }.getOrNull()
 
             val bitmap = if (exifMatrix != null) {
                 Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, exifMatrix, true).also {
@@ -775,7 +775,7 @@ object PdfPrintHelper {
             val pageW = (bitmap.width * scale).toInt().coerceAtLeast(72)
             val pageH = (bitmap.height * scale).toInt().coerceAtLeast(72)
 
-            val tempPdf = File(context.cacheDir, "share_print_${UUID.randomUUID()}.pdf")
+            val tempPdf = File(AndroidCompatUtils.sharedExportsDir(context), "share_print_${UUID.randomUUID()}.pdf")
             val doc = PdfDocument()
             try {
                 val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, 1).create()
@@ -789,11 +789,11 @@ object PdfPrintHelper {
                     fos.flush()
                 }
             } catch (writeErr: Throwable) {
-                runCatching { tempPdf.delete() }
+                runCatching { tempPdf.delete() }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
                 throw writeErr
             } finally {
-                runCatching { doc.close() }
-                runCatching { bitmap.recycle() }
+                runCatching { doc.close() }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
+                runCatching { bitmap.recycle() }.onFailure { com.example.util.AppLogger.d("PdfPrintHelper", "Operation failed", it) }
             }
 
             printPdfFile(

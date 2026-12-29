@@ -125,18 +125,16 @@ import com.example.ui.HomeTab
 import com.example.ui.ProjectCategoryFilter
 import com.example.ui.ProjectSortOrder
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LiquidDropdownMenu
-import com.example.ui.theme.LiquidDropdownMenuItem
+import com.example.ui.theme.StudioDropdownMenu
+import com.example.ui.theme.StudioDropdownMenuItem
 import com.example.ui.theme.LocalIsCustomTheme
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.Material3ExpressiveBlurBackdrop
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.tactileSpringPress
@@ -153,12 +151,11 @@ import kotlin.math.roundToInt
 fun ExpressiveHeaderBackdrop(
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
     val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
-    if (isLiquid || isPureWhite) return
+    if (isPureWhite) return
     if (!isLightSurface && !materialBlurEnabled) return
 
     val primaryBlob = MaterialTheme.colorScheme.primary
@@ -204,9 +201,9 @@ fun ExpressiveHeaderBackdrop(
 }
 
 /**
- * Brand header inspired by the Material 3 Expressive / Liquid Glass hero header:
- * Rounded squircle brand icon, bold title + tagline, quick style switcher (M3 Expressive <-> Liquid Glass),
- * and circular Search button (expands smoothly into search & filter bar).
+ * Brand header inspired by the Material 3 Expressive hero header:
+ * Rounded squircle brand icon, bold title + tagline, and circular Search button
+ * (expands smoothly into search & filter bar).
  */
 @Composable
 fun ExpressiveGlassHeader(
@@ -226,7 +223,6 @@ fun ExpressiveGlassHeader(
     onDismissFilterMenu: () -> Unit,
     onSelectCategory: (ProjectCategoryFilter) -> Unit,
     onSelectSort: (ProjectSortOrder) -> Unit,
-    onToggleVisualStyle: () -> Unit,
     onOpenBackgroundInfographics: () -> Unit = {},
     onOpenBarCustomizer: () -> Unit,
     onOpenSettings: () -> Unit = {},
@@ -245,18 +241,15 @@ fun ExpressiveGlassHeader(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
     val titleColor = when {
-        isLiquid && !isLightTone -> Color.White
         else -> MaterialTheme.colorScheme.onBackground
     }
     val subtitleColor = when {
-        isLiquid && !isLightTone -> Color.White.copy(alpha = 0.78f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -281,17 +274,9 @@ fun ExpressiveGlassHeader(
         label = "expressive_header_transition"
     ) { searching ->
         if (searching) {
-            val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+            val isM3BlurActive = LocalMaterialBlurEnabled.current
             Box(modifier = Modifier.fillMaxWidth()) {
-                if (isLiquid) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .zIndex(0f)
-                            .liquidFrostedPanel(cornerRadius = 24.dp, borderAlpha = 0.42f, isButton = false, useBackgroundOnly = true)
-                            .border(1.dp, glassBorder, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(24.dp))
-                    )
-                } else if (isM3BlurActive) {
+                if (isM3BlurActive) {
                     Material3ExpressiveBlurBackdrop(
                         modifier = Modifier
                             .matchParentSize()
@@ -310,7 +295,6 @@ fun ExpressiveGlassHeader(
                         isFloatingBar = true
                     ),
                     border = when {
-                        isLiquid -> null
                         isM3BlurActive -> BorderStroke(1.dp, glassBorder)
                         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f))
                     },
@@ -344,7 +328,7 @@ fun ExpressiveGlassHeader(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium
                             ),
-                            cursorBrush = SolidColor(if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.primary),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             singleLine = true,
                             modifier = Modifier
                                 .weight(1f)
@@ -448,7 +432,7 @@ fun ExpressiveGlassHeader(
                                 onOpenBarCustomizer()
                             }
                     ) {
-                        ExpressiveAppMarkBadge(isLiquid = isLiquid, isLightTone = isLightTone)
+                        ExpressiveAppMarkBadge(isLightTone = isLightTone)
 
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
@@ -469,25 +453,11 @@ fun ExpressiveGlassHeader(
                         }
                     }
 
-                    // Right: Clean circular style switch & Search button
+                    // Right: Search button
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        HeaderVisualStyleModePill(
-                            isLiquid = isLiquid,
-                            isLightTone = isLightTone,
-                            isPureWhite = isPureWhite,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleVisualStyle()
-                            },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onOpenBackgroundInfographics()
-                            },
-                            modifier = Modifier.testTag("home_style_toggle_button")
-                        )
 
                         if (showSearchInHeader) {
                             StudioCircleActionButton(
@@ -523,7 +493,6 @@ fun ExpressiveGlassHeader(
                                             icon = Icons.Default.FilterList,
                                             iconTint = if (isFiltered) colorful.primary else titleColor,
                                             isActive = isFiltered,
-                                            isLiquid = isLiquid,
                                             isLightTone = isLightTone,
                                             isPureWhite = isPureWhite,
                                             onClick = {
@@ -547,7 +516,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Print"),
                                         icon = Icons.Default.Print,
                                         iconTint = colorful.emerald,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -568,7 +536,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Handbook"),
                                         icon = Icons.AutoMirrored.Filled.MenuBook,
                                         iconTint = colorful.violet,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -583,7 +550,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Storage"),
                                         icon = Icons.Default.Storage,
                                         iconTint = colorful.amber,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -598,7 +564,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Scan"),
                                         icon = Icons.Default.CameraAlt,
                                         iconTint = colorful.cyan,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -613,7 +578,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Import Files"),
                                         icon = Icons.Default.PictureAsPdf,
                                         iconTint = colorful.coral,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -628,7 +592,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Photos"),
                                         icon = Icons.Default.Image,
                                         iconTint = colorful.emerald,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -643,7 +606,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Sample"),
                                         icon = PageWeaverIcons.SamplePublication,
                                         iconTint = colorful.amber,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -658,7 +620,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Blank"),
                                         icon = Icons.AutoMirrored.Filled.NoteAdd,
                                         iconTint = colorful.cyan,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -673,7 +634,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Customize"),
                                         icon = Icons.Default.Dashboard,
                                         iconTint = colorful.indigo,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -688,7 +648,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Settings"),
                                         icon = Icons.Default.Settings,
                                         iconTint = colorful.primary,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -704,7 +663,6 @@ fun ExpressiveGlassHeader(
                                         icon = Icons.Default.History,
                                         iconTint = colorful.cyan,
                                         isActive = selectedTab == HomeTab.RECENTS,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -719,7 +677,6 @@ fun ExpressiveGlassHeader(
                                         icon = Icons.Default.Drafts,
                                         iconTint = colorful.emerald,
                                         isActive = selectedTab == HomeTab.DRAFTS,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -733,7 +690,6 @@ fun ExpressiveGlassHeader(
                                         label = tr("Create"),
                                         icon = Icons.Default.Add,
                                         iconTint = colorful.primary,
-                                        isLiquid = isLiquid,
                                         isLightTone = isLightTone,
                                         isPureWhite = isPureWhite,
                                         onClick = {
@@ -757,7 +713,6 @@ private fun HeaderCustomActionPill(
     label: String,
     icon: ImageVector,
     iconTint: Color,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     isPureWhite: Boolean,
     isActive: Boolean = false,
@@ -765,11 +720,10 @@ private fun HeaderCustomActionPill(
     onDoubleClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isActive)
     val interactionSource = remember { MutableInteractionSource() }
     val targetPillBg = when {
-        isActive && isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.72f else 0.28f)
         isActive -> MaterialTheme.colorScheme.primaryContainer
         else -> themedFloatingGlassTintColor(MaterialTheme.colorScheme.surfaceContainerHigh, isFloatingBar = true)
     }
@@ -780,7 +734,6 @@ private fun HeaderCustomActionPill(
     )
     val textColor by animateColorAsState(
         targetValue = when {
-            isLiquid && !isLightTone -> Color.White
             isActive -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurface
         },
@@ -791,7 +744,7 @@ private fun HeaderCustomActionPill(
         shape = CircleShape,
         color = pillBg,
         border = when {
-            isLiquid || (isM3BlurActive && !isActive) -> BorderStroke(1.dp, glassBorder)
+            (isM3BlurActive && !isActive) -> BorderStroke(1.dp, glassBorder)
             isPureWhite -> BorderStroke(1.dp, if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
             else -> BorderStroke(1.dp, if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         },
@@ -800,11 +753,11 @@ private fun HeaderCustomActionPill(
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 pressedScale = 0.95f,
-                liquidHighlightAlpha = 0.14f
+                specularHighlightAlpha = 0.14f
             )
             .clip(CircleShape)
             .then(
-                if (!isActive && (isLiquid || isM3BlurActive)) {
+                if (!isActive && (isM3BlurActive)) {
                     Modifier.android16BackdropBlur(
                         cornerRadius = 24.dp,
                         shape = CircleShape,
@@ -834,7 +787,7 @@ private fun HeaderCustomActionPill(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (isLiquid && !isLightTone && !isActive) Color.White.copy(alpha = 0.92f) else iconTint,
+                tint = iconTint,
                 modifier = Modifier.size(16.dp)
             )
             Text(
@@ -850,78 +803,12 @@ private fun HeaderCustomActionPill(
 
 @Composable
 private fun ExpressiveAppMarkBadge(
-    isLiquid: Boolean,
     isLightTone: Boolean
 ) {
     PageWeaverBrandIcon(
         size = 42.dp,
         cornerRadius = 13.dp
     )
-}
-
-/**
- * Clean 48dp circular visual style button (Material 3 Expressive <-> Liquid Glass)
- * so the Home top bar stays serene and uncluttered without a noisy text pill.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun HeaderVisualStyleModePill(
-    isLiquid: Boolean,
-    isLightTone: Boolean,
-    isPureWhite: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
-    val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
-    val interactionSource = remember { MutableInteractionSource() }
-    val pillBg = themedFloatingGlassTintColor(
-        defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        isFloatingBar = true
-    )
-    val fgColor = when {
-        isLiquid && !isLightTone -> Color.White
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .tactileSpringPress(
-                interactionSource = interactionSource,
-                pressedScale = 0.94f,
-                liquidHighlightAlpha = 0.14f
-            )
-            .clip(CircleShape)
-            .android16BackdropBlur(
-                cornerRadius = 24.dp,
-                shape = CircleShape,
-                useBackgroundOnly = true,
-                isButton = true
-            )
-            .background(pillBg, CircleShape)
-            .then(
-                when {
-                    isLiquid || isM3BlurActive -> Modifier.border(1.dp, specularRim, CircleShape)
-                    else -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f), CircleShape)
-                }
-            )
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(bounded = true),
-                onClick = onClick,
-                onLongClick = onLongClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = if (isLiquid) Icons.Default.AutoAwesome else Icons.Default.Layers,
-            contentDescription = if (isLiquid) tr("Switch theme style or hold for Background Infographics") else tr("Switch theme style or hold for Background Infographics"),
-            tint = fgColor,
-            modifier = Modifier.size(20.dp)
-        )
-    }
 }
 
 @Composable
@@ -933,11 +820,10 @@ internal fun HomeFilterSortDropdown(
     onSelectCategory: (ProjectCategoryFilter) -> Unit,
     onSelectSort: (ProjectSortOrder) -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
     val primaryTint = MaterialTheme.colorScheme.primary
     val neutralTint = MaterialTheme.colorScheme.onSurfaceVariant
 
-    LiquidDropdownMenu(
+    StudioDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss
     ) {
@@ -950,7 +836,7 @@ internal fun HomeFilterSortDropdown(
         )
         ProjectCategoryFilter.entries.forEach { category ->
             val isSelected = selectedCategory == category
-            LiquidDropdownMenuItem(
+            StudioDropdownMenuItem(
                 text = {
                     Text(
                         text = tr(category.label),
@@ -982,7 +868,7 @@ internal fun HomeFilterSortDropdown(
         }
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 4.dp),
-            color = if (isLiquid) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
         )
         Text(
             text = tr("Sort Order"),
@@ -993,7 +879,7 @@ internal fun HomeFilterSortDropdown(
         )
         ProjectSortOrder.entries.forEach { order ->
             val isSelected = sortOrder == order
-            LiquidDropdownMenuItem(
+            StudioDropdownMenuItem(
                 text = {
                     Text(
                         text = tr(order.label),
@@ -1030,7 +916,7 @@ internal fun HomeFilterSortDropdown(
  *   4. Photos (Gallery images to PDF)
  * Followed by a single slim utility footer for Blank Page, All Tools, and live library/paper metrics.
  *
- * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Liquid Glass).
+ * Strictly obeys Page Weaver's active theme (opaque M3 / Full Dark / Full Light; glass ONLY in Expressive).
  */
 @Composable
 fun StudioLaunchCard(
@@ -1046,14 +932,13 @@ fun StudioLaunchCard(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
     val cardShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp)
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val primaryColor = MaterialTheme.colorScheme.primary
     val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
     val hairlineColor = com.example.ui.theme.themedSettingsBorderColor()
@@ -1073,26 +958,19 @@ fun StudioLaunchCard(
         }
     }
 
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
             .then(
                 when {
-                    isLiquid -> Modifier
-                        .liquidFrostedPanel(cornerRadius = 22.dp, borderAlpha = 0.36f, isButton = false, useBackgroundOnly = true)
-                        .background(
-                            Color.White.copy(alpha = if (isLightTone) 0.48f else 0.14f),
-                            cardShape
-                        )
-                        .border(1.dp, glassBorder, cardShape)
                     isM3BlurActive -> Modifier
                         .android16BackdropBlur(cornerRadius = 22.dp, shape = cardShape, useBackgroundOnly = true)
                         .background(themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow), cardShape)
                         .border(1.dp, glassBorder, cardShape)
                     isPureWhite -> Modifier
-                        .background(Color(0xFFF8FAFC), cardShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow, cardShape)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), cardShape)
                     else -> Modifier
                         .background(themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow), cardShape)
@@ -1116,7 +994,6 @@ fun StudioLaunchCard(
                     subtitle = tr("PDF, DOCX & Docs"),
                     icon = Icons.Default.Add,
                     isHero = true,
-                    isLiquid = isLiquid,
                     isLightTone = isLightTone,
                     isPureWhite = isPureWhite,
                     onClick = {
@@ -1133,7 +1010,6 @@ fun StudioLaunchCard(
                     subtitle = tr("Camera or Printer"),
                     icon = Icons.Default.DocumentScanner,
                     isHero = false,
-                    isLiquid = isLiquid,
                     isLightTone = isLightTone,
                     isPureWhite = isPureWhite,
                     onClick = {
@@ -1156,7 +1032,6 @@ fun StudioLaunchCard(
                     subtitle = tr("Scan → Clean → Print"),
                     icon = Icons.Default.ContentCopy,
                     isHero = false,
-                    isLiquid = isLiquid,
                     isLightTone = isLightTone,
                     isPureWhite = isPureWhite,
                     onClick = {
@@ -1173,7 +1048,6 @@ fun StudioLaunchCard(
                     subtitle = tr("Images to PDF"),
                     icon = Icons.Default.Image,
                     isHero = false,
-                    isLiquid = isLiquid,
                     isLightTone = isLightTone,
                     isPureWhite = isPureWhite,
                     onClick = {
@@ -1197,7 +1071,7 @@ fun StudioLaunchCard(
                 StudioFooterChip(
                     label = tr("Blank"),
                     icon = Icons.AutoMirrored.Filled.NoteAdd,
-                    iconTint = if (isLiquid && !isLightTone) Color.White else primaryColor,
+                    iconTint = primaryColor,
                     textColor = titleColor,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1209,7 +1083,7 @@ fun StudioLaunchCard(
                 StudioFooterChip(
                     label = tr("All Tools"),
                     icon = Icons.Default.GridView,
-                    iconTint = if (isLiquid && !isLightTone) Color.White else primaryColor,
+                    iconTint = primaryColor,
                     textColor = titleColor,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1273,7 +1147,6 @@ private fun StudioIntentTile(
     subtitle: String,
     icon: ImageVector,
     isHero: Boolean,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     isPureWhite: Boolean,
     onClick: () -> Unit,
@@ -1282,33 +1155,28 @@ private fun StudioIntentTile(
     val interactionSource = remember { MutableInteractionSource() }
     val tileShape = RoundedCornerShape(16.dp)
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isHero)
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
 
     val bgColor = when {
-        isHero && isLiquid -> primaryColor.copy(alpha = 0.86f)
         isHero -> primaryColor
         else -> com.example.ui.theme.themedSettingsSubCardColor()
     }
     val fgColor = when {
         isHero -> onPrimaryColor
-        isLiquid && !isLightTone -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     val subColor = when {
         isHero -> onPrimaryColor.copy(alpha = 0.82f)
-        isLiquid && !isLightTone -> Color.White.copy(alpha = 0.74f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val iconBadgeBg = when {
         isHero -> onPrimaryColor.copy(alpha = 0.20f)
-        isLiquid && !isLightTone -> Color.White.copy(alpha = 0.16f)
         else -> primaryColor.copy(alpha = 0.12f)
     }
     val iconTint = when {
         isHero -> onPrimaryColor
-        isLiquid && !isLightTone -> Color.White
         else -> primaryColor
     }
 
@@ -1318,13 +1186,13 @@ private fun StudioIntentTile(
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 pressedScale = 0.96f,
-                liquidHighlightAlpha = 0.14f
+                specularHighlightAlpha = 0.14f
             )
             .clip(tileShape)
             .background(bgColor, tileShape)
             .then(
                 when {
-                    isLiquid || (isM3BlurActive && !isHero) -> Modifier.border(0.9.dp, glassBorder, tileShape)
+                    (isM3BlurActive && !isHero) -> Modifier.border(0.9.dp, glassBorder, tileShape)
                     isPureWhite && !isHero -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), tileShape)
                     else -> Modifier
                 }
@@ -1430,8 +1298,7 @@ fun StudioOverviewStrip(
     if (totalDocs == 0) return
 
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -1462,15 +1329,14 @@ fun StudioOverviewStrip(
     }
 
     val shape = RoundedCornerShape(16.dp)
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         shape = shape,
         color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
         border = when {
-            isLiquid -> BorderStroke(0.9.dp, glassBorder)
             isM3BlurActive -> BorderStroke(1.dp, glassBorder)
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.26f))
         },
@@ -1481,7 +1347,6 @@ fun StudioOverviewStrip(
             .clip(shape)
             .then(
                 when {
-                    isLiquid -> Modifier.liquidFrostedPanel(cornerRadius = 16.dp, useBackgroundOnly = true)
                     isM3BlurActive -> Modifier.android16BackdropBlur(cornerRadius = 16.dp, useBackgroundOnly = true)
                     else -> Modifier
                 }
@@ -1505,7 +1370,7 @@ fun StudioOverviewStrip(
             Icon(
                 imageVector = Icons.Default.Storage,
                 contentDescription = null,
-                tint = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
             Text(

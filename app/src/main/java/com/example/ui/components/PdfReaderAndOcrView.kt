@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -82,8 +83,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
-import com.example.ui.theme.liquidFrostedPanel
-import com.example.ui.theme.liquidMagneticMotion
+import com.example.ui.theme.tactileMagneticMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -414,6 +414,7 @@ fun PdfReaderAndOcrView(
     }
 
     val copiedToastText = tr("Copied recognised text to clipboard")
+    val ocrClipLabel = tr("ImposePrint OCR Text")
     val copyAllRecognisedText: () -> Unit = {
         val editsById = currentPage.textEdits.associateBy { it.id }
         val mergedBlocks = buildList {
@@ -431,7 +432,7 @@ fun PdfReaderAndOcrView(
         }
         if (textToCopy.isNotBlank()) {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            cm?.setPrimaryClip(ClipData.newPlainText("ImposePrint OCR Text", textToCopy))
+            cm?.setPrimaryClip(ClipData.newPlainText(ocrClipLabel, textToCopy))
             Toast.makeText(context, copiedToastText, Toast.LENGTH_SHORT).show()
         }
     }
@@ -845,16 +846,15 @@ fun PdfReaderAndOcrView(
                     backgroundColorHex = backgroundColorHex
                 )
             }
-            val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
 
-            val isLightToneSheet = com.example.ui.theme.LocalIsLiquidLightTone.current
-            val sheetTitleColor = if (isLiquid && !isLightToneSheet) Color.White else MaterialTheme.colorScheme.onSurface
+            val isLightToneSheet = com.example.ui.theme.LocalIsLightCanvasTone.current
+            val sheetTitleColor = MaterialTheme.colorScheme.onSurface
             val sheetSpecularRim = com.example.ui.theme.rememberUnifiedSpecularRim(isLightTone = isLightToneSheet, strong = true)
 
             if (isLandscape) {
                 val editDialogController = com.example.ui.theme.rememberExpressiveDialogController()
                 val editPredictiveBackState = com.example.ui.theme.rememberPredictiveBackState()
-                val isM3BlurDialog = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
+                val isM3BlurDialog = com.example.ui.theme.LocalMaterialBlurEnabled.current
                 val editBlurPx = com.example.ui.theme.LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
                 Dialog(
                     onDismissRequest = { editDialogController.dismiss { showEditSheet = false } },
@@ -869,7 +869,7 @@ fun PdfReaderAndOcrView(
                         runCatching { dialogWindow?.setDimAmount(0f) }
                         com.example.ui.theme.applyAndroid16DialogWindowBlur(
                             window = dialogWindow,
-                            enabled = isLiquid || isM3BlurDialog,
+                            enabled = isM3BlurDialog,
                             blurRadiusPx = editBlurPx
                         )
                     }
@@ -879,7 +879,7 @@ fun PdfReaderAndOcrView(
                     ) {
                         editDialogController.dismissFromPredictiveBack { showEditSheet = false }
                     }
-                    val baseScrim = if (isLiquid || isM3BlurDialog) 0.24f else 0.44f
+                    val baseScrim = if (isM3BlurDialog) 0.24f else 0.44f
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -906,11 +906,7 @@ fun PdfReaderAndOcrView(
                         modifier = Modifier
                             .fillMaxWidth(0.90f)
                             .widthIn(max = 720.dp)
-                            .clickable(
-                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                indication = null,
-                                onClick = {}
-                            )
+                            .absorbBackdropTaps()
                             .expressiveDialogMotion(editDialogController)
                             .predictiveBackTransform(editPredictiveBackState, clipCorners = false)
                     ) {
@@ -1136,7 +1132,7 @@ fun PdfReaderAndOcrView(
                 }
             } else {
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                val isM3BlurSheet = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
+                val isM3BlurSheet = com.example.ui.theme.LocalMaterialBlurEnabled.current
                 val sheetBlurPx = com.example.ui.theme.LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
                 val sheetShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
                     topStart = 28.dp,
@@ -1149,7 +1145,6 @@ fun PdfReaderAndOcrView(
                     sheetState = sheetState,
                     shape = sheetShape,
                     containerColor = when {
-                        isLiquid -> Color.Transparent
                         isM3BlurSheet -> com.example.ui.theme.themedFloatingGlassTintColor(
                             MaterialTheme.colorScheme.surfaceContainerHigh,
                             isFloatingBar = false
@@ -1157,7 +1152,7 @@ fun PdfReaderAndOcrView(
                         isPureWhite -> Color.White
                         else -> MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                    tonalElevation = if (isLiquid || isM3BlurSheet) 0.dp else 6.dp,
+                    tonalElevation = if (isM3BlurSheet) 0.dp else 6.dp,
                     dragHandle = null
                 ) {
                     val sheetView = androidx.compose.ui.platform.LocalView.current
@@ -1165,31 +1160,14 @@ fun PdfReaderAndOcrView(
                         val sheetWindow = (sheetView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
                         com.example.ui.theme.applyAndroid16DialogWindowBlur(
                             window = sheetWindow,
-                            enabled = isLiquid || isM3BlurSheet,
+                            enabled = isM3BlurSheet,
                             blurRadiusPx = sheetBlurPx
                         )
                     }
                     Box(
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (isLiquid) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .zIndex(0f)
-                                    .clip(sheetShape)
-                                    .background(
-                                        if (isLightToneSheet) Color.White.copy(alpha = 0.72f)
-                                        else Color(0xFF0F172A).copy(alpha = 0.68f)
-                                    )
-                                    .liquidFrostedPanel(
-                                        cornerRadius = 28.dp,
-                                        blurRadius = 45f,
-                                        borderAlpha = 0.35f
-                                    )
-                                    .border(1.2.dp, sheetSpecularRim, sheetShape)
-                            )
-                        } else if (isM3BlurSheet) {
+                        if (isM3BlurSheet) {
                             com.example.ui.theme.Material3ExpressiveBlurBackdrop(
                                 modifier = Modifier
                                     .matchParentSize()

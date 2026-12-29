@@ -188,17 +188,11 @@ import com.example.model.RecentItem
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
-import com.example.ui.theme.liquidGlassBackdrop
-import com.example.ui.theme.liquidFrostedPanel
-import com.example.ui.theme.liquidParallax
-import com.example.ui.theme.ensureGlassLegibility
-import com.example.ui.theme.LiquidDropdownMenu
-import com.example.ui.theme.LiquidDropdownMenuItem
-import com.example.ui.theme.liquidMenuItemColors
+import com.example.ui.theme.StudioDropdownMenu
+import com.example.ui.theme.StudioDropdownMenuItem
+import com.example.ui.theme.studioMenuItemColors
 import com.example.ui.theme.LocalIsCustomTheme
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidTiltOffset
-import com.example.ui.theme.LocalLiquidParallaxMultiplier
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.ExpressiveMorphButton
 import com.example.ui.theme.ExpressiveMorphSurface
@@ -413,37 +407,15 @@ fun HomeScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .then(
-                if (com.example.ui.theme.LocalIsLiquidTheme.current) {
-                    val liquidPalette = com.example.ui.theme.getMeshGlowPalette(com.example.ui.theme.LocalLiquidGlowPreset.current)
-                    Modifier.background(liquidPalette.baseBackground)
-                } else {
-                    Modifier.background(MaterialTheme.colorScheme.background)
-                }
-            )
+            .background(MaterialTheme.colorScheme.background)
     ) {
         val isLandscape = maxWidth > maxHeight
         val isCompactLandscapeHeight = isLandscape && maxHeight < 440.dp
-        val isLiquidNow = com.example.ui.theme.LocalIsLiquidTheme.current
-        val themePrefs = remember(context) { com.example.util.ThemePreferences.getInstance(context) }
-        val onToggleVisualStyle: () -> Unit = remember(isLiquidNow, themePrefs) {
-            {
-                if (isLiquidNow) {
-                    themePrefs.setThemeId("material_expressive")
-                    themePrefs.setBrightnessOverride("light")
-                } else {
-                    themePrefs.setThemeMode(com.example.util.AppThemeMode.TONAL_GLOW)
-                    themePrefs.setLiquidGlowPreset("liquid_glass")
-                    themePrefs.setBrightnessOverride("dark")
-                }
-            }
-        }
-
         val homeBgHazeState = rememberHazeState()
         val homeContentHazeState = rememberHazeState()
         val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
-        val homeBlurCaptureActive = (isLiquidNow || com.example.ui.theme.LocalMaterialBlurEnabled.current) &&
+        val homeBlurCaptureActive = com.example.ui.theme.LocalMaterialBlurEnabled.current &&
             windowBlurReady && !disableHeavyShaders
 
         Box(
@@ -459,16 +431,7 @@ fun HomeScreen(
                     }
                 )
         ) {
-            if (isLiquidNow) {
-                com.example.ui.theme.LiveLiquidMeshBackground(
-                    modifier = Modifier.fillMaxSize(),
-                    preset = com.example.ui.theme.LocalLiquidGlowPreset.current,
-                    intensity = com.example.ui.theme.LocalLiquidGlowIntensity.current,
-                    tiltOffset = androidx.compose.ui.geometry.Offset.Zero
-                )
-            } else {
-                ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
-            }
+            ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
 
             val homeInfographicTelemetry = remember(recents, drafts) {
                 val totalDocs = recents.size + drafts.size
@@ -498,10 +461,9 @@ fun HomeScreen(
             LocalBackdropHazeState provides homeContentHazeState
         ) {
         if (isLandscape) {
-            // LANDSCAPE / WIDE-SCREEN STUDIO (MATERIAL 3 EXPRESSIVE & LIQUID GLASS):
+            // LANDSCAPE / WIDE-SCREEN STUDIO (MATERIAL 3 EXPRESSIVE):
             // Floating Left Capsule Rail + Unified Expressive Glass Header + Adaptive 2-Pane Split Dashboard
-            val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-            val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+            val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
             val isPureWhite = LocalIsPureWhiteTheme.current
             val colorful = LocalThemeColorfulPalette.current
             val draftManager = remember(context) { RecentsDraftsManager.getInstance(context) }
@@ -523,7 +485,6 @@ fun HomeScreen(
                     onSelectDrafts = { selectedTab = HomeTab.DRAFTS },
                     onOpenCreate = { showCreateSurface = true },
                     onOpenSettings = onOpenSettings,
-                    onToggleVisualStyle = onToggleVisualStyle,
                     onStartSearch = { isSearchActive = true },
                     selectedCategory = selectedCategory,
                     sortOrder = sortOrder,
@@ -572,7 +533,6 @@ fun HomeScreen(
                         onDismissFilterMenu = { showFilterSortMenu = false },
                         onSelectCategory = { selectedCategory = it },
                         onSelectSort = { sortOrder = it },
-                        onToggleVisualStyle = onToggleVisualStyle,
                         onOpenBackgroundInfographics = onOpenBackgroundInfographics,
                         onOpenBarCustomizer = onOpenBarCustomizer,
                         onOpenSettings = onOpenSettings,
@@ -713,18 +673,18 @@ fun HomeScreen(
                                                 text = headerTitle,
                                                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp),
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onBackground
+                                                color = MaterialTheme.colorScheme.onBackground
                                             )
                                             if (activeCount > 0) {
                                                 Surface(
                                                     shape = CircleShape,
-                                                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer
+                                                    color = MaterialTheme.colorScheme.primaryContainer
                                                 ) {
                                                     Text(
                                                         text = activeCount.toString(),
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                                     )
                                                 }
@@ -746,7 +706,7 @@ fun HomeScreen(
                                                 text = if (hasActiveFilterOrSearch) com.example.util.tr("Clear") else com.example.util.tr("Try Sample"),
                                                 fontSize = 12.5.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary
                                             )
                                         }
                                     }
@@ -761,8 +721,7 @@ fun HomeScreen(
                                                     color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                                     border = BorderStroke(
                                                         1.dp,
-                                                        if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.24f)
-                                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                                     ),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
@@ -778,7 +737,7 @@ fun HomeScreen(
                                                         Icon(
                                                             imageVector = if (hasActiveFilterOrSearch) Icons.Default.Search else Icons.Default.History,
                                                             contentDescription = null,
-                                                            tint = if (isLiquid && !isLightTone) Color.White else colorful.primary,
+                                                            tint = colorful.primary,
                                                             modifier = Modifier.size(22.dp)
                                                         )
                                                         Column(modifier = Modifier.weight(1f)) {
@@ -786,12 +745,12 @@ fun HomeScreen(
                                                                 text = com.example.util.tr(if (hasActiveFilterOrSearch) "No Matching Exports" else "No Recent Exports Yet"),
                                                                 style = MaterialTheme.typography.titleSmall,
                                                                 fontWeight = FontWeight.Bold,
-                                                                color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+                                                                color = MaterialTheme.colorScheme.onSurface
                                                             )
                                                             Text(
                                                                 text = com.example.util.tr(if (hasActiveFilterOrSearch) "Try clearing search or filters." else "Exported PDFs and booklets will appear right here."),
                                                                 style = MaterialTheme.typography.bodySmall,
-                                                                color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                                             )
                                                         }
                                                     }
@@ -829,8 +788,7 @@ fun HomeScreen(
                                                     color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                                     border = BorderStroke(
                                                         1.dp,
-                                                        if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.24f)
-                                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                                     ),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
@@ -843,13 +801,9 @@ fun HomeScreen(
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                                     ) {
-                                                        val activeLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-                                                        val liquidBadgeAccent = remember(activeLiquidPreset) {
-                                                            com.example.ui.theme.getMeshGlowPalette(activeLiquidPreset).primary
-                                                        }
                                                         EmptyCollectionBadgeGraphic(
                                                             isSearchEmpty = hasActiveFilterOrSearch,
-                                                            accent = if (isLiquid && !isLightTone) liquidBadgeAccent else colorful.emerald,
+                                                            accent = colorful.emerald,
                                                             size = 42.dp
                                                         )
                                                         Column(modifier = Modifier.weight(1f)) {
@@ -857,12 +811,12 @@ fun HomeScreen(
                                                                 text = com.example.util.tr(if (hasActiveFilterOrSearch) "No Matching Drafts" else "No Saved Drafts"),
                                                                 style = MaterialTheme.typography.titleSmall,
                                                                 fontWeight = FontWeight.Bold,
-                                                                color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+                                                                color = MaterialTheme.colorScheme.onSurface
                                                             )
                                                             Text(
                                                                 text = com.example.util.tr(if (hasActiveFilterOrSearch) "Try clearing search or filters." else "Unfinished projects and OCR edits auto-save here."),
                                                                 style = MaterialTheme.typography.bodySmall,
-                                                                color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                                             )
                                                         }
                                                     }
@@ -899,9 +853,8 @@ fun HomeScreen(
                 }
             }
         } else {
-            // PORTRAIT MODE: Material 3 Expressive & Liquid Glass Unified Flow + Floating Capsule Nav
-            val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-            val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+            // PORTRAIT MODE: Material 3 Expressive Unified Flow + Floating Capsule Nav
+            val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
             val isPureWhite = LocalIsPureWhiteTheme.current
             val colorful = LocalThemeColorfulPalette.current
             val draftManager = remember(context) { RecentsDraftsManager.getInstance(context) }
@@ -932,7 +885,6 @@ fun HomeScreen(
                     onDismissFilterMenu = { showFilterSortMenu = false },
                     onSelectCategory = { selectedCategory = it },
                     onSelectSort = { sortOrder = it },
-                    onToggleVisualStyle = onToggleVisualStyle,
                     onOpenBackgroundInfographics = onOpenBackgroundInfographics,
                     onOpenBarCustomizer = onOpenBarCustomizer,
                     onOpenSettings = onOpenSettings,
@@ -1074,18 +1026,18 @@ fun HomeScreen(
                                     text = headerTitle,
                                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onBackground
+                                    color = MaterialTheme.colorScheme.onBackground
                                 )
                                 if (activeCount > 0) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer
+                                        color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
                                             text = activeCount.toString(),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
                                     }
@@ -1106,7 +1058,7 @@ fun HomeScreen(
                                     text = if (hasActiveFilterOrSearch) com.example.util.tr("Clear") else com.example.util.tr("Try Sample"),
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -1121,8 +1073,7 @@ fun HomeScreen(
                                         color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.24f)
-                                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1140,7 +1091,7 @@ fun HomeScreen(
                                             Icon(
                                                 imageVector = if (hasActiveFilterOrSearch) Icons.Default.Search else Icons.Default.History,
                                                 contentDescription = null,
-                                                tint = if (isLiquid && !isLightTone) Color.White else colorful.primary,
+                                                tint = colorful.primary,
                                                 modifier = Modifier.size(22.dp)
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
@@ -1148,12 +1099,12 @@ fun HomeScreen(
                                                     text = com.example.util.tr(if (hasActiveFilterOrSearch) "No Matching Exports" else "No Recent Exports Yet"),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = com.example.util.tr(if (hasActiveFilterOrSearch) "Try clearing search or filters." else "Exported PDFs and booklets will appear right here."),
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -1191,8 +1142,7 @@ fun HomeScreen(
                                         color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.24f)
-                                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1206,13 +1156,9 @@ fun HomeScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            val activeLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-                                            val liquidBadgeAccent = remember(activeLiquidPreset) {
-                                                com.example.ui.theme.getMeshGlowPalette(activeLiquidPreset).primary
-                                            }
                                             EmptyCollectionBadgeGraphic(
                                                 isSearchEmpty = hasActiveFilterOrSearch,
-                                                accent = if (isLiquid && !isLightTone) liquidBadgeAccent else colorful.emerald,
+                                                accent = colorful.emerald,
                                                 size = 42.dp
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
@@ -1220,12 +1166,12 @@ fun HomeScreen(
                                                     text = com.example.util.tr(if (hasActiveFilterOrSearch) "No Matching Drafts" else "No Saved Drafts"),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = com.example.util.tr(if (hasActiveFilterOrSearch) "Try clearing search or filters." else "Unfinished projects and OCR edits auto-save here."),
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -1260,7 +1206,7 @@ fun HomeScreen(
                 }
             }
 
-            // FULL-WIDTH FLOATING BOTTOM CAPSULE BAR (Material 3 Expressive / Liquid Glass)
+            // FULL-WIDTH FLOATING BOTTOM CAPSULE BAR (Material 3 Expressive)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -1307,26 +1253,16 @@ fun HomeScreen(
         // Options: Import Document, Import Pictures, Start Blank, Load Sample File
         // =========================================================
         if (showCreateSurface) {
-            val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-            val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+            val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
             val materialBlurEnabled = com.example.ui.theme.LocalMaterialBlurEnabled.current
-            val isM3BlurActive = !isLiquid && materialBlurEnabled
+            val isM3BlurActive = materialBlurEnabled
             val colorful = LocalThemeColorfulPalette.current
             val sheetContainerColor = when {
-                isLiquid -> Color.Transparent
                 isM3BlurActive -> themedFloatingGlassTintColor(themedDialogContainerColor(), isFloatingBar = true)
                 else -> themedDialogContainerColor()
             }
-            val titleColor = if (isLiquid) {
-                if (isLightTone) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
-            val subtitleColor = if (isLiquid) {
-                if (isLightTone) Color(0xFF334155) else Color(0xFFCBD5E1)
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
+            val titleColor = MaterialTheme.colorScheme.onSurface
+            val subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant
 
             val createSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
@@ -1340,17 +1276,15 @@ fun HomeScreen(
                     bottomStart = 0.dp
                 ),
                 containerColor = sheetContainerColor,
-                tonalElevation = if (isLiquid || isM3BlurActive) 0.dp else 8.dp,
-                dragHandle = if (isLiquid) null else {
-                    {
-                        Surface(
-                            modifier = Modifier
-                                .padding(top = 10.dp, bottom = 2.dp)
-                                .size(width = 36.dp, height = 4.dp),
-                            shape = RoundedCornerShape(2.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                        ) {}
-                    }
+                tonalElevation = if (isM3BlurActive) 0.dp else 8.dp,
+                dragHandle = {
+                    Surface(
+                        modifier = Modifier
+                            .padding(top = 10.dp, bottom = 2.dp)
+                            .size(width = 36.dp, height = 4.dp),
+                        shape = RoundedCornerShape(2.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    ) {}
                 }
             ) {
                 val sheetView = androidx.compose.ui.platform.LocalView.current
@@ -1359,44 +1293,14 @@ fun HomeScreen(
                     val sheetWindow = (sheetView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
                     com.example.ui.theme.applyAndroid16DialogWindowBlur(
                         window = sheetWindow,
-                        enabled = isLiquid || materialBlurEnabled,
+                        enabled = materialBlurEnabled,
                         blurRadiusPx = sheetBlurPx
                     )
                 }
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val isLandscapeSheet = maxWidth > maxHeight && maxWidth >= 500.dp
                     val isCompactHeightSheet = maxHeight < 440.dp
-                    if (isLiquid) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .zIndex(0f)
-                                .clip(
-                                    dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
-                                        topStart = 28.dp,
-                                        topEnd = 28.dp,
-                                        bottomEnd = 0.dp,
-                                        bottomStart = 0.dp
-                                    )
-                                )
-                        ) {
-                            com.example.ui.theme.LiveLiquidMeshBackground(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = if (isLightTone) 0.42f else 0.36f },
-                                overlayAmbientOnly = true
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .liquidFrostedPanel(
-                                        cornerRadius = 28.dp,
-                                        borderAlpha = 0.38f,
-                                        isButton = false
-                                    )
-                            )
-                        }
-                    } else if (isM3BlurActive) {
+                    if (isM3BlurActive) {
                         com.example.ui.theme.Material3ExpressiveBlurBackdrop(
                             modifier = Modifier
                                 .matchParentSize()
@@ -1487,7 +1391,7 @@ fun HomeScreen(
                             )
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = if (isCompactHeightSheet) 16.dp else 20.dp)
-                            .padding(bottom = navBarInset + if (isCompactHeightSheet || isLandscapeSheet) 10.dp else 16.dp, top = if (isLiquid) 10.dp else 6.dp)
+                            .padding(bottom = navBarInset + if (isCompactHeightSheet || isLandscapeSheet) 10.dp else 16.dp, top = 6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1844,7 +1748,6 @@ private fun RecentItemCard(
     onRemove: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     var showMenu by remember { mutableStateOf(false) }
@@ -1867,15 +1770,14 @@ private fun RecentItemCard(
         label = "recent_card_scale"
     )
 
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val isM3BlurActive = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
+    val isM3BlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isPressed)
     val recentCardBackdrop = when {
-        isLiquid -> Color.Transparent
         else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
     }
     val recentCardBorder = when {
-        isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
+        isM3BlurActive -> BorderStroke(1.dp, specularRim)
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
     }
 
@@ -1904,21 +1806,13 @@ private fun RecentItemCard(
                 .matchParentSize()
                 .zIndex(0f)
                 .then(
-                    when {
-                        isLiquid -> Modifier.liquidGlassBackdrop(
-                            cornerRadius = cornerRadius,
-                            isActive = isPressed,
-                            isButton = false,
-                            tiltOffset = androidx.compose.ui.geometry.Offset.Zero,
-                            useBackgroundOnly = true
-                        )
-                        isM3BlurActive -> Modifier.android16BackdropBlur(
+                    if (isM3BlurActive) {
+                        Modifier.android16BackdropBlur(
                             cornerRadius = cornerRadius,
                             useBackgroundOnly = true,
                             isButton = false
                         )
-                        else -> Modifier
-                    }
+                    } else Modifier
                 )
                 .background(recentCardBackdrop, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
                 .border(border = recentCardBorder, shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
@@ -2010,11 +1904,11 @@ private fun RecentItemCard(
                         )
                     }
 
-                    LiquidDropdownMenu(
+                    StudioDropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Edit in Studio")) },
                             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = colorful.cyan) },
                             onClick = {
@@ -2022,7 +1916,7 @@ private fun RecentItemCard(
                                 onEdit()
                             }
                         )
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Open Document (PDF, Docs, PPT)")) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = colorful.sky) },
                             onClick = {
@@ -2031,7 +1925,7 @@ private fun RecentItemCard(
                             }
                         )
                         if (onPrint != null) {
-                            LiquidDropdownMenuItem(
+                            StudioDropdownMenuItem(
                                 text = { Text(com.example.util.tr("Direct Print")) },
                                 leadingIcon = { Icon(Icons.Default.Print, contentDescription = null, tint = colorful.emerald) },
                                 onClick = {
@@ -2040,7 +1934,7 @@ private fun RecentItemCard(
                                 }
                             )
                         }
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Share")) },
                             leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = colorful.violet) },
                             onClick = {
@@ -2048,7 +1942,7 @@ private fun RecentItemCard(
                                 onShare()
                             }
                         )
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Rename")) },
                             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = colorful.amber) },
                             onClick = {
@@ -2056,9 +1950,9 @@ private fun RecentItemCard(
                                 onRename()
                             }
                         )
-                        LiquidDropdownMenuItem(
-                            text = { Text(com.example.util.tr("Remove from Recents"), color = if (isLiquid) colorful.rose else MaterialTheme.colorScheme.error) },
-                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = if (isLiquid) colorful.rose else MaterialTheme.colorScheme.error) },
+                        StudioDropdownMenuItem(
+                            text = { Text(com.example.util.tr("Remove from Recents"), color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                             onClick = {
                                 showMenu = false
                                 onRemove()
@@ -2084,7 +1978,6 @@ private fun DraftItemCard(
     onApplyDefaults: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     var showMenu by remember { mutableStateOf(false) }
@@ -2107,15 +2000,14 @@ private fun DraftItemCard(
         label = "draft_card_scale"
     )
 
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val isM3BlurActive = !isLiquid && com.example.ui.theme.LocalMaterialBlurEnabled.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
+    val isM3BlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isPressed)
     val draftCardBackdrop = when {
-        isLiquid -> Color.Transparent
         else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
     }
     val draftCardBorder = when {
-        isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
+        isM3BlurActive -> BorderStroke(1.dp, specularRim)
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
     }
 
@@ -2144,21 +2036,13 @@ private fun DraftItemCard(
                 .matchParentSize()
                 .zIndex(0f)
                 .then(
-                    when {
-                        isLiquid -> Modifier.liquidGlassBackdrop(
-                            cornerRadius = cornerRadius,
-                            isActive = isPressed,
-                            isButton = false,
-                            tiltOffset = androidx.compose.ui.geometry.Offset.Zero,
-                            useBackgroundOnly = true
-                        )
-                        isM3BlurActive -> Modifier.android16BackdropBlur(
+                    if (isM3BlurActive) {
+                        Modifier.android16BackdropBlur(
                             cornerRadius = cornerRadius,
                             useBackgroundOnly = true,
                             isButton = false
                         )
-                        else -> Modifier
-                    }
+                    } else Modifier
                 )
                 .background(draftCardBackdrop, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
                 .border(border = draftCardBorder, shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius))
@@ -2260,11 +2144,11 @@ private fun DraftItemCard(
                         )
                     }
 
-                    LiquidDropdownMenu(
+                    StudioDropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Resume Editing")) },
                             leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = colorful.emerald) },
                             onClick = {
@@ -2273,7 +2157,7 @@ private fun DraftItemCard(
                             }
                         )
                         if (onPrint != null) {
-                            LiquidDropdownMenuItem(
+                            StudioDropdownMenuItem(
                                 text = { Text(com.example.util.tr("Direct Print")) },
                                 leadingIcon = { Icon(Icons.Default.Print, contentDescription = null, tint = colorful.sky) },
                                 onClick = {
@@ -2282,7 +2166,7 @@ private fun DraftItemCard(
                                 }
                             )
                         }
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Rename Draft")) },
                             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = colorful.amber) },
                             onClick = {
@@ -2290,7 +2174,7 @@ private fun DraftItemCard(
                                 onRename()
                             }
                         )
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Edit Project Specifications")) },
                             leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = colorful.cyan) },
                             onClick = {
@@ -2298,7 +2182,7 @@ private fun DraftItemCard(
                                 onEditPreferences()
                             }
                         )
-                        LiquidDropdownMenuItem(
+                        StudioDropdownMenuItem(
                             text = { Text(com.example.util.tr("Apply Global Defaults")) },
                             leadingIcon = { Icon(Icons.Default.DoneAll, contentDescription = null, tint = colorful.violet) },
                             onClick = {
@@ -2306,9 +2190,9 @@ private fun DraftItemCard(
                                 onApplyDefaults()
                             }
                         )
-                        LiquidDropdownMenuItem(
-                            text = { Text(com.example.util.tr("Delete Draft"), color = if (isLiquid) colorful.rose else MaterialTheme.colorScheme.error) },
-                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = if (isLiquid) colorful.rose else MaterialTheme.colorScheme.error) },
+                        StudioDropdownMenuItem(
+                            text = { Text(com.example.util.tr("Delete Draft"), color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                             onClick = {
                                 showMenu = false
                                 onDelete()
@@ -2339,38 +2223,19 @@ private fun ExpressiveCreationOptionCard(
         label = "create_option_scale"
     )
 
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
 
     val cardBackdropColor = when {
-        isLiquid -> Color.Transparent
         isPureWhite -> Color.White
         else -> themedCardContainerColor(containerColor)
     }
 
-    val cardTitleColor = if (isLiquid) {
-        if (isLightTone) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val cardTitleColor = MaterialTheme.colorScheme.onSurface
 
-    val cardSubtitleColor = if (isLiquid) {
-        if (isLightTone) Color(0xFF334155) else Color(0xFFCBD5E1)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val cardSubtitleColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val cardBorder = when {
-        isLiquid -> BorderStroke(
-            1.2.dp,
-            Brush.linearGradient(
-                colors = listOf(
-                    if (isLightTone) Color.White.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.34f),
-                    if (isLightTone) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.12f)
-                )
-            )
-        )
         isPureWhite -> BorderStroke(1.dp, iconTint.copy(alpha = 0.35f))
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f))
     }
@@ -2391,15 +2256,6 @@ private fun ExpressiveCreationOptionCard(
             modifier = Modifier
                 .matchParentSize()
                 .zIndex(0f)
-                .then(
-                    if (isLiquid) {
-                        Modifier.liquidGlassBackdrop(
-                            cornerRadius = 22.dp,
-                            isActive = isPressed,
-                            isButton = true
-                        )
-                    } else Modifier
-                )
                 .background(cardBackdropColor, dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp))
                 .border(
                     border = cardBorder,
@@ -2418,7 +2274,7 @@ private fun ExpressiveCreationOptionCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = iconTint.copy(alpha = if (isLiquid) 0.20f else 0.15f),
+                color = iconTint.copy(alpha = 0.15f),
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {

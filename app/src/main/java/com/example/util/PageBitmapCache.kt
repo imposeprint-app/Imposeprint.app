@@ -124,7 +124,7 @@ class PageBitmapCache private constructor(context: Context) {
                     (source.height * scale).roundToInt().coerceAtLeast(1),
                     true
                 )
-            }.getOrDefault(source)
+            }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }.getOrDefault(source)
         } else {
             source
         }
@@ -170,12 +170,12 @@ class PageBitmapCache private constructor(context: Context) {
                 val decodeOpts = BitmapFactory.Options().apply { inPreferredConfig = preferredCfg }
                 BitmapFactory.decodeFile(file.absolutePath, decodeOpts)
             }
-        }.getOrNull()
+        }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }.getOrNull()
 
         if (decoded != null && !decoded.isRecycled) {
             val now = System.currentTimeMillis()
             if (now - file.lastModified() > 60_000L) {
-                runCatching { file.setLastModified(now) }
+                runCatching { file.setLastModified(now) }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }
             }
             memoryCache.put(memKey, decoded)
         }
@@ -189,7 +189,7 @@ class PageBitmapCache private constructor(context: Context) {
             .filter { it.startsWith(variantPrefix) }
             .forEach { memoryCache.remove(it) }
         synchronized(diskLock) {
-            runCatching { File(diskCacheDir, "$key.jpg").delete() }
+            runCatching { File(diskCacheDir, "$key.jpg").delete() }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }
         }
     }
 
@@ -210,7 +210,7 @@ class PageBitmapCache private constructor(context: Context) {
     fun clearAll() {
         memoryCache.evictAll()
         synchronized(diskLock) {
-            diskCacheDir.listFiles()?.forEach { runCatching { it.delete() } }
+            diskCacheDir.listFiles()?.forEach { runCatching { it.delete() }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) } }
         }
     }
 
@@ -263,7 +263,7 @@ class PageBitmapCache private constructor(context: Context) {
                     toCompress.recycle()
                 }
             }
-        }
+        }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }
     }
 
     private fun pruneDiskLruLocked() {
@@ -277,7 +277,7 @@ class PageBitmapCache private constructor(context: Context) {
             val evictSet = toEvict.toHashSet()
             sortedByOldest.forEach { f ->
                 if (f.name in evictSet) {
-                    runCatching { f.delete() }
+                    runCatching { f.delete() }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }
                 }
             }
         }

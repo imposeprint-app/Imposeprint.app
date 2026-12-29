@@ -97,8 +97,7 @@ import com.example.model.SheetConfig
 import com.example.ui.theme.ExpressiveAlertDialog
 import com.example.ui.theme.ExpressiveMorphSurface
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.LocalMaterialBlurEnabled
@@ -118,7 +117,7 @@ import com.example.ui.theme.themedOutlinedButtonColors
 import com.example.util.tr
 
 /**
- * Full-Screen Page Organiser Studio in Material 3 Expressive & Liquid Glass.
+ * Full-Screen Page Organiser Studio in Material 3 Expressive.
  * Opens edge-to-edge across the entire app window with live backdrop, safe system bar
  * and landscape cutout insets, drag-and-drop reordering, multi-select batch toolbar,
  * undo/redo history, and quick page insertion actions.
@@ -207,12 +206,11 @@ fun PageOrganiserDialog(
         if (selectedIds.isNotEmpty()) onMovePages(selectedIds.toList(), pages.size)
     }
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val titleColor = MaterialTheme.colorScheme.onSurface
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val softSpecularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
@@ -248,7 +246,7 @@ fun PageOrganiserDialog(
                             icon = Icons.AutoMirrored.Filled.Undo,
                             contentDescription = tr("Undo"),
                             enabled = canUndo,
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                            tint = colorful.cyan,
                             onClick = onUndo,
                             modifier = Modifier.testTag("organiser_undo_button")
                         )
@@ -256,7 +254,7 @@ fun PageOrganiserDialog(
                             icon = Icons.AutoMirrored.Filled.Redo,
                             contentDescription = tr("Redo"),
                             enabled = canRedo,
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.emerald,
+                            tint = colorful.emerald,
                             onClick = onRedo,
                             modifier = Modifier.testTag("organiser_redo_button")
                         )
@@ -536,9 +534,8 @@ fun PageOrganiserDialog(
                     val doneInteraction = remember { MutableInteractionSource() }
 
                     Box(modifier = Modifier.weight(1f)) {
-                        val isM3BlurOrganiser = !isLiquid && LocalMaterialBlurEnabled.current
+                        val isM3BlurOrganiser = LocalMaterialBlurEnabled.current
                         val addBg = when {
-                            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.54f else 0.16f)
                             else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                         }
                         Box(
@@ -549,7 +546,7 @@ fun PageOrganiserDialog(
                                 .clip(CircleShape)
                                 .background(addBg, CircleShape)
                                 .then(
-                                    if (isLiquid || isM3BlurOrganiser) {
+                                    if (isM3BlurOrganiser) {
                                         Modifier.border(width = 1.dp, brush = softSpecularRim, shape = CircleShape)
                                     } else {
                                         Modifier.border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f), shape = CircleShape)
@@ -562,13 +559,11 @@ fun PageOrganiserDialog(
                                 .testTag("organiser_add_page_button"),
                             contentAlignment = Alignment.Center
                         ) {
-                            val dockLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-                            val dockLiquidPalette = remember(dockLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(dockLiquidPreset) }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, tint = if (isLiquid && !isLightTone) dockLiquidPalette.primary else colorful.emerald, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.Add, contentDescription = null, tint = colorful.emerald, modifier = Modifier.size(19.dp))
                                 Text(tr("Add Page"), fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = titleColor, maxLines = 1)
                             }
                         }
@@ -583,13 +578,8 @@ fun PageOrganiserDialog(
                         )
                     }
 
-                    val doneLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-                    val doneLiquidPalette = remember(doneLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(doneLiquidPreset) }
-                    val doneBrush = when {
-                        isLiquid -> Brush.horizontalGradient(listOf(doneLiquidPalette.primary, doneLiquidPalette.secondary))
-                        else -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
-                    }
-                    val doneFg = (if (isLiquid) doneLiquidPalette.primary else primaryColor).bestContrastingForeground()
+                    val doneBrush = Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
+                    val doneFg = primaryColor.bestContrastingForeground()
 
                     Box(
                         modifier = Modifier
@@ -599,13 +589,13 @@ fun PageOrganiserDialog(
                             .shadow(
                                 elevation = 6.dp,
                                 shape = CircleShape,
-                                ambientColor = if (isLiquid) doneLiquidPalette.primary else primaryColor,
-                                spotColor = if (isLiquid) doneLiquidPalette.primary else primaryColor
+                                ambientColor = primaryColor,
+                                spotColor = primaryColor
                             )
                             .clip(CircleShape)
                             .background(doneBrush, CircleShape)
                             .border(
-                                width = if (isLiquid) 1.2.dp else 0.dp,
+                                width = 0.dp,
                                 brush = specularRim,
                                 shape = CircleShape
                             )
@@ -640,18 +630,13 @@ private fun OrganiserToolbarPill(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val pillLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-    val pillLiquidPalette = remember(pillLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(pillLiquidPreset) }
+    val isLightTone = LocalIsLightCanvasTone.current
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = selected)
     val interaction = remember { MutableInteractionSource() }
 
     val bgBrush = when {
-        isLiquid && selected -> Brush.horizontalGradient(listOf(pillLiquidPalette.primary, pillLiquidPalette.secondary))
-        isLiquid -> Brush.horizontalGradient(listOf(Color.White.copy(alpha = if (isLightTone) 0.50f else 0.16f), Color.White.copy(alpha = if (isLightTone) 0.36f else 0.12f)))
         selected -> Brush.horizontalGradient(listOf(primary, secondary))
         else -> Brush.horizontalGradient(
             listOf(
@@ -661,12 +646,11 @@ private fun OrganiserToolbarPill(
         )
     }
     val fg = when {
-        selected -> (if (isLiquid) pillLiquidPalette.primary else primary).bestContrastingForeground()
-        isLiquid -> if (isLightTone) MaterialTheme.colorScheme.onSurface else Color.White
+        selected -> primary.bestContrastingForeground()
         else -> MaterialTheme.colorScheme.onSurface
     }
 
-    val isM3BlurPill = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurPill = LocalMaterialBlurEnabled.current
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
@@ -675,7 +659,7 @@ private fun OrganiserToolbarPill(
             .clip(CircleShape)
             .background(bgBrush, CircleShape)
             .then(
-                if (isLiquid || (!selected && isM3BlurPill)) {
+                if ((!selected && isM3BlurPill)) {
                     Modifier.border(width = 1.dp, brush = specularRim, shape = CircleShape)
                 } else if (!selected) {
                     Modifier.border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), shape = CircleShape)
@@ -692,7 +676,7 @@ private fun OrganiserToolbarPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = if (selected || (isLiquid && !isLightTone)) fg else accent, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = if (selected) fg else accent, modifier = Modifier.size(16.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, softWrap = false)
         }
     }
@@ -721,11 +705,8 @@ private fun OrganiserExpressivePageCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val reducedMotion = rememberIsReducedMotionEnabled()
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
-    val cardLiquidPreset = com.example.ui.theme.LocalLiquidGlowPreset.current
-    val cardLiquidPalette = remember(cardLiquidPreset) { com.example.ui.theme.getMeshGlowPalette(cardLiquidPreset) }
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isSelected || isDragged)
 
     val scale by animateFloatAsState(
@@ -740,28 +721,25 @@ private fun OrganiserExpressivePageCard(
     )
     val borderColor by animateColorAsState(
         targetValue = when {
-            isDragged -> if (isLiquid) cardLiquidPalette.primary else MaterialTheme.colorScheme.primary
+            isDragged -> MaterialTheme.colorScheme.primary
             isDropTarget -> MaterialTheme.colorScheme.tertiary
-            isSelected -> if (isLiquid) cardLiquidPalette.primary else MaterialTheme.colorScheme.primary
+            isSelected -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         },
         animationSpec = ExpressiveMotion.effects,
         label = "organiser_border_color"
     )
 
-    val isM3BlurCard = !isLiquid && LocalMaterialBlurEnabled.current
+    val isM3BlurCard = LocalMaterialBlurEnabled.current
     val cardBg = when {
-        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.56f else 0.16f)
         else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
     }
     val headerBg = when {
-        isLiquid -> Color.White.copy(alpha = if (isSelected) (if (isLightTone) 0.70f else 0.28f) else (if (isLightTone) 0.34f else 0.10f))
         isSelected -> MaterialTheme.colorScheme.primaryContainer
         isM3BlurCard -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f)
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val footerBg = when {
-        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.32f else 0.10f)
         isM3BlurCard -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f)
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
@@ -812,7 +790,7 @@ private fun OrganiserExpressivePageCard(
         if (isDropTarget) {
             Surface(
                 shape = CircleShape,
-                color = if (isLiquid) cardLiquidPalette.primary else MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .width(4.dp)
@@ -828,12 +806,12 @@ private fun OrganiserExpressivePageCard(
             isSelected = isSelected,
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = cardBg,
-            border = if ((isLiquid || isM3BlurCard) && !isSelected && !isDragged && !isDropTarget) {
+            border = if ((isM3BlurCard) && !isSelected && !isDragged && !isDropTarget) {
                 BorderStroke(1.dp, specularRim)
             } else {
                 BorderStroke(if (isDragged || isSelected || isDropTarget) 2.2.dp else 1.dp, borderColor)
             },
-            shadowElevation = if (isLiquid || isM3BlurCard) 0.dp else elevation.dp,
+            shadowElevation = if (isM3BlurCard) 0.dp else elevation.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(cardHeight)
@@ -856,8 +834,7 @@ private fun OrganiserExpressivePageCard(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = when {
-                                isSelected -> if (isLiquid) cardLiquidPalette.secondary else MaterialTheme.colorScheme.primary
-                                isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.65f else 0.22f)
+                                isSelected -> MaterialTheme.colorScheme.primary
                                 else -> MaterialTheme.colorScheme.secondaryContainer
                             }
                         ) {
@@ -867,7 +844,6 @@ private fun OrganiserExpressivePageCard(
                                 fontWeight = FontWeight.ExtraBold,
                                 color = when {
                                     isSelected -> Color.White
-                                    isLiquid && !isLightTone -> Color.White
                                     else -> MaterialTheme.colorScheme.onSecondaryContainer
                                 },
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -878,7 +854,7 @@ private fun OrganiserExpressivePageCard(
                                 text = tr("Blank"),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -890,7 +866,6 @@ private fun OrganiserExpressivePageCard(
                         Surface(
                             shape = RoundedCornerShape(7.dp),
                             color = when {
-                                isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.55f else 0.18f)
                                 page.rotationDegrees != 0 -> MaterialTheme.colorScheme.tertiaryContainer
                                 else -> MaterialTheme.colorScheme.surface
                             }
@@ -910,7 +885,7 @@ private fun OrganiserExpressivePageCard(
                                     text = if (page.rotationDegrees != 0) "${page.rotationDegrees}°" else if (page.isLandscape) "L" else "P",
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (page.rotationDegrees != 0) colorful.amber else if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (page.rotationDegrees != 0) colorful.amber else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -919,7 +894,7 @@ private fun OrganiserExpressivePageCard(
                             Icon(
                                 imageVector = if (isSelected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
                                 contentDescription = tr(if (isSelected) "Selected" else "Not selected"),
-                                tint = if (isSelected) (if (isLiquid) cardLiquidPalette.primary else colorful.primary) else if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isSelected) colorful.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -996,7 +971,7 @@ private fun OrganiserExpressivePageCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = tr("Move Earlier"),
-                            tint = if (index > 0) (if (isLiquid && !isLightTone) Color(0xFF7DD3FC) else colorful.cyan) else Color.Gray.copy(alpha = 0.35f),
+                            tint = if (index > 0) (colorful.cyan) else Color.Gray.copy(alpha = 0.35f),
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1064,14 +1039,12 @@ private fun OrganiserActionPill(
     onClick: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val pillAccent = if (isDestructive) LocalThemeColorfulPalette.current.coral else accent
     Surface(
         shape = CircleShape,
         color = when {
             isDestructive -> MaterialTheme.colorScheme.errorContainer
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.55f else 0.18f)
             else -> MaterialTheme.colorScheme.surface
         },
         border = BorderStroke(1.dp, pillAccent.copy(alpha = 0.40f)),
@@ -1091,14 +1064,14 @@ private fun OrganiserActionPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isLiquid && !isLightTone && !isDestructive) Color.White else pillAccent,
+                tint = pillAccent,
                 modifier = Modifier.size(14.dp)
             )
             Text(
                 text = label,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isDestructive) pillAccent else if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface,
+                color = if (isDestructive) pillAccent else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }

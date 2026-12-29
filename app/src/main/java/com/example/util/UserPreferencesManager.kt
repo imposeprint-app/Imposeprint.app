@@ -49,7 +49,7 @@ class UserPreferencesManager(private val context: Context) {
     fun getPreferences(): UserPreferences = _userPreferences.value
 
     private fun loadPreferences(): UserPreferences {
-        val dbJson = runCatching { database.getPreferenceString(KEY_PREFERENCES_JSON) }.getOrNull()
+        val dbJson = runCatching { database.getPreferenceString(KEY_PREFERENCES_JSON) }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }.getOrNull()
         val rawJson = dbJson ?: prefs.getString(KEY_PREFERENCES_JSON, null)
         if (rawJson != null) {
             try {
@@ -57,10 +57,10 @@ class UserPreferencesManager(private val context: Context) {
                 val parsed = parseUserPreferences(obj)
                 if (dbJson == null) {
                     // One-time migration from legacy SharedPreferences into SQLite
-                    runCatching { database.putPreferenceString(KEY_PREFERENCES_JSON, rawJson) }
+                    runCatching { database.putPreferenceString(KEY_PREFERENCES_JSON, rawJson) }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
                     prefs.edit().remove(KEY_PREFERENCES_JSON).apply()
                 }
-                val migratedFlag = runCatching { database.getPreferenceString(KEY_V005_DEFAULTS_MIGRATED) }.getOrNull() == "true" ||
+                val migratedFlag = runCatching { database.getPreferenceString(KEY_V005_DEFAULTS_MIGRATED) }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }.getOrNull() == "true" ||
                     prefs.getBoolean(KEY_V005_DEFAULTS_MIGRATED, false)
                 if (!migratedFlag) {
                     val migrated = parsed.copy(
@@ -76,7 +76,7 @@ class UserPreferencesManager(private val context: Context) {
                         workspaceTopBarActions = com.example.model.WorkspaceBarItem.DEFAULT_TOP_BAR,
                         workspaceBottomBarActions = parsed.workspaceBottomBarActions.filterNot { it == "edit_pages" }
                     )
-                    runCatching { database.putPreferenceString(KEY_V005_DEFAULTS_MIGRATED, "true") }
+                    runCatching { database.putPreferenceString(KEY_V005_DEFAULTS_MIGRATED, "true") }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
                     prefs.edit().putBoolean(KEY_V005_DEFAULTS_MIGRATED, true).apply()
                     savePreferences(migrated)
                     return migrated
@@ -86,7 +86,7 @@ class UserPreferencesManager(private val context: Context) {
                 AppLogger.w("UserPreferencesManager", "Failed to parse stored preferences", e)
             }
         }
-        runCatching { database.putPreferenceString(KEY_V005_DEFAULTS_MIGRATED, "true") }
+        runCatching { database.putPreferenceString(KEY_V005_DEFAULTS_MIGRATED, "true") }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
         prefs.edit().putBoolean(KEY_V005_DEFAULTS_MIGRATED, true).apply()
         return UserPreferences.DEFAULT
     }
@@ -136,7 +136,6 @@ class UserPreferencesManager(private val context: Context) {
             },
             autoDraftEnabled = obj.optBoolean("autoDraftEnabled", true),
             uiFontScale = sanitizeFiniteFloat(obj.optDouble("uiFontScale", 1.0), 1.0f, 0.5f, 2.5f),
-            liquidGlowPreset = obj.optString("liquidGlowPreset", "obsidian"),
             homeTopBarActions = run {
                 val list = mutableListOf<String>()
                 val arr = obj.optJSONArray("homeTopBarActions")
@@ -235,7 +234,6 @@ class UserPreferencesManager(private val context: Context) {
             put("defaultMeasurementUnit", preferences.defaultMeasurementUnit)
             put("autoDraftEnabled", preferences.autoDraftEnabled)
             put("uiFontScale", preferences.uiFontScale.toDouble())
-            put("liquidGlowPreset", preferences.liquidGlowPreset)
 
             val topArr = org.json.JSONArray()
             preferences.homeTopBarActions.forEach { topArr.put(it) }
@@ -281,7 +279,7 @@ class UserPreferencesManager(private val context: Context) {
                     runCatching {
                         val latestSerialized = toJsonObject(_userPreferences.value).toString()
                         database.putPreferenceString(KEY_PREFERENCES_JSON, latestSerialized)
-                    }
+                    }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
                 }
             }
         } catch (e: Exception) {
@@ -358,12 +356,29 @@ class UserPreferencesManager(private val context: Context) {
                 firstInstallTimeMs = pkgInfo.firstInstallTime,
                 lastUpdateTimeMs = pkgInfo.lastUpdateTime
             )
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }.getOrDefault(false)
     }
 
     private fun onboardingSentinelFile(): File = File(context.filesDir, SENTINEL_APP_TUTORIAL_DONE)
 
     private fun workspaceSentinelFile(): File = File(context.filesDir, SENTINEL_WORKSPACE_TUTORIAL_DONE)
+
+    /**
+     * Fast, zero-SQLite / zero-IPC check suitable for first-frame Compose state initialization.
+     * Returns `true` when completion is already confirmed in SharedPreferences, or `null` when
+     * full verification (sentinel file, SQLite, PackageManager update check) should run on IO.
+     */
+    fun hasCompletedOnboardingTutorialFast(): Boolean? {
+        if (firstBootPrefs.getBoolean(KEY_FIRST_BOOT_TUTORIAL_DONE, false)) {
+            return true
+        }
+        if (prefs.getBoolean(KEY_LEGACY_ONBOARDING_V1, false) ||
+            prefs.getBoolean(KEY_LEGACY_ONBOARDING_V2, false)
+        ) {
+            return true
+        }
+        return null
+    }
 
     /**
      * Synchronously checks whether the first-boot interactive app tutorial has already completed
@@ -388,7 +403,7 @@ class UserPreferencesManager(private val context: Context) {
             database.getPreferenceString(KEY_FIRST_BOOT_TUTORIAL_DONE) == "true" ||
                 database.getPreferenceString(KEY_LEGACY_ONBOARDING_V1) == "true" ||
                 database.getPreferenceString(KEY_LEGACY_ONBOARDING_V2) == "true"
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }.getOrDefault(false)
         if (dbDone) {
             markOnboardingTutorialCompleted()
             return true
@@ -411,12 +426,12 @@ class UserPreferencesManager(private val context: Context) {
             .putBoolean(KEY_LEGACY_ONBOARDING_V1, true)
             .putBoolean(KEY_LEGACY_ONBOARDING_V2, true)
             .commit()
-        runCatching { onboardingSentinelFile().createNewFile() }
+        runCatching { onboardingSentinelFile().createNewFile() }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
         ioScope.launch {
             synchronized(writeLock) {
                 runCatching {
                     database.putPreferenceString(KEY_FIRST_BOOT_TUTORIAL_DONE, "true")
-                }
+                }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
             }
         }
     }
@@ -440,7 +455,7 @@ class UserPreferencesManager(private val context: Context) {
         val dbDone = runCatching {
             database.getPreferenceString(KEY_WORKSPACE_TUTORIAL_DONE) == "true" ||
                 database.getPreferenceString(KEY_LEGACY_WORKSPACE_V1) == "true"
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }.getOrDefault(false)
         if (dbDone) {
             markWorkspaceTutorialCompleted()
             return true
@@ -460,12 +475,12 @@ class UserPreferencesManager(private val context: Context) {
     fun markWorkspaceTutorialCompleted() {
         firstBootPrefs.edit().putBoolean(KEY_WORKSPACE_TUTORIAL_DONE, true).commit()
         prefs.edit().putBoolean(KEY_LEGACY_WORKSPACE_V1, true).commit()
-        runCatching { workspaceSentinelFile().createNewFile() }
+        runCatching { workspaceSentinelFile().createNewFile() }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
         ioScope.launch {
             synchronized(writeLock) {
                 runCatching {
                     database.putPreferenceString(KEY_WORKSPACE_TUTORIAL_DONE, "true")
-                }
+                }.onFailure { com.example.util.AppLogger.d("UserPreferencesManager", "Operation failed", it) }
             }
         }
     }

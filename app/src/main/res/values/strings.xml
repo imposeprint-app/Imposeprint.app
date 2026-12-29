@@ -3,7 +3,7 @@
     <string name="app_subtitle">Prepress &amp; PDF Imposition Studio</string>
     <string name="import_documents">Import PDFs or Images</string>
     <string name="import_button">Import Files</string>
-    <string name="scan_pages_button">Scan Physical Pages (ML Kit AI)</string>
+    <string name="scan_pages_button">Scan Physical Pages (Google ML Kit)</string>
     <string name="export_button">Export PDF</string>
     <string name="config_button">Sheet Setup</string>
     <string name="clear_pages">Clear Workspace</string>
@@ -17,7 +17,7 @@
     <string name="draw_borders">Draw Cut / Fold Borders</string>
     <string name="draw_page_numbers">Print Page Numbers</string>
     <string name="empty_state_title">No Pages in Workspace</string>
-    <string name="empty_state_desc">Import PDF documents, scan physical pages with Google ML Kit AI, or load images to composite them into multi-page imposition sheets.</string>
+    <string name="empty_state_desc">Import PDF documents, scan physical pages with Google ML Kit, or load images to composite them into multi-page imposition sheets.</string>
     <string name="empty_state_import_button">Import Documents</string>
     <string name="empty_state_sample_button">Try Sample Publication</string>
     <string name="studio_settings_title">Studio Settings</string>

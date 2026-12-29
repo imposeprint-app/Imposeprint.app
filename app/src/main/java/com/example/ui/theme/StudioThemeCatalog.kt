@@ -40,8 +40,7 @@ object StudioThemeCatalog {
     val CURATED_THEME_IDS = setOf(
         "pure_white_light",
         "custom",
-        "tonal_glow",
-        "liquid_os",
+        "nordic_slate",
         "tactile_paper_craft",
         "studio_pro_dark",
         "swiss_editorial",
@@ -89,19 +88,6 @@ object StudioThemeCatalog {
             isDarkOnly = false,
             backgroundLight = Color(0xFFFFFFFF),
             surfaceLight = Color(0xFFFFFFFF)
-        ),
-        StudioTheme(
-            id = "tonal_glow",
-            name = "Tonal Glow",
-            category = "Prepress & Studio",
-            description = "Expressive tonal glow, subtle luminous depth & dynamic color harmony",
-            primary = Color(0xFF0284C7),
-            secondary = Color(0xFF0D9488),
-            tertiary = Color(0xFF6366F1),
-            backgroundLight = Color(0xFFF0F7FF),
-            surfaceLight = Color(0xFFFFFFFF),
-            backgroundDark = Color(0xFF070D18),
-            surfaceDark = Color(0xFF0E1726)
         ),
         StudioTheme(
             id = "nordic_slate",
@@ -1523,12 +1509,12 @@ object StudioThemeCatalog {
             )
         }
         val normalizedId = when {
-            id.equals("liquid_os", ignoreCase = true) -> "tonal_glow"
+            id.equals("liquid_os", ignoreCase = true) || id.equals("tonal_glow", ignoreCase = true) -> "nordic_slate"
             id.equals("pure_black_dark", ignoreCase = true) -> "studio_pro_dark"
             else -> id.lowercase()
         }
         return themesById[normalizedId]
-            ?: themesById["tonal_glow"]
+            ?: themesById["nordic_slate"]
             ?: THEMES.first()
     }
 

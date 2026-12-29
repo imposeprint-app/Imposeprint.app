@@ -214,14 +214,14 @@ object EsclScannerManager {
             activeServiceCallbacks.forEach { cb ->
                 try {
                     (cb as? NsdManager.ServiceInfoCallback)?.let { mgr?.unregisterServiceInfoCallback(it) }
-                } catch (_: Throwable) {}
+                } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("EsclScannerManager", "Ignored Throwable", ignoredEx) }
             }
             activeServiceCallbacks.clear()
         }
         activeListeners.forEach { listener ->
             try {
                 mgr?.stopServiceDiscovery(listener)
-            } catch (_: Throwable) {}
+            } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("EsclScannerManager", "Ignored Throwable", ignoredEx) }
         }
         activeListeners.clear()
         _isDiscovering.value = false
@@ -357,7 +357,7 @@ object EsclScannerManager {
                     }
                     override fun onServiceUpdated(updated: NsdServiceInfo) {
                         handleResolved(updated)
-                        try { manager.unregisterServiceInfoCallback(this) } catch (_: Throwable) {}
+                        try { manager.unregisterServiceInfoCallback(this) } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("EsclScannerManager", "Ignored Throwable", ignoredEx) }
                         synchronized(nsdLock) { activeServiceCallbacks.remove(this) }
                     }
                     override fun onServiceLost() = Unit
@@ -498,7 +498,7 @@ object EsclScannerManager {
                 }
 
                 // Cleanly close scan job on device
-                runCatching { deleteRemoteScanJob(appCtx, activeDevice, jobPath) }
+                runCatching { deleteRemoteScanJob(appCtx, activeDevice, jobPath) }.onFailure { com.example.util.AppLogger.d("EsclScannerManager", "Operation failed", it) }
                 activeRemoteJobLocation = null
 
                 val finishLabel = buildString {
@@ -548,7 +548,7 @@ object EsclScannerManager {
         val jobLoc = activeRemoteJobLocation
         val dev = activeRemoteDevice
         activeScanJob?.cancel()
-        activeScanSocket?.let { runCatching { it.close() } }
+        activeScanSocket?.let { runCatching { it.close() }.onFailure { com.example.util.AppLogger.d("EsclScannerManager", "Operation failed", it) } }
         activeScanSocket = null
         activeRemoteJobLocation = null
         _scanProgress.value = _scanProgress.value.copy(
@@ -557,7 +557,7 @@ object EsclScannerManager {
         )
         if (!jobLoc.isNullOrBlank() && dev != null) {
             scope.launch {
-                runCatching { deleteRemoteScanJob(appCtx, dev, jobLoc) }
+                runCatching { deleteRemoteScanJob(appCtx, dev, jobLoc) }.onFailure { com.example.util.AppLogger.d("EsclScannerManager", "Operation failed", it) }
             }
         }
     }
@@ -785,7 +785,7 @@ object EsclScannerManager {
                     readTimeoutMs = 3500
                 )
                 if (st.code in 200..299) String(st.body, StandardCharsets.UTF_8) else null
-            }.getOrNull()
+            }.onFailure { com.example.util.AppLogger.d("EsclScannerManager", "Operation failed", it) }.getOrNull()
 
             parseScannerCapabilitiesXml(capXml, statusXml)
         } catch (_: Throwable) {
@@ -853,7 +853,7 @@ object EsclScannerManager {
             return readFramedHttpResponse(socket.getInputStream(), method)
         } finally {
             if (isActiveScanRequest && activeScanSocket === socket) activeScanSocket = null
-            try { socket?.close() } catch (_: Throwable) {}
+            try { socket?.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("EsclScannerManager", "Ignored Throwable", ignoredEx) }
         }
     }
 

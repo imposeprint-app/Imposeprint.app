@@ -331,9 +331,9 @@ object PdfCodeOptimizer {
         } catch (_: Throwable) {
             false
         } finally {
-            try { outDoc.close() } catch (_: Throwable) {}
+            try { outDoc.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfCodeOptimizer", "Ignored Throwable", ignoredEx) }
             sourceDocs.values.forEach { src ->
-                try { src.close() } catch (_: Throwable) {}
+                try { src.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfCodeOptimizer", "Ignored Throwable", ignoredEx) }
             }
         }
     }

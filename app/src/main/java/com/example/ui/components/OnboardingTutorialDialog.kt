@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -100,14 +101,8 @@ import androidx.compose.ui.zIndex
 import com.example.model.ImpositionOrder
 import com.example.model.LayoutMode
 import com.example.model.SheetConfig
-import com.example.ui.theme.LiveLiquidMeshBackground
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidBlurRadius
-import com.example.ui.theme.LocalLiquidGlowIntensity
-import com.example.ui.theme.LocalLiquidGlowPreset
-import com.example.ui.theme.LocalLiquidTiltOffset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalMaterialBlurRadius
 import com.example.ui.theme.LocalMaterialBlurTintAlpha
@@ -146,7 +141,7 @@ private data class TutorialStepSpec(
  * Interactive 8-step Guide & Onboarding Tutorial Studio.
  * Runs automatically on first boot only (as a guaranteed inline full-screen overlay inside the main Activity window),
  * and can be replayed anytime from Studio Settings -> About (as a FullScreenStudioDialog).
- * Strictly honors Material 3 Expressive (opaque tonal surfaces) vs. Liquid Glass styling.
+ * Strictly honors Material 3 Expressive tonal surfaces.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -157,7 +152,6 @@ fun OnboardingTutorialDialog(
     onLoadSampleAndFinish: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
     val isPureWhite = LocalIsPureWhiteTheme.current
 
     val latestOnMarkShownOnce by androidx.compose.runtime.rememberUpdatedState(onMarkShownOnce)
@@ -180,7 +174,7 @@ fun OnboardingTutorialDialog(
         val onboardingCornerProvider = remember(predictiveBackState) {
             { PredictiveBackMath.computeCornerRadiusDp(predictiveBackState.visualProgress) }
         }
-        val onboardingRimColor = if (MaterialTheme.colorScheme.background.luminance() <= 0.5f || (isLiquid && !LocalIsLiquidLightTone.current)) {
+        val onboardingRimColor = if (MaterialTheme.colorScheme.background.luminance() <= 0.5f) {
             Color.White.copy(alpha = 0.24f)
         } else {
             Color.Black.copy(alpha = 0.14f)
@@ -194,31 +188,21 @@ fun OnboardingTutorialDialog(
                     cornerDpProvider = onboardingCornerProvider,
                     rimColor = onboardingRimColor
                 )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
+                .absorbBackdropTaps()
                 .testTag("onboarding_tutorial_dialog")
         ) {
             val belowHazeState = LocalBackgroundHazeState.current
-            val isLightTone = LocalIsLiquidLightTone.current
+            val isLightTone = LocalIsLightCanvasTone.current
             val materialBlurEnabled = LocalMaterialBlurEnabled.current
             val windowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
             val disableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
-            val isBlurActive = (isLiquid || materialBlurEnabled) && belowHazeState != null && windowBlurReady && !disableHeavyShaders
+            val isBlurActive = materialBlurEnabled && belowHazeState != null && windowBlurReady && !disableHeavyShaders
             val isDarkSurface = MaterialTheme.colorScheme.background.luminance() <= 0.5f
             val materialBlurRadius = LocalMaterialBlurRadius.current.coerceIn(8f, 48f)
             val materialTintAlpha = LocalMaterialBlurTintAlpha.current.coerceIn(0.20f, 0.90f)
-            val liquidBlurRadius = LocalLiquidBlurRadius.current
-            val blurDp = if (isLiquid) {
-                ((liquidBlurRadius / 75f) * 26f).coerceIn(12f, 28f).dp
-            } else {
-                materialBlurRadius.coerceAtMost(28f).dp
-            }
+            val blurDp = materialBlurRadius.coerceAtMost(28f).dp
             val veilColor = when {
-                isLiquid -> if (isLightTone) Color(0xFFF1F5F9).copy(alpha = 0.44f) else Color(0xFF060B16).copy(alpha = 0.46f)
-                isPureWhite -> Color(0xFFF8FAFC).copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
+                isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
                 isDarkSurface -> Color(0xFF141B26).copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                 else -> MaterialTheme.colorScheme.background.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
             }
@@ -241,7 +225,7 @@ fun OnboardingTutorialDialog(
                     .fillMaxSize()
                     .zIndex(0f)
                     .then(
-                        if (windowBlurReady && !disableHeavyShaders && (isLiquid || materialBlurEnabled)) {
+                        if (windowBlurReady && !disableHeavyShaders && (materialBlurEnabled)) {
                             Modifier.hazeSource(onboardingBgHazeState, zIndex = 0f)
                         } else {
                             Modifier
@@ -258,30 +242,13 @@ fun OnboardingTutorialDialog(
                                 performanceMode = HazePerformanceMode.Default
                             )
                     )
-                    if (isLiquid) {
-                        LiveLiquidMeshBackground(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { alpha = if (isLightTone) 0.36f else 0.34f },
-                            preset = LocalLiquidGlowPreset.current,
-                            intensity = LocalLiquidGlowIntensity.current,
-                            tiltOffset = LocalLiquidTiltOffset.current,
-                            overlayAmbientOnly = true
-                        )
-                    } else if (!isPureWhite) {
+                    if (!isPureWhite) {
                         ExpressiveHeaderBackdrop(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = 0.28f }
                         )
                     }
-                } else if (isLiquid) {
-                    LiveLiquidMeshBackground(
-                        modifier = Modifier.fillMaxSize(),
-                        preset = LocalLiquidGlowPreset.current,
-                        intensity = LocalLiquidGlowIntensity.current,
-                        tiltOffset = LocalLiquidTiltOffset.current
-                    )
                 } else {
                     val opaqueBackdrop = when {
                         isPureWhite -> Color.White
@@ -337,8 +304,7 @@ private fun OnboardingTutorialContent(
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
 
@@ -417,7 +383,7 @@ private fun OnboardingTutorialContent(
             TutorialStepSpec(
                 badge = "STEP 8 OF 8 • READY TO IMPOSE",
                 title = "Next: Live Workspace Tour!",
-                subtitle = "Switch anytime between opaque Material 3 Expressive and translucent Liquid Glass. Ready to see every workspace tool in action with the 8-page Sample Publication?",
+                subtitle = "Personalize your workspace with curated Material 3 Expressive themes, custom palettes, and frosted blur. Ready to see every tool in action with the 8-page Sample Publication?",
                 icon = Icons.Default.Palette,
                 tips = listOf(
                     "Hands-On Sample Walkthrough" to "Tap \"Open Sample & Workspace Tour\" below to launch the 8-page Sample Publication and learn every tool and page division live.",
@@ -445,25 +411,20 @@ private fun OnboardingTutorialContent(
     var demoExportFilterIndex by remember { mutableIntStateOf(0) } // Step 7
 
     val cardBg = when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.56f) else Color.White.copy(alpha = 0.13f)
         isPureWhite -> Color(0xFFF6F7FB)
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     val innerChipBg = when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.18f)
         isPureWhite -> Color.White
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
     val titleColor = when {
-        isLiquid -> if (isLightTone) Color(0xFF0F172A) else Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     val subColor = when {
-        isLiquid -> if (isLightTone) Color(0xFF475569) else Color.White.copy(alpha = 0.78f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val borderColor = when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.20f)
         else -> MaterialTheme.colorScheme.outlineVariant
     }
 
@@ -1347,7 +1308,7 @@ private fun OnboardingTutorialContent(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
                                             TutorialFeatureBadge(Icons.Default.Layers, tr("M3 Expressive"), colorful.primary, innerChipBg, titleColor, borderColor, Modifier.weight(1f))
-                                            TutorialFeatureBadge(Icons.Default.AutoAwesome, tr("Liquid Glass"), colorful.cyan, innerChipBg, titleColor, borderColor, Modifier.weight(1f))
+                                            TutorialFeatureBadge(Icons.Default.Palette, tr("Custom Palettes"), colorful.cyan, innerChipBg, titleColor, borderColor, Modifier.weight(1f))
                                         }
                                         Surface(
                                             shape = RoundedCornerShape(16.dp),
@@ -1441,8 +1402,8 @@ private fun OnboardingTutorialContent(
 
         // Bottom Navigation Bar with animated progress dots + Back/Next/Launch Sample CTAs
         Surface(
-            color = if (isLiquid) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
-            border = if (isLiquid) null else BorderStroke(1.dp, borderColor),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, borderColor),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(

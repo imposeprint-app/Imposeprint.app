@@ -565,9 +565,9 @@ object DocumentImportConverter {
         return try {
             val dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
                 isNamespaceAware = true
-                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-                runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-                runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
+                runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
+                runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
             }
             dbf.newDocumentBuilder().parse(ByteArrayInputStream(xmlBytes))
         } catch (_: Throwable) {
@@ -1145,7 +1145,7 @@ object DocumentImportConverter {
             if (out.size >= maxImages) break
             val b64 = match.groupValues.getOrNull(1)?.replace(Regex("\\s+"), "") ?: continue
             if (b64.length < 32) continue
-            val decoded = runCatching { android.util.Base64.decode(b64, android.util.Base64.DEFAULT) }.getOrNull()
+            val decoded = runCatching { android.util.Base64.decode(b64, android.util.Base64.DEFAULT) }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }.getOrNull()
             if (decoded != null && decoded.size >= 32) {
                 out.add(decoded)
             }
@@ -1188,7 +1188,7 @@ object DocumentImportConverter {
                 if (f.exists() && f.isFile && f.canRead()) {
                     val loaded = runCatching {
                         com.tom_roush.pdfbox.pdmodel.font.PDType0Font.load(doc, f)
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }.getOrNull()
                     if (loaded != null) return loaded
                 }
             }
@@ -1352,7 +1352,7 @@ object DocumentImportConverter {
             cs.endText()
             inText = false
         } catch (_: Throwable) {
-            if (inText) runCatching { cs.endText() }
+            if (inText) runCatching { cs.endText() }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
             val ascii = encodable.map { if (it.code in 32..126) it else ' ' }.joinToString("")
             if (ascii.isNotBlank()) {
                 runCatching {
@@ -1362,7 +1362,7 @@ object DocumentImportConverter {
                     cs.newLineAtOffset(x, y)
                     cs.showText(ascii)
                     cs.endText()
-                }
+                }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
             }
         }
     }
@@ -1406,7 +1406,7 @@ object DocumentImportConverter {
                 var cursorTopPt = margin // top-down offset in points
 
                 fun startNextPage(): Boolean {
-                    runCatching { cs.close() }
+                    runCatching { cs.close() }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
                     if (pages.size >= MAX_PAGES_PER_IMPORT) return false
                     currentPage = com.tom_roush.pdfbox.pdmodel.PDPage(
                         com.tom_roush.pdfbox.pdmodel.common.PDRectangle(pageWidthPt, pageHeightPt)
@@ -1557,7 +1557,7 @@ object DocumentImportConverter {
                         }
                     }
                 } finally {
-                    runCatching { cs.close() }
+                    runCatching { cs.close() }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
                 }
 
                 // Stamp crisp vector page numbers in footer
@@ -1596,7 +1596,7 @@ object DocumentImportConverter {
         }
 
         if (pageCount <= 0 || !backingPdfFile.exists() || backingPdfFile.length() <= 0L) {
-            runCatching { backingPdfFile.delete() }
+            runCatching { backingPdfFile.delete() }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
             return emptyList()
         }
 
@@ -1802,7 +1802,7 @@ object DocumentImportConverter {
         }
 
         if (pageCount <= 0 || !backingPdfFile.exists() || backingPdfFile.length() <= 0L) {
-            runCatching { backingPdfFile.delete() }
+            runCatching { backingPdfFile.delete() }.onFailure { com.example.util.AppLogger.d("DocumentImportConverter", "Operation failed", it) }
             return emptyList()
         }
 

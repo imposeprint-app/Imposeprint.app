@@ -56,8 +56,7 @@ import com.example.model.SheetConfig
 import com.example.model.SheetOrientation
 import com.example.model.WatermarkPosition
 import com.example.ui.theme.ContrastEngine
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.ensureWcagContrastOver
@@ -109,6 +108,8 @@ fun LiveSheetSchematicCanvas(
         isMiniZine -> 2
         else -> config.effectiveRows.coerceIn(1, 4)
     }
+
+    val sheet1Label = com.example.util.tr("Sheet 1")
 
     Box(
         modifier = modifier,
@@ -434,7 +435,7 @@ fun LiveSheetSchematicCanvas(
                 )
                 microPaint.color = Color.White.toArgb()
                 microPaint.textSize = 5.8.sp.toPx()
-                native.drawText("Sheet 1", w / 2f, py + pillH * 0.74f, microPaint)
+                native.drawText(sheet1Label, w / 2f, py + pillH * 0.74f, microPaint)
             }
 
             // 8. Bates Legal Numbering stamp (bottom-right)
@@ -635,13 +636,8 @@ fun BleedMarksMicroPreviewStrip(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val chipBg = if (isLiquid) {
-        Color.White.copy(alpha = if (isLightTone) 0.52f else 0.14f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
+    val isLightTone = LocalIsLightCanvasTone.current
+    val chipBg = MaterialTheme.colorScheme.surfaceContainerHigh
     val chipBorder = themedSettingsBorderColor()
     val readableAccent = accent.ensureWcagContrastOver(
         MaterialTheme.colorScheme.surface,
@@ -829,13 +825,8 @@ fun PaperRulesMicroPreviewStrip(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val chipBg = if (isLiquid) {
-        Color.White.copy(alpha = if (isLightTone) 0.52f else 0.14f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
+    val isLightTone = LocalIsLightCanvasTone.current
+    val chipBg = MaterialTheme.colorScheme.surfaceContainerHigh
     val chipBorder = themedSettingsBorderColor()
     val readableAccent = accent.ensureWcagContrastOver(
         MaterialTheme.colorScheme.surface,
@@ -996,20 +987,14 @@ fun PaperRulesMicroPreviewStrip(
 fun LiveSettingsThemePreviewCard(
     themeDisplayName: String,
     uiFontScale: Float,
-    isLiquidTheme: Boolean,
     modifier: Modifier = Modifier
 ) {
     val isPureWhite = LocalIsPureWhiteTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
     val colorful = LocalThemeColorfulPalette.current
 
-    val surfaceBg = when {
-        isLiquidTheme -> Color.White.copy(alpha = if (isLightTone) 0.56f else 0.14f)
-        isPureWhite -> Color.White
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val textColor = if (isLiquidTheme && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquidTheme && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceBg = if (isPureWhite) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
@@ -1053,7 +1038,7 @@ fun LiveSettingsThemePreviewCard(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        text = if (isLiquidTheme) tr("Liquid Glass") else tr("M3 Expressive"),
+                        text = tr("M3 Expressive"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1065,11 +1050,7 @@ fun LiveSettingsThemePreviewCard(
             // Miniature live app preview card
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (isLiquidTheme) {
-                    Color.White.copy(alpha = if (isLightTone) 0.65f else 0.16f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLowest
-                },
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1131,17 +1112,12 @@ fun LiveAppUnitsCostPreviewCard(
     autoDraftEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
 
-    val surfaceBg = if (isLiquid) {
-        Color.White.copy(alpha = if (isLightTone) 0.56f else 0.14f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val textColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceBg = MaterialTheme.colorScheme.surfaceContainerHigh
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val sampleMargin = when (unit) {
         "in" -> "0.39 in"

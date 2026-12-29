@@ -109,8 +109,7 @@ import com.example.model.WorkspaceModuleId
 import com.example.model.WorkspaceModuleSize
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.ExpressivePolygonShape
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.rememberExpressiveTouchMorphShape
 import com.example.ui.theme.rememberIsReducedMotionEnabled
@@ -269,8 +268,7 @@ fun WorkspaceDragDropHost(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
 
     Box(
         modifier = modifier
@@ -291,7 +289,6 @@ fun WorkspaceDragDropHost(
             Surface(
                 shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                 color = when {
-                    isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.90f else 0.34f)
                     hasValidTarget -> MaterialTheme.colorScheme.primaryContainer
                     else -> MaterialTheme.colorScheme.surfaceContainerHighest
                 },
@@ -320,14 +317,14 @@ fun WorkspaceDragDropHost(
                     Icon(
                         imageVector = payload.icon,
                         contentDescription = null,
-                        tint = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = tr(payload.label),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
                 }
@@ -346,9 +343,8 @@ fun WorkspaceEditModeBackdrop(
     modifier: Modifier = Modifier
 ) {
     val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val useLightScrim = if (isLiquid) isLightTone else isLightSurface
+    val isLightTone = LocalIsLightCanvasTone.current
+    val useLightScrim = isLightSurface
 
     val scrimColor by animateColorAsState(
         targetValue = when {
@@ -385,8 +381,7 @@ fun WorkspaceEditFloatingBar(
     onOpenShapeControls: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val reducedMotion = rememberIsReducedMotionEnabled()
@@ -403,8 +398,7 @@ fun WorkspaceEditFloatingBar(
         modifier = modifier
     ) {
         val barBg = when {
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.72f else 0.22f)
-            isPureWhite -> Color(0xFFF8FAFC)
+            isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
         }
 
@@ -412,10 +406,9 @@ fun WorkspaceEditFloatingBar(
             shape = CircleShape,
             color = barBg,
             border = when {
-                isLiquid -> BorderStroke(1.2.dp, specularRim)
                 else -> BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
             },
-            shadowElevation = if (isLiquid) 0.dp else 8.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 4.dp)
                 .testTag("workspace_edit_floating_bar")
@@ -1042,8 +1035,7 @@ fun WorkspaceAddPaletteDrawer(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val reducedMotion = rememberIsReducedMotionEnabled()
@@ -1062,12 +1054,11 @@ fun WorkspaceAddPaletteDrawer(
         modifier = modifier
     ) {
         val drawerBg = when {
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.84f else 0.26f)
-            isPureWhite -> Color(0xFFF8FAFC)
+            isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
         }
-        val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-        val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
+        val titleColor = MaterialTheme.colorScheme.onSurface
+        val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
         Surface(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(
@@ -1078,10 +1069,9 @@ fun WorkspaceAddPaletteDrawer(
             ),
             color = drawerBg,
             border = when {
-                isLiquid -> BorderStroke(1.2.dp, specularRim)
                 else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             },
-            shadowElevation = if (isLiquid) 0.dp else 14.dp,
+            shadowElevation = 14.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 310.dp)
@@ -1270,8 +1260,7 @@ private fun DraggablePaletteChip(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val interactionSource = remember { MutableInteractionSource() }
     var chipCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val latestOnDrop by rememberUpdatedState(onDropPayload)
@@ -1285,7 +1274,6 @@ private fun DraggablePaletteChip(
     Surface(
         shape = chipShape,
         color = when {
-            isLiquid -> Color.White.copy(alpha = if (!isAdded) (if (isLightTone) 0.80f else 0.28f) else (if (isLightTone) 0.50f else 0.14f))
             !isAdded -> MaterialTheme.colorScheme.primaryContainer
             else -> MaterialTheme.colorScheme.surfaceContainerHighest
         },
@@ -1337,7 +1325,6 @@ private fun DraggablePaletteChip(
                 imageVector = icon,
                 contentDescription = null,
                 tint = when {
-                    isLiquid && !isLightTone -> Color.White
                     !isAdded -> MaterialTheme.colorScheme.primary
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -1347,7 +1334,7 @@ private fun DraggablePaletteChip(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1360,7 +1347,7 @@ private fun DraggablePaletteChip(
                     text = badge,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
@@ -1377,8 +1364,7 @@ private fun DraggablePaletteGroupCard(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val interactionSource = remember { MutableInteractionSource() }
     var cardCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val latestOnDrop by rememberUpdatedState(onDropPayload)
@@ -1393,7 +1379,6 @@ private fun DraggablePaletteGroupCard(
     Surface(
         shape = cardShape,
         color = when {
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.65f else 0.18f)
             else -> MaterialTheme.colorScheme.surfaceContainerHighest
         },
         border = BorderStroke(
@@ -1442,7 +1427,7 @@ private fun DraggablePaletteGroupCard(
             Icon(
                 imageVector = Icons.Default.SwapVert,
                 contentDescription = null,
-                tint = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1450,13 +1435,13 @@ private fun DraggablePaletteGroupCard(
                     text = tr(group.title),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = tr(group.subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     fontSize = 11.sp,
-                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1464,7 +1449,7 @@ private fun DraggablePaletteGroupCard(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = tr("Add Group"),
-                tint = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1493,8 +1478,7 @@ fun ExpressiveMorphIconButton(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isSelected)
     val interactionSource = remember { MutableInteractionSource() }
@@ -1513,9 +1497,6 @@ fun ExpressiveMorphIconButton(
     val speedScale = com.example.ui.theme.rememberAnimationSpeedScale()
     val containerColor by animateColorAsState(
         targetValue = when {
-            isLiquid -> Color.White.copy(
-                alpha = if (isSelected) (if (isLightTone) 0.78f else 0.30f) else (if (isLightTone) 0.52f else 0.16f)
-            )
             isPureWhite -> if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.White
             isSelected -> MaterialTheme.colorScheme.primaryContainer
             else -> MaterialTheme.colorScheme.surfaceContainer
@@ -1526,8 +1507,7 @@ fun ExpressiveMorphIconButton(
 
     val iconTint by animateColorAsState(
         targetValue = when {
-            !enabled -> (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.34f)
-            isLiquid && !isLightTone -> Color.White
+            !enabled -> (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.34f)
             isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurface
         },
@@ -1539,7 +1519,6 @@ fun ExpressiveMorphIconButton(
         shape = morphShape,
         color = containerColor,
         border = when {
-            isLiquid -> BorderStroke(1.dp, specularRim)
             isPureWhite -> BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
             isSelected -> BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
@@ -1551,7 +1530,7 @@ fun ExpressiveMorphIconButton(
                 interactionSource = interactionSource,
                 enabled = enabled,
                 pressedScale = 0.90f,
-                liquidHighlightAlpha = 0.18f
+                specularHighlightAlpha = 0.18f
             )
             .clip(morphShape)
             .then(
@@ -1610,8 +1589,7 @@ fun ExpressiveMorphPillButton(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = isSelected || accentContainer)
     val interactionSource = remember { MutableInteractionSource() }
@@ -1630,10 +1608,6 @@ fun ExpressiveMorphPillButton(
     val speedScale = com.example.ui.theme.rememberAnimationSpeedScale()
     val containerColor by animateColorAsState(
         targetValue = when {
-            isLiquid -> Color.White.copy(
-                alpha = if (isSelected || accentContainer) (if (isLightTone) 0.78f else 0.30f)
-                else (if (isLightTone) 0.54f else 0.16f)
-            )
             isPureWhite -> when {
                 accentContainer -> MaterialTheme.colorScheme.tertiaryContainer
                 isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -1649,7 +1623,6 @@ fun ExpressiveMorphPillButton(
 
     val contentColor by animateColorAsState(
         targetValue = when {
-            isLiquid && !isLightTone -> Color.White
             accentContainer -> MaterialTheme.colorScheme.onTertiaryContainer
             isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurface
@@ -1662,7 +1635,6 @@ fun ExpressiveMorphPillButton(
         shape = morphShape,
         color = containerColor,
         border = when {
-            isLiquid -> BorderStroke(1.dp, specularRim)
             isSelected -> BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
             accentContainer -> BorderStroke(1.2.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f))
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
@@ -1672,7 +1644,7 @@ fun ExpressiveMorphPillButton(
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 pressedScale = 0.94f,
-                liquidHighlightAlpha = 0.15f
+                specularHighlightAlpha = 0.15f
             )
             .clip(morphShape)
             .then(

@@ -154,7 +154,7 @@ object ScanImageEnhancer {
         } finally {
             try {
                 working?.recycle()
-            } catch (_: Throwable) {}
+            } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("ScanImageEnhancer", "Ignored Throwable", ignoredEx) }
         }
     }
 

@@ -73,8 +73,7 @@ import com.example.print.PrintStationPrinter
 import com.example.print.PrintStationProtocol
 import com.example.ui.theme.ContrastEngine
 import com.example.ui.theme.ExpressiveAlertDialog
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -106,7 +105,6 @@ internal data class PrintStationPalette(
     val primaryText: Color,
     val secondaryText: Color,
     val isDark: Boolean,
-    val isLiquid: Boolean,
     val isLightTone: Boolean,
     val isPureWhite: Boolean
 )
@@ -114,45 +112,34 @@ internal data class PrintStationPalette(
 @Composable
 internal fun rememberPrintStationPalette(): PrintStationPalette {
     val scheme = MaterialTheme.colorScheme
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
-    val isDark = if (isLiquid) !isLightTone else scheme.background.luminance() < 0.45f
+    val isDark = scheme.background.luminance() < 0.45f
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
 
     val accent = scheme.primary.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val onAccent = accent.bestContrastingForeground(scheme.onPrimary)
-    val accentContainer = if (isLiquid) accent.copy(alpha = if (isDark) 0.24f else 0.14f) else scheme.primaryContainer
-    val positive = (if (isDark) colorful.emerald else Color(0xFF047857))
+    val accentContainer = scheme.primaryContainer
+    val positive = colorful.emerald
         .ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val danger = scheme.error.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val pluginBadge = scheme.tertiary.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
 
-    // 100% opaque tonal M3 Expressive / Full Dark / Full Light surfaces; glass ONLY in Liquid Glass mode
+    // 100% opaque tonal M3 Expressive / Full Dark / Full Light surfaces; glass ONLY in Expressive mode
     val groupCardBg = com.example.ui.theme.themedSettingsCardColor()
     val solidBorderColor = com.example.ui.theme.themedSettingsBorderColor()
-    val groupBorder = if (isLiquid) {
-        specularRim
-    } else {
-        Brush.linearGradient(listOf(solidBorderColor, solidBorderColor))
-    }
+    val groupBorder = Brush.linearGradient(listOf(solidBorderColor, solidBorderColor))
     val glassOrbBg = com.example.ui.theme.themedSettingsSubCardColor()
-    val glassOrbBorder = if (isLiquid) {
-        specularRim
-    } else {
-        Brush.linearGradient(listOf(solidBorderColor, solidBorderColor))
-    }
+    val glassOrbBorder = Brush.linearGradient(listOf(solidBorderColor, solidBorderColor))
     val controlTrackBg = com.example.ui.theme.themedSettingsSubCardColor()
     val controlThumbBg = when {
-        isLiquid && isLightTone -> Color.White.copy(alpha = 0.88f)
-        isLiquid -> accent.copy(alpha = 0.30f)
         isPureWhite -> Color.White
         else -> scheme.surfaceContainerLowest
     }
     val hairline = com.example.ui.theme.themedSettingsBorderColor()
-    val primaryText = if (isLiquid && !isLightTone) Color.White else scheme.onSurface
-    val secondaryText = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else scheme.onSurfaceVariant
+    val primaryText = scheme.onSurface
+    val secondaryText = scheme.onSurfaceVariant
 
     return PrintStationPalette(
         accent = accent,
@@ -171,7 +158,6 @@ internal fun rememberPrintStationPalette(): PrintStationPalette {
         primaryText = primaryText,
         secondaryText = secondaryText,
         isDark = isDark,
-        isLiquid = isLiquid,
         isLightTone = isLightTone,
         isPureWhite = isPureWhite
     )
@@ -200,7 +186,7 @@ internal fun Ios26GlassIconOrb(
         }
     } else {
         // Uses Page Weaver's canonical StudioCircleActionButton:
-        // 100% opaque M3 Expressive morphing button by default, frosted glass orb ONLY in Liquid Glass mode.
+        // 100% opaque M3 Expressive morphing button by default, frosted glass orb ONLY in Expressive mode.
         StudioCircleActionButton(
             icon = icon,
             contentDescription = contentDescription,
@@ -225,21 +211,7 @@ internal fun Ios26PrimaryPrintPill(
     val interactionSource = remember { MutableInteractionSource() }
     val bgColor = if (enabled) palette.accent else palette.controlTrackBg
     val fgColor = if (enabled) palette.onAccent else palette.secondaryText.copy(alpha = 0.62f)
-    val borderStroke = if (palette.isLiquid) {
-        BorderStroke(
-            width = 1.dp,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (enabled) 0.45f else 0.14f),
-                    bgColor.copy(alpha = 0.25f)
-                )
-            )
-        )
-    } else if (!enabled) {
-        BorderStroke(1.dp, palette.hairline)
-    } else {
-        null
-    }
+    val borderStroke = if (!enabled) BorderStroke(1.dp, palette.hairline) else null
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -247,7 +219,7 @@ internal fun Ios26PrimaryPrintPill(
         shape = CircleShape,
         color = bgColor,
         border = borderStroke,
-        shadowElevation = if (enabled && !palette.isLiquid) 3.dp else 0.dp,
+        shadowElevation = if (enabled) 3.dp else 0.dp,
         modifier = modifier
             .defaultMinSize(minHeight = 44.dp)
             .tactileSpringPress(
@@ -469,7 +441,7 @@ internal fun <T> Ios26SegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isGlassBlur = palette.isLiquid || LocalMaterialBlurEnabled.current
+    val isGlassBlur = LocalMaterialBlurEnabled.current
     Surface(
         shape = CircleShape,
         color = palette.controlTrackBg,
@@ -531,7 +503,7 @@ internal fun Ios26PillChip(
     onClick: () -> Unit
 ) {
     val chipInteraction = remember { MutableInteractionSource() }
-    val isGlassBlur = palette.isLiquid || LocalMaterialBlurEnabled.current
+    val isGlassBlur = LocalMaterialBlurEnabled.current
     Surface(
         shape = CircleShape,
         color = if (selected) palette.accentContainer else palette.controlTrackBg,
@@ -854,7 +826,7 @@ internal fun AddManualPrinterDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(tr("Printer Name")) },
-                    placeholder = { Text("Office LaserJet") },
+                    placeholder = { Text(tr("Office LaserJet")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

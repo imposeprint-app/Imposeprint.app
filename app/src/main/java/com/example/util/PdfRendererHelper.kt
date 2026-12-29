@@ -96,21 +96,21 @@ object PdfRendererHelper {
                 }
             }
             if (!pdfFile.exists() || pdfFile.length() == 0L) {
-                runCatching { pdfFile.delete() }
+                runCatching { pdfFile.delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
                 return emptyList()
             }
             val displayDocName = if (fileName.isBlank() || fileName == "Document") "Scanned Document.pdf" else fileName
             val rendered = renderPdfFileParallel(context, pdfFile, displayDocName)
             if (rendered.isEmpty()) {
-                runCatching { pdfFile.delete() }
+                runCatching { pdfFile.delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
             }
             return rendered
         } catch (ce: kotlinx.coroutines.CancellationException) {
-            runCatching { pdfFile.delete() }
+            runCatching { pdfFile.delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
             throw ce
         } catch (t: Throwable) {
             AppLogger.w("PdfRendererHelper", "PDF operation failed", t)
-            runCatching { pdfFile.delete() }
+            runCatching { pdfFile.delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
             return emptyList()
         }
     }
@@ -247,9 +247,9 @@ object PdfRendererHelper {
                     }
                 }
                 copiedSourceFile.exists() && copiedSourceFile.length() > 0L
-            }.getOrDefault(false)
+            }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }.getOrDefault(false)
             val persistedSourcePath = if (copiedOk) copiedSourceFile.absolutePath else {
-                runCatching { copiedSourceFile.delete() }
+                runCatching { copiedSourceFile.delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
                 null
             }
 
@@ -278,7 +278,7 @@ object PdfRendererHelper {
                 } else {
                     val rawBytes = runCatching {
                         context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }.getOrNull()
                     rawBytes?.let { decodeBaselineTiffBytesToBitmap(it, maxHighResCeiling) }
                 }
             } else {
@@ -333,7 +333,7 @@ object PdfRendererHelper {
                 val previewBitmap = if (needsSeparatePreview) {
                     runCatching {
                         Bitmap.createScaledBitmap(highResOriented, prevW, prevH, true)
-                    }.getOrDefault(highResOriented)
+                    }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }.getOrDefault(highResOriented)
                 } else {
                     highResOriented
                 }
@@ -367,7 +367,7 @@ object PdfRendererHelper {
                     )
                 )
             } else {
-                if (persistedSourcePath != null) runCatching { File(persistedSourcePath).delete() }
+                if (persistedSourcePath != null) runCatching { File(persistedSourcePath).delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
                 emptyList()
             }
         } catch (t: Throwable) {
@@ -772,9 +772,9 @@ object PdfRendererHelper {
             }
         } catch (t: Throwable) {
             AppLogger.w("PdfRendererHelper", "PDF file write error", t)
-            runCatching { tmpFile.delete() }
+            runCatching { tmpFile.delete() }.onFailure { com.example.util.AppLogger.d("PdfRendererHelper", "Operation failed", it) }
         } finally {
-            try { pdfDoc?.close() } catch (_: Exception) {}
+            try { pdfDoc?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
         }
         return cacheFile
     }
@@ -853,9 +853,9 @@ object PdfRendererHelper {
             AppLogger.w("PdfRendererHelper", "PDF page render error", t)
             null
         } finally {
-            try { page?.close() } catch (_: Exception) {}
-            try { renderer?.close() } catch (_: Exception) {}
-            try { pfd?.close() } catch (_: Exception) {}
+            try { page?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
+            try { renderer?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
+            try { pfd?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -1018,9 +1018,9 @@ object PdfRendererHelper {
             AppLogger.w("PdfRendererHelper", "PDF page render error", t)
             null
         } finally {
-            try { page?.close() } catch (_: Exception) {}
-            try { renderer?.close() } catch (_: Exception) {}
-            try { pfd?.close() } catch (_: Exception) {}
+            try { page?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
+            try { renderer?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
+            try { pfd?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -1727,7 +1727,7 @@ object PdfRendererHelper {
             } catch (e: Exception) {
                 AppLogger.w("PdfRendererHelper", "PDF cleanup/close error", e)
             } finally {
-                try { pdfDoc.close() } catch (_: Exception) {}
+                try { pdfDoc.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfRendererHelper", "Ignored Exception", ignoredEx) }
             }
         }
 

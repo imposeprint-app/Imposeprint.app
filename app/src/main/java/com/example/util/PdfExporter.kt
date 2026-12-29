@@ -1417,9 +1417,9 @@ object PdfExporter {
                 if (tmpOutFile.exists() && tmpOutFile.length() > 0L) {
                     tmpOutFile.copyTo(pdfFile, overwrite = true)
                 }
-            }
+            }.onFailure { com.example.util.AppLogger.d("PdfExporter", "Operation failed", it) }
         } finally {
-            try { tmpOutFile.delete() } catch (_: Exception) {}
+            try { tmpOutFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -1491,7 +1491,7 @@ object PdfExporter {
                 pdfDocument.writeTo(out)
                 out.flush()
             }
-            try { pdfDocument.close() } catch (_: Exception) {}
+            try { pdfDocument.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
             pdfDocument = null
 
             if (!outFile.exists() || outFile.length() <= 0L) {
@@ -1508,7 +1508,7 @@ object PdfExporter {
             }
             outFile.exists() && outFile.length() > 0L
         } finally {
-            try { pdfDocument?.close() } catch (_: Exception) {}
+            try { pdfDocument?.close() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -1549,7 +1549,7 @@ object PdfExporter {
             AppLogger.w("PdfExporter", "Failed to export sheets to PDF URI", e)
             false
         } finally {
-            try { tempFile?.delete() } catch (_: Exception) {}
+            try { tempFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
         }
     }
 
@@ -1570,7 +1570,7 @@ object PdfExporter {
         try {
             val cleaned = PrepressRenderCommons.sanitizeFileName(suggestedFileName, fallback = "Document")
             val safeName = if (cleaned.endsWith(".pdf", ignoreCase = true)) cleaned else "$cleaned.pdf"
-            val targetFile = File(context.cacheDir, "export_$safeName")
+            val targetFile = File(AndroidCompatUtils.sharedExportsDir(context), "export_$safeName")
             cacheFile = targetFile
             if (targetFile.exists()) targetFile.delete()
 
@@ -1580,15 +1580,15 @@ object PdfExporter {
             if (renderSheetsToPdfFile(context, targetSheets, config, targetFile, highResolutionMode, workspacePages, pdfOptimizationPreset)) {
                 targetFile
             } else {
-                try { targetFile.delete() } catch (_: Exception) {}
+                try { targetFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
                 null
             }
         } catch (ce: kotlinx.coroutines.CancellationException) {
-            try { cacheFile?.delete() } catch (_: Exception) {}
+            try { cacheFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
             throw ce
         } catch (e: Exception) {
             AppLogger.w("PdfExporter", "Failed to export sheets to cache PDF", e)
-            try { cacheFile?.delete() } catch (_: Exception) {}
+            try { cacheFile?.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PdfExporter", "Ignored Exception", ignoredEx) }
             null
         }
     }

@@ -25,12 +25,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Brush
-import com.example.ui.theme.liquidGlassBackdrop
-import com.example.ui.theme.liquidMagneticMotion
-import com.example.ui.theme.liquidParallax
-import com.example.ui.theme.ensureGlassLegibility
-import com.example.ui.theme.LocalLiquidTiltOffset
-import com.example.ui.theme.LocalLiquidParallaxMultiplier
+import com.example.ui.theme.tactileMagneticMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -109,18 +104,15 @@ import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.ZoomOutMap
 import com.example.ui.theme.ProvideClampedFontScale
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.LocalIsCustomTheme
-import com.example.ui.theme.LocalIsLiquidLightTone
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.Material3ExpressiveBlurBackdrop
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.getMeshGlowPalette
 import com.example.ui.theme.themedCardContainerColor
 import com.example.ui.theme.themedFilterChipBorder
 import com.example.ui.theme.themedFilterChipColors
@@ -223,11 +215,10 @@ fun ImpositionInspectorPanel(
     val scrollState = rememberScrollState()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var editedPrefs by remember(userPreferences) { mutableStateOf(userPreferences) }
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
-    val isM3BlurActive = !isLiquid && materialBlurEnabled
+    val isM3BlurActive = materialBlurEnabled
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
@@ -243,10 +234,10 @@ fun ImpositionInspectorPanel(
             defaultColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             isFloatingBar = true
         ),
-        tonalElevation = if (isLiquid || isPureWhite || isM3BlurActive) 0.dp else 6.dp,
-        shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 6.dp,
+        tonalElevation = if (isPureWhite || isM3BlurActive) 0.dp else 6.dp,
+        shadowElevation = if (isM3BlurActive) 0.dp else 6.dp,
         border = when {
-            isLiquid || isM3BlurActive -> BorderStroke(1.dp, specularRim)
+            isM3BlurActive -> BorderStroke(1.dp, specularRim)
             isPureWhite -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         },
@@ -254,11 +245,6 @@ fun ImpositionInspectorPanel(
             .fillMaxHeight()
             .then(
                 when {
-                    isLiquid -> Modifier.liquidFrostedPanel(
-                        cornerRadius = inspectorCorner,
-                        isButton = false,
-                        useBackgroundOnly = true
-                    )
                     isM3BlurActive -> Modifier.android16BackdropBlur(
                         cornerRadius = inspectorCorner,
                         shape = inspectorShape,
@@ -293,10 +279,9 @@ fun ImpositionInspectorPanel(
                     onClick = { onToggleCollapse?.invoke() },
                     shape = CircleShape,
                     color = when {
-                        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.56f else 0.18f)
                         else -> themedCardContainerColor(MaterialTheme.colorScheme.primaryContainer)
                     },
-                    border = if (isLiquid) BorderStroke(1.dp, specularRim) else null,
+                    border = null,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .size(44.dp)
@@ -306,15 +291,14 @@ fun ImpositionInspectorPanel(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                             contentDescription = com.example.util.tr("Expand"),
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.primary,
+                            tint = colorful.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
                 HorizontalDivider(
-                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.22f)
-                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                 )
 
                 listOf(
@@ -332,13 +316,10 @@ fun ImpositionInspectorPanel(
                         },
                         shape = RoundedCornerShape(14.dp),
                         color = when {
-                            isLiquid && isTabSel -> Color.White.copy(alpha = if (isLightTone) 0.62f else 0.24f)
-                            isLiquid -> Color.Transparent
                             isTabSel -> tint.copy(alpha = 0.14f)
                             else -> Color.Transparent
                         },
                         border = when {
-                            isLiquid && isTabSel -> BorderStroke(1.dp, specularRim)
                             isTabSel -> BorderStroke(1.dp, tint.copy(alpha = 0.8f))
                             else -> null
                         },
@@ -350,7 +331,7 @@ fun ImpositionInspectorPanel(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = com.example.util.tr(desc),
-                                tint = if (isLiquid && !isLightTone) Color.White else tint,
+                                tint = tint,
                                 modifier = Modifier.size(19.dp)
                             )
                         }
@@ -359,18 +340,16 @@ fun ImpositionInspectorPanel(
 
                 Spacer(modifier = Modifier.weight(1f))
                 HorizontalDivider(
-                    color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.22f)
-                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                 )
 
                 Surface(
                     onClick = onOpenCustomGrid,
                     shape = CircleShape,
                     color = when {
-                        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.16f)
                         else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                     },
-                    border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                    border = null,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .size(42.dp)
@@ -380,7 +359,7 @@ fun ImpositionInspectorPanel(
                         Icon(
                             Icons.Default.Apps,
                             contentDescription = com.example.util.tr("Custom Grid"),
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.violet,
+                            tint = colorful.violet,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -389,10 +368,9 @@ fun ImpositionInspectorPanel(
                     onClick = onOpenBarCustomizer,
                     shape = CircleShape,
                     color = when {
-                        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.16f)
                         else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                     },
-                    border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                    border = null,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .size(42.dp)
@@ -402,7 +380,7 @@ fun ImpositionInspectorPanel(
                         Icon(
                             Icons.Default.DashboardCustomize,
                             contentDescription = com.example.util.tr("Customize Bars"),
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.indigo,
+                            tint = colorful.indigo,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -411,10 +389,9 @@ fun ImpositionInspectorPanel(
                     onClick = onOpenBleedMarks,
                     shape = CircleShape,
                     color = when {
-                        isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.50f else 0.16f)
                         else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                     },
-                    border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                    border = null,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .size(42.dp)
@@ -424,7 +401,7 @@ fun ImpositionInspectorPanel(
                         Icon(
                             Icons.Default.DisplaySettings,
                             contentDescription = com.example.util.tr("Prepress & Bleed Settings"),
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.sky,
+                            tint = colorful.sky,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -454,10 +431,9 @@ fun ImpositionInspectorPanel(
                             onClick = onToggleCollapse,
                             shape = CircleShape,
                             color = when {
-                                isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.54f else 0.16f)
                                 else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                             },
-                            border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                            border = null,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(38.dp)
@@ -467,7 +443,7 @@ fun ImpositionInspectorPanel(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = com.example.util.tr("Collapse"),
-                                    tint = if (isLiquid && !isLightTone) Color.White else colorful.primary,
+                                    tint = colorful.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -483,7 +459,7 @@ fun ImpositionInspectorPanel(
                         text = if (isPosterActive) com.example.util.tr("Poster Tiling (1 to N)") else com.example.util.tr(config.layoutMode.label),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -497,10 +473,9 @@ fun ImpositionInspectorPanel(
                         onClick = onOpenCustomGrid,
                         shape = CircleShape,
                         color = when {
-                            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.52f else 0.16f)
                             else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                         },
-                        border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                        border = null,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(36.dp)
@@ -510,7 +485,7 @@ fun ImpositionInspectorPanel(
                             Icon(
                                 imageVector = Icons.Default.Apps,
                                 contentDescription = com.example.util.tr("Custom Grid"),
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.violet,
+                                tint = colorful.violet,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -519,10 +494,9 @@ fun ImpositionInspectorPanel(
                         onClick = onOpenBarCustomizer,
                         shape = CircleShape,
                         color = when {
-                            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.52f else 0.16f)
                             else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                         },
-                        border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                        border = null,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(36.dp)
@@ -532,7 +506,7 @@ fun ImpositionInspectorPanel(
                             Icon(
                                 imageVector = Icons.Default.DashboardCustomize,
                                 contentDescription = com.example.util.tr("Customize Bars"),
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.indigo,
+                                tint = colorful.indigo,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -541,10 +515,9 @@ fun ImpositionInspectorPanel(
                         onClick = onOpenBleedMarks,
                         shape = CircleShape,
                         color = when {
-                            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.52f else 0.16f)
                             else -> themedCardContainerColor(MaterialTheme.colorScheme.secondaryContainer)
                         },
-                        border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                        border = null,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(36.dp)
@@ -554,7 +527,7 @@ fun ImpositionInspectorPanel(
                             Icon(
                                 imageVector = Icons.Default.DisplaySettings,
                                 contentDescription = com.example.util.tr("Prepress & Bleed Settings"),
-                                tint = if (isLiquid && !isLightTone) Color.White else colorful.sky,
+                                tint = colorful.sky,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -568,11 +541,10 @@ fun ImpositionInspectorPanel(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = when {
-                    isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.36f else 0.12f)
                     isPureWhite -> Color(0xFFF1F5F9)
                     else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest)
                 },
-                border = if (isLiquid) BorderStroke(0.9.dp, specularRim) else null,
+                border = null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -596,14 +568,11 @@ fun ImpositionInspectorPanel(
                             },
                             shape = RoundedCornerShape(10.dp),
                             color = when {
-                                isLiquid && isSel -> Color.White.copy(alpha = if (isLightTone) 0.70f else 0.24f)
-                                isLiquid -> Color.Transparent
                                 isSel && isPureWhite -> Color.White
                                 isSel -> MaterialTheme.colorScheme.primaryContainer
                                 else -> Color.Transparent
                             },
                             border = when {
-                                isLiquid && isSel -> BorderStroke(0.9.dp, specularRim)
                                 isSel && isPureWhite -> BorderStroke(1.dp, accent)
                                 else -> null
                             },
@@ -618,8 +587,6 @@ fun ImpositionInspectorPanel(
                                     fontSize = 11.5.sp,
                                     fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
                                     color = when {
-                                        isLiquid && !isLightTone && isSel -> Color.White
-                                        isLiquid && !isLightTone -> Color.White.copy(alpha = 0.76f)
                                         isSel -> accent
                                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                                     },
@@ -1600,7 +1567,7 @@ private fun GuideToggleChip(
         ),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .liquidMagneticMotion()
+            .tactileMagneticMotion()
             .clip(RoundedCornerShape(12.dp))
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

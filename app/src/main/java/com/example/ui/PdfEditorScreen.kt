@@ -131,7 +131,6 @@ import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.SafePredictiveBackHandler
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.liquidFrostedPanel
 import com.example.ui.theme.liveRoundedCornerClip
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberPredictiveBackState
@@ -686,14 +685,7 @@ fun PdfEditorScreen(
             .fillMaxSize()
             .predictiveBackTransform(subOverlayPredictiveBackState, clipCorners = false)
             .liveRoundedCornerClip(rootEditorBackCornerDpProvider)
-            .then(
-                if (com.example.ui.theme.LocalIsLiquidTheme.current) {
-                    val liquidPalette = com.example.ui.theme.getMeshGlowPalette(com.example.ui.theme.LocalLiquidGlowPreset.current)
-                    Modifier.background(liquidPalette.baseBackground)
-                } else {
-                    Modifier.background(MaterialTheme.colorScheme.background)
-                }
-            )
+            .background(MaterialTheme.colorScheme.background)
     ) {
         val availableWidth = maxWidth
         val availableHeight = maxHeight
@@ -705,7 +697,7 @@ fun PdfEditorScreen(
         val editorBackdropHazeState = rememberHazeState()
         val editorWindowBlurReady = com.example.ui.theme.LocalWindowBlurReady.current
         val editorDisableHeavyShaders = com.example.ui.theme.LocalDisableHeavyShaders.current
-        val editorBlurCaptureActive = (com.example.ui.theme.LocalIsLiquidTheme.current || com.example.ui.theme.LocalMaterialBlurEnabled.current) &&
+        val editorBlurCaptureActive = com.example.ui.theme.LocalMaterialBlurEnabled.current &&
             editorWindowBlurReady && !editorDisableHeavyShaders
         val editorInfographicTelemetry = remember(pages.size, composedSheets.size) {
             val totalPages = pages.size
@@ -736,16 +728,7 @@ fun PdfEditorScreen(
                     }
                 )
         ) {
-            if (com.example.ui.theme.LocalIsLiquidTheme.current) {
-                com.example.ui.theme.LiveLiquidMeshBackground(
-                    modifier = Modifier.fillMaxSize(),
-                    preset = com.example.ui.theme.LocalLiquidGlowPreset.current,
-                    intensity = com.example.ui.theme.LocalLiquidGlowIntensity.current,
-                    tiltOffset = com.example.ui.theme.LocalLiquidTiltOffset.current
-                )
-            } else {
-                ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
-            }
+            ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
 
             com.example.ui.theme.PageWeaverInfographicBackdrop(
                 target = com.example.model.BackgroundInfographicTarget.EDITOR,
@@ -1855,19 +1838,15 @@ fun PdfEditorScreen(
                 .navigationBarsPadding()
                 .padding(end = 20.dp, bottom = 20.dp)
         ) {
-            val focusIsLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-            val focusIsLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-            val focusBlurActive = focusIsLiquid || com.example.ui.theme.LocalMaterialBlurEnabled.current
+            val focusIsLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
+            val focusBlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
             val focusSpecularRim = rememberUnifiedSpecularRim(isLightTone = focusIsLightTone, strong = true)
             val focusContainerColor = if (focusBlurActive) {
                 themedFloatingGlassTintColor(MaterialTheme.colorScheme.primaryContainer, isFloatingBar = true)
             } else {
                 MaterialTheme.colorScheme.primaryContainer
             }
-            val focusContentColor = if (focusIsLiquid) {
-                if (focusIsLightTone) Color(0xFF090D16) else Color(0xFFF8FAFC)
-            } else {
-                with(com.example.ui.theme.ContrastEngine) {
+            val focusContentColor = with(com.example.ui.theme.ContrastEngine) {
                     val container = MaterialTheme.colorScheme.primaryContainer
                     val a = (container.alpha * 255f + 0.5f).toInt()
                     val r = (container.red * 255f + 0.5f).toInt()
@@ -1875,7 +1854,6 @@ fun PdfEditorScreen(
                     val b = (container.blue * 255f + 0.5f).toInt()
                     Color(bestContrastingInkArgb(packArgb(a, r, g, b)))
                 }
-            }
             Surface(
                 onClick = { isFocusMode = false },
                 shape = CircleShape,

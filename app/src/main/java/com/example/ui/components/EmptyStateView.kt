@@ -63,10 +63,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.ExpressiveStaggeredReveal
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalThemeColorfulPalette
-import com.example.ui.theme.liquidMagneticMotion
+import com.example.ui.theme.tactileMagneticMotion
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.themedButtonBorder
@@ -86,12 +85,11 @@ fun EmptyStateView(
     onLoadSample: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(if (isLiquid) Color.Transparent else MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -155,7 +153,7 @@ fun EmptyStateView(
                         modifier = Modifier
                             .fillMaxWidth(0.85f)
                             .heightIn(min = 52.dp)
-                            .liquidMagneticMotion()
+                            .tactileMagneticMotion()
                             .testTag("import_document_button")
                     ) {
                         Icon(
@@ -184,13 +182,13 @@ fun EmptyStateView(
                         modifier = Modifier
                             .fillMaxWidth(0.85f)
                             .heightIn(min = 48.dp)
-                            .liquidMagneticMotion()
+                            .tactileMagneticMotion()
                             .testTag("load_sample_button")
                     ) {
                         Icon(
                             imageVector = PageWeaverIcons.SamplePublication,
                             contentDescription = null,
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.secondary,
+                            tint = colorful.secondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -198,7 +196,7 @@ fun EmptyStateView(
                             text = com.example.util.tr("Explore with Sample Booklet"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isLiquid && !isLightTone) Color.White else colorful.secondary,
+                            color = colorful.secondary,
                             textAlign = TextAlign.Center,
                             maxLines = 2
                         )
@@ -237,21 +235,12 @@ private fun FeaturePill(
     tint: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = false)
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (isLiquid) {
-            Color.White.copy(alpha = if (isLightTone) 0.56f else 0.16f)
-        } else {
-            themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
-        },
-        border = if (isLiquid) {
-            BorderStroke(1.dp, specularRim)
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-        },
+        color = themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = modifier
     ) {
         Row(
@@ -262,14 +251,14 @@ private fun FeaturePill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isLiquid && !isLightTone) Color.White else tint,
+                tint = tint,
                 modifier = Modifier.size(15.dp)
             )
             Text(
                 text = com.example.util.tr(label),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

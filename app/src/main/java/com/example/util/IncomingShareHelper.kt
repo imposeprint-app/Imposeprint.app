@@ -119,7 +119,7 @@ object IncomingShareHelper {
 
                 val copiedBytes = copyUriVerbatim(context, uri, destFile)
                 if (copiedBytes <= 0L || !destFile.exists()) {
-                    runCatching { destDir.deleteRecursively() }
+                    runCatching { destDir.deleteRecursively() }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
                     continue
                 }
 
@@ -155,7 +155,7 @@ object IncomingShareHelper {
                                 }
                             }
                         }
-                    }
+                    }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
                 } else if (isImage) {
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(destFile.absolutePath, opts)
@@ -171,7 +171,7 @@ object IncomingShareHelper {
                             o == ExifInterface.ORIENTATION_ROTATE_270 ||
                             o == ExifInterface.ORIENTATION_TRANSPOSE ||
                             o == ExifInterface.ORIENTATION_TRANSVERSE
-                    }.getOrDefault(false)
+                    }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }.getOrDefault(false)
                     if (rotated && w > 0 && h > 0) {
                         val tmp = w
                         w = h
@@ -267,7 +267,7 @@ object IncomingShareHelper {
     ): Boolean {
         if (images.isEmpty()) return false
         return try {
-            val outPdf = File(context.cacheDir, "share_multi_print_${UUID.randomUUID()}.pdf")
+            val outPdf = File(AndroidCompatUtils.sharedExportsDir(context), "share_multi_print_${UUID.randomUUID()}.pdf")
             val doc = PdfDocument()
             var pagesWritten = 0
             try {
@@ -294,7 +294,7 @@ object IncomingShareHelper {
                         PdfPrintHelper.exifOrientationMatrix(
                             exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
                         )
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }.getOrNull()
 
                     val bmp = if (exifMatrix != null) {
                         android.graphics.Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, exifMatrix, true).also {
@@ -323,7 +323,7 @@ object IncomingShareHelper {
                     pagesWritten++
                 }
                 if (pagesWritten == 0) {
-                    runCatching { outPdf.delete() }
+                    runCatching { outPdf.delete() }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
                     return false
                 }
                 FileOutputStream(outPdf).use { fos ->
@@ -331,10 +331,10 @@ object IncomingShareHelper {
                     fos.flush()
                 }
             } catch (writeErr: Throwable) {
-                runCatching { outPdf.delete() }
+                runCatching { outPdf.delete() }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
                 throw writeErr
             } finally {
-                runCatching { doc.close() }
+                runCatching { doc.close() }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
             }
 
             PdfPrintHelper.printPdfFile(
@@ -381,13 +381,13 @@ object IncomingShareHelper {
                             }
                         }
                     }
-            }
+            }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
         }
         return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "Shared File" } ?: "Shared File"
     }
 
     private fun resolveMimeType(context: Context, uri: Uri, fileName: String): String {
-        val resolverType = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val resolverType = runCatching { context.contentResolver.getType(uri) }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }.getOrNull()
         if (!resolverType.isNullOrBlank() && resolverType != "application/octet-stream") {
             return resolverType
         }
@@ -422,7 +422,7 @@ object IncomingShareHelper {
                     child.deleteRecursively()
                 }
             }
-        }
+        }.onFailure { com.example.util.AppLogger.d("IncomingShareHelper", "Operation failed", it) }
     }
 
     fun formatReadableFileSize(bytes: Long): String {

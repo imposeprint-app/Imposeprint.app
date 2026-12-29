@@ -18,8 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.rememberUnifiedSpecularRim
 
 /**
@@ -32,8 +31,7 @@ fun PageWeaverBrandIcon(
     cornerRadius: Dp = 15.dp,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius)
 
@@ -41,12 +39,7 @@ fun PageWeaverBrandIcon(
         modifier = modifier
             .size(size)
             .then(
-                if (isLiquid) {
-                    Modifier
-                        .clip(shape)
-                        .border(1.2.dp, glassBorder, shape)
-                } else {
-                    Modifier
+                Modifier
                         .shadow(
                             elevation = 5.dp,
                             shape = shape,
@@ -54,7 +47,6 @@ fun PageWeaverBrandIcon(
                             spotColor = Color(0xFF0891B2)
                         )
                         .clip(shape)
-                }
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

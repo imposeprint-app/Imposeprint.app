@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import com.example.ui.theme.liquidFrostedPanel
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -240,7 +239,7 @@ fun PrintSavingsDialog(
 
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
-    val cardBorder = if (isPureWhite) Color(0xFFE2E8F0) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val cardBorder = if (isPureWhite) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
     val gradeAccent = when (impactReport.grade) {
         ImpactGrade.A_PLUS, ImpactGrade.A -> colorful.emerald
@@ -284,11 +283,10 @@ fun PrintSavingsDialog(
         }
     }
 
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val studioTitleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val studioSubColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val studioDividerColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
+    val studioTitleColor = MaterialTheme.colorScheme.onSurface
+    val studioSubColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val studioDividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
 
     FullScreenStudioDialog(
         onDismissRequest = onDismiss
@@ -336,7 +334,7 @@ fun PrintSavingsDialog(
                             // Eco Efficiency Score Pill
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = gradeAccent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.16f),
+                                color = gradeAccent.copy(alpha = 0.16f),
                                 border = BorderStroke(1.2.dp, gradeAccent.copy(alpha = 0.7f)),
                                 modifier = Modifier.testTag("eco_score_badge")
                             ) {
@@ -501,9 +499,9 @@ fun PrintSavingsDialog(
                                         onClick = { if (printCopies > 1) printCopies = maxOf(1, printCopies - (if (printCopies >= 20) 10 else 1)) },
                                         enabled = printCopies > 1,
                                         shape = CircleShape,
-                                        color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.14f) else themedCardContainerColor(MaterialTheme.colorScheme.surface),
+                                        color = themedCardContainerColor(MaterialTheme.colorScheme.surface),
                                         contentColor = studioTitleColor,
-                                        border = BorderStroke(1.dp, if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.22f) else cardBorder),
+                                        border = BorderStroke(1.dp, cardBorder),
                                         modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).testTag("copies_minus_btn")
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
@@ -519,7 +517,7 @@ fun PrintSavingsDialog(
                                     ExpressiveMorphSurface(
                                         onClick = { printCopies = (printCopies + (if (printCopies >= 20) 10 else 1)).coerceAtMost(500) },
                                         shape = CircleShape,
-                                        color = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.14f) else themedCardContainerColor(MaterialTheme.colorScheme.surface),
+                                        color = themedCardContainerColor(MaterialTheme.colorScheme.surface),
                                         contentColor = colorful.cyan,
                                         border = BorderStroke(1.dp, colorful.cyan.copy(alpha = 0.55f)),
                                         modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).testTag("copies_plus_btn")
@@ -685,7 +683,7 @@ fun PrintSavingsDialog(
                                                 onClick = { applyOptimizationAction(action) },
                                                 shape = RoundedCornerShape(12.dp),
                                                 color = recAccent.copy(alpha = 0.20f),
-                                                contentColor = if (isLiquid && !isLightTone) Color.White else recAccent,
+                                                contentColor = recAccent,
                                                 border = BorderStroke(1.dp, recAccent.copy(alpha = 0.7f)),
                                                 modifier = Modifier
                                                     .defaultMinSize(minHeight = 40.dp)
@@ -835,7 +833,7 @@ fun PrintSavingsDialog(
                                 colors = androidx.compose.material3.SliderDefaults.colors(
                                     thumbColor = colorful.amber,
                                     activeTrackColor = colorful.amber,
-                                    inactiveTrackColor = (if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.24f)
+                                    inactiveTrackColor = (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.24f)
                                 ),
                                 modifier = Modifier.testTag("slider_cost_per_sheet")
                             )
@@ -1015,7 +1013,7 @@ fun PrintSavingsDialog(
                         StudioCircleActionButton(
                             icon = Icons.Default.Share,
                             contentDescription = tr("Share Report"),
-                            tint = if (isLiquid && !isLightTone) Color.White else colorful.cyan,
+                            tint = colorful.cyan,
                             onClick = { onShareSummary(shareText) }
                         )
                     }
@@ -1085,17 +1083,15 @@ private fun MetricPill(
     accent: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
-    val pillTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val pillSubColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.74f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val pillTextColor = MaterialTheme.colorScheme.onSurface
+    val pillSubColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = when {
-            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.54f else 0.10f)
-            isPureWhite -> Color(0xFFF8FAFC)
+            isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> MaterialTheme.colorScheme.surfaceContainerLow
         },
         border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
@@ -1143,9 +1139,8 @@ private fun EcoRow(
     value: String,
     accent: Color = MaterialTheme.colorScheme.primary
 ) {
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
-    val rowTextColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
+    val rowTextColor = MaterialTheme.colorScheme.onSurface
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1159,7 +1154,7 @@ private fun EcoRow(
         ) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = accent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.16f),
+                color = accent.copy(alpha = 0.16f),
                 border = BorderStroke(0.9.dp, accent.copy(alpha = 0.55f)),
                 modifier = Modifier.size(34.dp)
             ) {
@@ -1167,7 +1162,7 @@ private fun EcoRow(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isLiquid && !isLightTone) Color.White else accent,
+                        tint = accent,
                         modifier = Modifier.size(17.dp)
                     )
                 }

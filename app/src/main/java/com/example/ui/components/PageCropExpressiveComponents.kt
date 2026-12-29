@@ -94,15 +94,12 @@ import androidx.compose.ui.zIndex
 import com.example.model.CropRect
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.LocalBackgroundHazeState
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
-import com.example.ui.theme.LocalLiquidGlowPreset
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.android16BackdropBlur
-import com.example.ui.theme.getMeshGlowPalette
 import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.rememberUnifiedSpecularRim
 import com.example.ui.theme.tactileSpringPress
@@ -110,7 +107,7 @@ import com.example.ui.theme.themedCardContainerColor
 import com.example.util.tr
 
 /**
- * Material 3 Expressive & Liquid Glass Page Crop Studio (Portrait & Landscape).
+ * Material 3 Expressive Page Crop Studio (Portrait & Landscape).
  * Features luminous backdrop, floating glass card, circular close/reset header,
  * Preview pill, glowing cyan circular crop handles, Presets/Ratio/Margins pills,
  * custom gradient batch-apply toggle capsule, and Cancel/Apply gradient CTAs.
@@ -143,8 +140,7 @@ internal fun PageCropExpressiveStudio(
     onGuillotineComplete: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val reducedMotion = rememberIsReducedMotionEnabled()
@@ -154,8 +150,8 @@ internal fun PageCropExpressiveStudio(
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
 
@@ -351,7 +347,7 @@ internal fun PageCropExpressiveStudio(
                             Icon(
                                 imageVector = Icons.Default.Crop,
                                 contentDescription = null,
-                                tint = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(19.dp)
                             )
                             Text(
@@ -384,9 +380,8 @@ internal fun PageCropExpressiveStudio(
                 ) {
                     if (onCancel != null) {
                         val cancelInteraction = remember { MutableInteractionSource() }
-                        val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
+                        val isM3BlurActive = LocalMaterialBlurEnabled.current
                         val cancelBg = when {
-                            isLiquid -> Color.White.copy(alpha = if (isLightTone) 0.52f else 0.16f)
                             else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                         }
                         Box(
@@ -407,7 +402,7 @@ internal fun PageCropExpressiveStudio(
                                 )
                                 .background(cancelBg, CircleShape)
                                 .then(
-                                    if (isLiquid || isM3BlurActive) {
+                                    if (isM3BlurActive) {
                                         Modifier.border(width = 1.dp, brush = softSpecularRim, shape = CircleShape)
                                     } else {
                                         Modifier.border(
@@ -457,19 +452,14 @@ internal fun PageCropExpressiveStudio(
                     } else {
                         if (applyToAllPages) "${tr("Apply All")} ($allPagesCount)" else tr("Apply Crop")
                     }
-                    val liquidPresetId = LocalLiquidGlowPreset.current
-                    val activeLiquidPalette = remember(liquidPresetId) { getMeshGlowPalette(liquidPresetId) }
                     val applyInteraction = remember { MutableInteractionSource() }
-                    val applyBrush = when {
-                        isLiquid -> Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
-                        else -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
-                    }
+                    val applyBrush = Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
                     val applyFg = com.example.ui.theme.ContrastEngine.bestContrastingInkArgb(
                         bgArgb = com.example.ui.theme.ContrastEngine.packArgb(
                             255,
-                            ((if (isLiquid) activeLiquidPalette.primary else primaryColor).red * 255).toInt(),
-                            ((if (isLiquid) activeLiquidPalette.primary else primaryColor).green * 255).toInt(),
-                            ((if (isLiquid) activeLiquidPalette.primary else primaryColor).blue * 255).toInt()
+                            (primaryColor.red * 255).toInt(),
+                            (primaryColor.green * 255).toInt(),
+                            (primaryColor.blue * 255).toInt()
                         )
                     ).let { Color(it) }
 
@@ -481,13 +471,13 @@ internal fun PageCropExpressiveStudio(
                             .shadow(
                                 elevation = 7.dp,
                                 shape = CircleShape,
-                                ambientColor = if (isLiquid) activeLiquidPalette.primary else primaryColor,
-                                spotColor = if (isLiquid) activeLiquidPalette.primary else primaryColor
+                                ambientColor = primaryColor,
+                                spotColor = primaryColor
                             )
                             .clip(CircleShape)
                             .background(applyBrush, CircleShape)
                             .border(
-                                width = if (isLiquid) 1.2.dp else 0.dp,
+                                width = 0.dp,
                                 brush = specularRim,
                                 shape = CircleShape
                             )
@@ -527,9 +517,9 @@ internal fun PageCropExpressiveStudio(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isSmallLandscapeHeight = isLandscapeSplit && maxHeight < 440.dp
         val hasBlurredBackdropBelow = LocalBackgroundHazeState.current != null &&
-            (isLiquid || LocalMaterialBlurEnabled.current)
+            (LocalMaterialBlurEnabled.current)
         // LAYER 0: Render opaque Layer-0 base only when App Blur is OFF or detached from FullScreenStudioDialog
-        if (!isLiquid && !hasBlurredBackdropBelow) {
+        if (!hasBlurredBackdropBelow) {
             val opaqueBase = when {
                 isPureWhite -> Color.White
                 else -> MaterialTheme.colorScheme.background
@@ -583,7 +573,7 @@ internal fun PageCropExpressiveStudio(
                 ) {
                     if (isLandscapeSplit) {
                         // =====================================================
-                        // LANDSCAPE 2-PANE EXPRESSIVE & LIQUID GLASS CROP STUDIO
+                        // LANDSCAPE 2-PANE EXPRESSIVE CROP STUDIO
                         // =====================================================
                         Row(
                             modifier = Modifier
@@ -649,7 +639,7 @@ internal fun PageCropExpressiveStudio(
                                             icon = Icons.Default.BlurOn,
                                             contentDescription = tr("Live Blur Controller"),
                                             isSelected = showCropBlurController,
-                                            tint = if (showCropBlurController || (!isLiquid && LocalMaterialBlurEnabled.current)) colorful.cyan else titleColor,
+                                            tint = if (showCropBlurController || (LocalMaterialBlurEnabled.current)) colorful.cyan else titleColor,
                                             size = 48.dp,
                                             iconSize = 20.dp,
                                             onClick = {
@@ -697,7 +687,7 @@ internal fun PageCropExpressiveStudio(
                         }
                     } else {
                         // =====================================================
-                        // PORTRAIT EXPRESSIVE & LIQUID GLASS CROP STUDIO
+                        // PORTRAIT EXPRESSIVE CROP STUDIO
                         // =====================================================
                         Column(
                             modifier = Modifier
@@ -747,7 +737,7 @@ internal fun PageCropExpressiveStudio(
                                         icon = Icons.Default.BlurOn,
                                         contentDescription = tr("Live Blur Controller"),
                                         isSelected = showCropBlurController,
-                                        tint = if (showCropBlurController || (!isLiquid && LocalMaterialBlurEnabled.current)) colorful.cyan else titleColor,
+                                        tint = if (showCropBlurController || (LocalMaterialBlurEnabled.current)) colorful.cyan else titleColor,
                                         size = 48.dp,
                                         iconSize = 20.dp,
                                         onClick = {
@@ -916,19 +906,14 @@ private fun CropExpressivePreviewPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val isM3BlurActive = !isLiquid && LocalMaterialBlurEnabled.current
-    val liquidPresetId = LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(liquidPresetId) { getMeshGlowPalette(liquidPresetId) }
+    val isLightTone = LocalIsLightCanvasTone.current
+    val isM3BlurActive = LocalMaterialBlurEnabled.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
     val interaction = remember { MutableInteractionSource() }
 
     val bgBrush = when {
-        isLiquid && isPreviewMode -> Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
-        isLiquid -> Brush.horizontalGradient(listOf(Color.White.copy(alpha = if (isLightTone) 0.56f else 0.24f), Color.White.copy(alpha = if (isLightTone) 0.44f else 0.16f)))
         isPreviewMode -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
         isM3BlurActive -> Brush.horizontalGradient(
             listOf(
@@ -944,7 +929,6 @@ private fun CropExpressivePreviewPill(
         )
     }
     val fgColor = when {
-        isLiquid -> if (isLightTone && !isPreviewMode) MaterialTheme.colorScheme.onSurface else Color.White
         isPreviewMode -> Color.White
         else -> primaryColor
     }
@@ -954,10 +938,10 @@ private fun CropExpressivePreviewPill(
             .height(40.dp)
             .tactileSpringPress(interaction, pressedScale = 0.94f)
             .shadow(
-                elevation = if (isLiquid || isM3BlurActive) 0.dp else 2.dp,
+                elevation = if (isM3BlurActive) 0.dp else 2.dp,
                 shape = CircleShape,
-                ambientColor = if (isLiquid) activeLiquidPalette.primary else primaryColor,
-                spotColor = if (isLiquid) activeLiquidPalette.primary else primaryColor
+                ambientColor = primaryColor,
+                spotColor = primaryColor
             )
             .clip(CircleShape)
             .then(
@@ -973,7 +957,7 @@ private fun CropExpressivePreviewPill(
             .background(bgBrush, CircleShape)
             .border(
                 width = 1.2.dp,
-                brush = if (isLiquid || (isM3BlurActive && !isPreviewMode)) specularRim else Brush.horizontalGradient(
+                brush = if ((isM3BlurActive && !isPreviewMode)) specularRim else Brush.horizontalGradient(
                     listOf(primaryColor.copy(alpha = 0.65f), secondaryColor.copy(alpha = 0.65f))
                 ),
                 shape = CircleShape
@@ -1009,10 +993,7 @@ private fun CropExpressiveGradientSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val liquidPresetId = LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(liquidPresetId) { getMeshGlowPalette(liquidPresetId) }
+    val isLightTone = LocalIsLightCanvasTone.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
     val reducedMotion = rememberIsReducedMotionEnabled()
@@ -1022,14 +1003,7 @@ private fun CropExpressiveGradientSwitch(
         label = "crop_switch_thumb"
     )
     val trackBrush = when {
-        checked && isLiquid -> Brush.horizontalGradient(listOf(activeLiquidPalette.primary, activeLiquidPalette.secondary))
         checked -> Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
-        isLiquid -> Brush.horizontalGradient(
-            listOf(
-                Color.White.copy(alpha = if (isLightTone) 0.36f else 0.22f),
-                Color.White.copy(alpha = if (isLightTone) 0.28f else 0.16f)
-            )
-        )
         else -> Brush.horizontalGradient(
             listOf(
                 MaterialTheme.colorScheme.surfaceVariant,
@@ -1047,7 +1021,7 @@ private fun CropExpressiveGradientSwitch(
             .background(trackBrush, CircleShape)
             .border(
                 width = 1.dp,
-                color = if (isLiquid) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.35f),
+                color = Color.White.copy(alpha = 0.35f),
                 shape = CircleShape
             )
             .clickable(role = Role.Switch) { onCheckedChange(!checked) },

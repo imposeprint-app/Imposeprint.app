@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Enforce HTTPS for all known remote update and service domains -->
+    <!-- Enforce HTTPS globally (local LAN IPP and eSCL use raw Socket/SSLSocket, unaffected by this policy) -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>
         <domain includeSubdomains="true">googleapis.com</domain>
         <domain includeSubdomains="true">google.com</domain>
+        <domain includeSubdomains="true">gstatic.com</domain>
+        <domain includeSubdomains="true">android.com</domain>
     </domain-config>
-    <!-- Allow cleartext IPP (HTTP/631) and eSCL scanning to arbitrary local LAN printer IPs / .local mDNS hosts -->
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

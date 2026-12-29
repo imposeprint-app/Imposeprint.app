@@ -83,8 +83,7 @@ import com.example.model.PdfOptimizationPreset
 import com.example.model.SheetConfig
 import com.example.model.SheetOrientation
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.tactileSpringPress
 import com.example.util.PdfExporter
@@ -289,8 +288,7 @@ internal fun PrintOnlyCropLayoutView(
         spacingPtOverride != null ||
         showCutLinesOverride != null
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
 
     var showDragCropFrame by remember { mutableStateOf(sourcePageForDragCrop != null) }
@@ -337,7 +335,6 @@ internal fun PrintOnlyCropLayoutView(
                             val selected = showDragCropFrame == isDragMode
                             val thumbBg = when {
                                 !selected -> Color.Transparent
-                                isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.88f) else accent.copy(alpha = 0.30f)
                                 isPureWhite -> Color.White
                                 else -> MaterialTheme.colorScheme.surfaceContainerLowest
                             }
@@ -345,8 +342,8 @@ internal fun PrintOnlyCropLayoutView(
                             Surface(
                                 shape = CircleShape,
                                 color = thumbBg,
-                                border = if (selected && !isLiquid) BorderStroke(0.8.dp, hairline) else null,
-                                shadowElevation = if (selected && !isLiquid && !isDark) 1.5.dp else 0.dp,
+                                border = if (selected) BorderStroke(0.8.dp, hairline) else null,
+                                shadowElevation = if (selected && !isDark) 1.5.dp else 0.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minHeight = if (isLandscapePane) 32.dp else 34.dp)

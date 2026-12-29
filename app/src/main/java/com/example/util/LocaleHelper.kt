@@ -62,7 +62,7 @@ object LocaleHelper {
             if (allowSystemFallback) {
                 runCatching {
                     Resources.getSystem().configuration.locales.get(0)?.language ?: "en"
-                }.getOrDefault("en")
+                }.onFailure { com.example.util.AppLogger.d("LocaleHelper", "Operation failed", it) }.getOrDefault("en")
             } else {
                 "en"
             }

@@ -10,7 +10,7 @@ private var _autoMirroredFilledhelpOutline: ImageVector? = null
 val Icons.AutoMirrored.Filled.HelpOutline: ImageVector
     get() {
         _autoMirroredFilledhelpOutline?.let { return it }
-        _autoMirroredFilledhelpOutline = materialIcon(name = "AutoMirrored.Filled.HelpOutline", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.HelpOutline", autoMirror = true) {
             materialPath {
                 moveTo(11.0f, 18.0f)
                 horizontalLineToRelative(2.0f)
@@ -42,7 +42,8 @@ val Icons.AutoMirrored.Filled.HelpOutline: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledhelpOutline!!
+        _autoMirroredFilledhelpOutline = icon
+        return icon
     }
 
 private var _autoMirroredFilledmenuBook: ImageVector? = null
@@ -50,7 +51,7 @@ private var _autoMirroredFilledmenuBook: ImageVector? = null
 val Icons.AutoMirrored.Filled.MenuBook: ImageVector
     get() {
         _autoMirroredFilledmenuBook?.let { return it }
-        _autoMirroredFilledmenuBook = materialIcon(name = "AutoMirrored.Filled.MenuBook", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.MenuBook", autoMirror = true) {
             materialPath {
                 moveTo(21.0f, 5.0f)
                 curveToRelative(-1.11f, -0.35f, -2.33f, -0.5f, -3.5f, -0.5f)
@@ -109,7 +110,8 @@ val Icons.AutoMirrored.Filled.MenuBook: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledmenuBook!!
+        _autoMirroredFilledmenuBook = icon
+        return icon
     }
 
 private var _autoMirroredFillednoteAdd: ImageVector? = null
@@ -117,7 +119,7 @@ private var _autoMirroredFillednoteAdd: ImageVector? = null
 val Icons.AutoMirrored.Filled.NoteAdd: ImageVector
     get() {
         _autoMirroredFillednoteAdd?.let { return it }
-        _autoMirroredFillednoteAdd = materialIcon(name = "AutoMirrored.Filled.NoteAdd", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.NoteAdd", autoMirror = true) {
             materialPath {
                 moveTo(14.0f, 2.0f)
                 lineTo(6.0f, 2.0f)
@@ -150,7 +152,8 @@ val Icons.AutoMirrored.Filled.NoteAdd: ImageVector
                 close()
             }
         }
-        return _autoMirroredFillednoteAdd!!
+        _autoMirroredFillednoteAdd = icon
+        return icon
     }
 
 private var _autoMirroredFilledopenInNew: ImageVector? = null
@@ -158,7 +161,7 @@ private var _autoMirroredFilledopenInNew: ImageVector? = null
 val Icons.AutoMirrored.Filled.OpenInNew: ImageVector
     get() {
         _autoMirroredFilledopenInNew?.let { return it }
-        _autoMirroredFilledopenInNew = materialIcon(name = "AutoMirrored.Filled.OpenInNew", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.OpenInNew", autoMirror = true) {
             materialPath {
                 moveTo(19.0f, 19.0f)
                 horizontalLineTo(5.0f)
@@ -188,7 +191,8 @@ val Icons.AutoMirrored.Filled.OpenInNew: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledopenInNew!!
+        _autoMirroredFilledopenInNew = icon
+        return icon
     }
 
 private var _autoMirroredFilledredo: ImageVector? = null
@@ -196,7 +200,7 @@ private var _autoMirroredFilledredo: ImageVector? = null
 val Icons.AutoMirrored.Filled.Redo: ImageVector
     get() {
         _autoMirroredFilledredo?.let { return it }
-        _autoMirroredFilledredo = materialIcon(name = "AutoMirrored.Filled.Redo", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.Redo", autoMirror = true) {
             materialPath {
                 moveTo(18.4f, 10.6f)
                 curveTo(16.55f, 8.99f, 14.15f, 8.0f, 11.5f, 8.0f)
@@ -211,7 +215,8 @@ val Icons.AutoMirrored.Filled.Redo: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledredo!!
+        _autoMirroredFilledredo = icon
+        return icon
     }
 
 private var _autoMirroredFilledrotateRight: ImageVector? = null
@@ -219,7 +224,7 @@ private var _autoMirroredFilledrotateRight: ImageVector? = null
 val Icons.AutoMirrored.Filled.RotateRight: ImageVector
     get() {
         _autoMirroredFilledrotateRight?.let { return it }
-        _autoMirroredFilledrotateRight = materialIcon(name = "AutoMirrored.Filled.RotateRight", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.RotateRight", autoMirror = true) {
             materialPath {
                 moveTo(15.55f, 5.55f)
                 lineTo(11.0f, 1.0f)
@@ -252,7 +257,8 @@ val Icons.AutoMirrored.Filled.RotateRight: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledrotateRight!!
+        _autoMirroredFilledrotateRight = icon
+        return icon
     }
 
 private var _autoMirroredFilledsort: ImageVector? = null
@@ -260,7 +266,7 @@ private var _autoMirroredFilledsort: ImageVector? = null
 val Icons.AutoMirrored.Filled.Sort: ImageVector
     get() {
         _autoMirroredFilledsort?.let { return it }
-        _autoMirroredFilledsort = materialIcon(name = "AutoMirrored.Filled.Sort", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.Sort", autoMirror = true) {
             materialPath {
                 moveTo(3.0f, 18.0f)
                 horizontalLineToRelative(6.0f)
@@ -282,7 +288,8 @@ val Icons.AutoMirrored.Filled.Sort: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledsort!!
+        _autoMirroredFilledsort = icon
+        return icon
     }
 
 private var _autoMirroredFilledundo: ImageVector? = null
@@ -290,7 +297,7 @@ private var _autoMirroredFilledundo: ImageVector? = null
 val Icons.AutoMirrored.Filled.Undo: ImageVector
     get() {
         _autoMirroredFilledundo?.let { return it }
-        _autoMirroredFilledundo = materialIcon(name = "AutoMirrored.Filled.Undo", autoMirror = true) {
+        val icon = materialIcon(name = "AutoMirrored.Filled.Undo", autoMirror = true) {
             materialPath {
                 moveTo(12.5f, 8.0f)
                 curveToRelative(-2.65f, 0.0f, -5.05f, 0.99f, -6.9f, 2.6f)
@@ -305,5 +312,6 @@ val Icons.AutoMirrored.Filled.Undo: ImageVector
                 close()
             }
         }
-        return _autoMirroredFilledundo!!
+        _autoMirroredFilledundo = icon
+        return icon
     }

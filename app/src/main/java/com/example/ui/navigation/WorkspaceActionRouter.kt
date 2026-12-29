@@ -31,7 +31,7 @@ object AppNavigationRoute {
 
 /**
  * Single source of truth for Home bar action metadata & routing across
- * Material 3 Expressive, Liquid Glass, Portrait, and Landscape rails.
+ * Material 3 Expressive, Expressive, Portrait, and Landscape rails.
  */
 data class HomeBarActionSpec(
     val id: String,

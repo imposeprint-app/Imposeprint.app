@@ -133,37 +133,28 @@ fun MetadataSettingsScreen(
     onDismiss: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = com.example.ui.theme.LocalIsLiquidTheme.current
-    val isLightTone = com.example.ui.theme.LocalIsLiquidLightTone.current
+    val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
 
     val backgroundColor = when {
         isPureWhite -> Color.White
-        isLiquid && isLightTone -> Color(0xFFF4F8FD)
-        isLiquid -> Color(0xFF070D19)
         else -> MaterialTheme.colorScheme.background
     }
     val cardColor = com.example.ui.theme.themedCardContainerColor(
         when {
-            isLiquid && isLightTone -> Color.White.copy(alpha = 0.88f)
-            isLiquid -> Color(0xFF10192D).copy(alpha = 0.92f)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
         }
     )
     val cardBorderColor = when {
         isPureWhite -> MaterialTheme.colorScheme.outlineVariant
-        isLiquid && isLightTone -> Color.Black.copy(alpha = 0.08f)
-        isLiquid -> Color.White.copy(alpha = 0.14f)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     }
     val primaryAccent = when {
-        isLiquid && isLightTone -> Color(0xFF0284C7)
-        isLiquid -> Color(0xFF38BDF8)
         else -> colorful.primary
     }
-    val textColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val subTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var titleText by remember(initialTitle, activeDocumentName) {
         mutableStateOf(
@@ -194,7 +185,7 @@ fun MetadataSettingsScreen(
         onDismissRequest = onDismiss
     ) { dismissAnimated ->
         Box(modifier = Modifier.fillMaxSize()) {
-            if (!isLiquid && !isPureWhite) {
+            if (!isPureWhite) {
                 ExpressiveHeaderBackdrop(modifier = Modifier.fillMaxSize())
             }
 

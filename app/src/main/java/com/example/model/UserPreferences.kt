@@ -33,7 +33,6 @@ data class UserPreferences(
     val defaultMeasurementUnit: String = "mm", // "mm", "in", "pt"
     val autoDraftEnabled: Boolean = true,
     val uiFontScale: Float = 1.0f,
-    val liquidGlowPreset: String = "obsidian",
     val homeTopBarActions: List<String> = HomeBarItem.DEFAULT_TOP_BAR,
     val homeBottomBarActions: List<String> = HomeBarItem.DEFAULT_BOTTOM_BAR,
     val workspaceTopBarActions: List<String> = WorkspaceBarItem.DEFAULT_TOP_BAR,

@@ -117,7 +117,7 @@ object PdfOcrAndEditHelper {
                     )
                 } finally {
                     if (safeSampleBmp !== previewBitmap && !safeSampleBmp.isRecycled) {
-                        try { safeSampleBmp.recycle() } catch (_: Throwable) { }
+                        try { safeSampleBmp.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
                     }
                 }
             }
@@ -135,7 +135,7 @@ object PdfOcrAndEditHelper {
         val safeBitmap = OcrImageEnhancer.prepareSafeOcrBitmap(ocrSourceRaw)
         if (safeBitmap == null) {
             if (ownsOcrSourceRaw && ocrSourceRaw !== previewBitmap && !ocrSourceRaw.isRecycled) {
-                try { ocrSourceRaw.recycle() } catch (_: Throwable) { }
+                try { ocrSourceRaw.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
             return@withContext OcrRecognitionReport(
                 blocks = emptyList(),
@@ -200,10 +200,10 @@ object PdfOcrAndEditHelper {
             }
         } finally {
             if (safeBitmap !== ocrSourceRaw && safeBitmap !== previewBitmap && !safeBitmap.isRecycled) {
-                try { safeBitmap.recycle() } catch (_: Throwable) { }
+                try { safeBitmap.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
             if (ownsOcrSourceRaw && ocrSourceRaw !== previewBitmap && !ocrSourceRaw.isRecycled) {
-                try { ocrSourceRaw.recycle() } catch (_: Throwable) { }
+                try { ocrSourceRaw.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
         }
     }
@@ -236,7 +236,7 @@ object PdfOcrAndEditHelper {
             if (crop != null && !crop.isFull) {
                 val cropped = PdfRendererHelper.cropBitmap(orientedBmp, crop)
                 if (cropped !== orientedBmp && !orientedBmp.isRecycled) {
-                    try { orientedBmp.recycle() } catch (_: Throwable) { }
+                    try { orientedBmp.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
                 }
                 cropped to true
             } else {
@@ -392,7 +392,7 @@ object PdfOcrAndEditHelper {
                         tiledCandidates.addAll(projectToSource(mappedTileLines))
                     } finally {
                         if (tileBmp !== tileSource && !tileBmp.isRecycled) {
-                            try { tileBmp.recycle() } catch (_: Throwable) { }
+                            try { tileBmp.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
                         }
                     }
                 }
@@ -471,15 +471,15 @@ object PdfOcrAndEditHelper {
                 binarizationApplied = preprocessed.binarizationApplied
             )
         } finally {
-            try { recognizer.close() } catch (_: Throwable) { }
+            try { recognizer.close() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             if (enhancedBitmap != null && enhancedBitmap !== safeBitmap && enhancedBitmap !== deskewedBase && !enhancedBitmap.isRecycled) {
-                try { enhancedBitmap.recycle() } catch (_: Throwable) { }
+                try { enhancedBitmap.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
             if (preprocessed.binarizedBitmap != null && preprocessed.binarizedBitmap !== safeBitmap && !preprocessed.binarizedBitmap.isRecycled) {
-                try { preprocessed.binarizedBitmap.recycle() } catch (_: Throwable) { }
+                try { preprocessed.binarizedBitmap.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
             if (preprocessed.deskewedBitmap != null && preprocessed.deskewedBitmap !== safeBitmap && !preprocessed.deskewedBitmap.isRecycled) {
-                try { preprocessed.deskewedBitmap.recycle() } catch (_: Throwable) { }
+                try { preprocessed.deskewedBitmap.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
         }
     }
@@ -880,7 +880,7 @@ object PdfOcrAndEditHelper {
             emptyList()
         } finally {
             if (enhanced !== bitmap && !enhanced.isRecycled) {
-                try { enhanced.recycle() } catch (_: Throwable) { }
+                try { enhanced.recycle() } catch (ignoredEx: Throwable) { com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx) }
             }
         }
     }

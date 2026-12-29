@@ -246,7 +246,6 @@ data class CustomThemeConfig(
 
 enum class AppThemeMode(val title: String, val subtitle: String, val themeId: String) {
     PURE_WHITE_LIGHT("Full Light (White)", "Crisp #FFFFFF white canvas & vivid icons", "pure_white_light"),
-    TONAL_GLOW("Tonal Glow", "Luminous frosted depth & color harmony", "tonal_glow"),
     NORDIC_SLATE("Nordic Slate & Amber", "Scandinavian charcoal, warm amber & frost blue", "nordic_slate"),
     CYBERPUNK_NEON("Cyberpunk Neon 2077", "Electric magenta & acid yellow", "cyberpunk_neon"),
     TOKYO_MIDNIGHT("Tokyo Midnight Rain", "Electric violet & neon cyan", "tokyo_midnight"),
@@ -257,11 +256,7 @@ enum class AppThemeMode(val title: String, val subtitle: String, val themeId: St
     COSMIC_NEBULA("Cosmic Astral Nebula", "Celestial purple & starlight cyan", "cosmic_nebula"),
     TACTILE_PAPER_CRAFT("Tactile Paper Craft", "Warm kraft paper & terracotta tones", "tactile_paper_craft"),
     MONOCHROME_PREPRESS("Prepress Monochrome", "Precision black & white with safety yellow", "monochrome_prepress"),
-    CUSTOM("Custom Theme Studio", "Custom colors for every area of the app", "custom");
-
-    companion object {
-        val LIQUID_OS: AppThemeMode get() = TONAL_GLOW
-    }
+    CUSTOM("Custom Theme Studio", "Custom colors for every area of the app", "custom")
 }
 
 class ThemePreferences(context: Context) {
@@ -383,46 +378,57 @@ class ThemePreferences(context: Context) {
             _themeMode.value = AppThemeMode.NORDIC_SLATE
             _selectedThemeId.value = "studio_pro_dark"
             _brightnessOverride.value = "dark"
+        } else if (
+            currentMode == "LIQUID_OS" || currentMode == "TONAL_GLOW" ||
+            currentId == "liquid_os" || currentId == "tonal_glow"
+        ) {
+            prefs.edit()
+                .putString(KEY_THEME_MODE, AppThemeMode.NORDIC_SLATE.name)
+                .putString(KEY_THEME_ID, AppThemeMode.NORDIC_SLATE.themeId)
+                .apply()
+            _themeMode.value = AppThemeMode.NORDIC_SLATE
+            _selectedThemeId.value = AppThemeMode.NORDIC_SLATE.themeId
         } else if (!prefs.getBoolean(KEY_USER_EXPLICITLY_CHOSE_THEME, false)) {
-            if (currentMode == null || currentMode == "TACTILE_PAPER_CRAFT" || currentId == "tactile_paper_craft" || currentMode == "LIQUID_OS") {
+            if (currentMode == null || currentMode == "TACTILE_PAPER_CRAFT" || currentId == "tactile_paper_craft") {
                 prefs.edit()
-                    .putString(KEY_THEME_MODE, AppThemeMode.TONAL_GLOW.name)
-                    .putString(KEY_THEME_ID, AppThemeMode.TONAL_GLOW.themeId)
+                    .putString(KEY_THEME_MODE, AppThemeMode.NORDIC_SLATE.name)
+                    .putString(KEY_THEME_ID, AppThemeMode.NORDIC_SLATE.themeId)
                     .apply()
-                _themeMode.value = AppThemeMode.TONAL_GLOW
-                _selectedThemeId.value = AppThemeMode.TONAL_GLOW.themeId
+                _themeMode.value = AppThemeMode.NORDIC_SLATE
+                _selectedThemeId.value = AppThemeMode.NORDIC_SLATE.themeId
             }
         }
     }
 
     private fun loadThemeMode(): AppThemeMode {
-        val saved = prefs.getString(KEY_THEME_MODE, AppThemeMode.TONAL_GLOW.name)
+        val saved = prefs.getString(KEY_THEME_MODE, AppThemeMode.NORDIC_SLATE.name)
         val mode = when (saved) {
-            "LIQUID_OS", "TONAL_GLOW" -> AppThemeMode.TONAL_GLOW
-            "PURE_BLACK_DARK" -> AppThemeMode.NORDIC_SLATE
+            "LIQUID_OS", "TONAL_GLOW", "PURE_BLACK_DARK" -> AppThemeMode.NORDIC_SLATE
             else -> try {
-                AppThemeMode.valueOf(saved ?: AppThemeMode.TONAL_GLOW.name)
+                AppThemeMode.valueOf(saved ?: AppThemeMode.NORDIC_SLATE.name)
             } catch (_: Exception) {
-                AppThemeMode.TONAL_GLOW
+                AppThemeMode.NORDIC_SLATE
             }
         }
         val hasExplicitChoice = prefs.getBoolean(KEY_USER_EXPLICITLY_CHOSE_THEME, false)
         return if (!hasExplicitChoice && mode == AppThemeMode.TACTILE_PAPER_CRAFT) {
-            AppThemeMode.TONAL_GLOW
+            AppThemeMode.NORDIC_SLATE
         } else {
             mode
         }
     }
 
     private fun loadSelectedThemeId(): String {
-        val saved = prefs.getString(KEY_THEME_ID, AppThemeMode.TONAL_GLOW.themeId)
-        if (saved == "liquid_os") return AppThemeMode.TONAL_GLOW.themeId
+        val saved = prefs.getString(KEY_THEME_ID, AppThemeMode.NORDIC_SLATE.themeId)
+        if (saved.equals("liquid_os", ignoreCase = true) || saved.equals("tonal_glow", ignoreCase = true)) {
+            return AppThemeMode.NORDIC_SLATE.themeId
+        }
         if (saved.equals("pure_black_dark", ignoreCase = true)) return "studio_pro_dark"
         val hasExplicitChoice = prefs.getBoolean(KEY_USER_EXPLICITLY_CHOSE_THEME, false)
         return if (!hasExplicitChoice && (saved == null || saved == "tactile_paper_craft")) {
-            AppThemeMode.TONAL_GLOW.themeId
+            AppThemeMode.NORDIC_SLATE.themeId
         } else {
-            saved ?: AppThemeMode.TONAL_GLOW.themeId
+            saved ?: AppThemeMode.NORDIC_SLATE.themeId
         }
     }
 
@@ -458,7 +464,7 @@ class ThemePreferences(context: Context) {
                 result[item.themeId] = item
             }
             result
-        }.getOrDefault(emptyMap())
+        }.onFailure { com.example.util.AppLogger.d("ThemePreferences", "Operation failed", it) }.getOrDefault(emptyMap())
     }
 
     private fun loadCustomPalettes(): List<CustomPalettePreset> {
@@ -470,7 +476,7 @@ class ThemePreferences(context: Context) {
                 CustomPalettePreset.fromJson(arr.optJSONObject(i))?.let { result.add(it) }
             }
             result
-        }.getOrDefault(emptyList())
+        }.onFailure { com.example.util.AppLogger.d("ThemePreferences", "Operation failed", it) }.getOrDefault(emptyList())
     }
 
     private fun loadActiveCustomPaletteId(): String? {
@@ -606,7 +612,7 @@ class ThemePreferences(context: Context) {
         val nextActive = if (_activeCustomPaletteId.value == id) remaining.firstOrNull()?.id else _activeCustomPaletteId.value
         persistCustomPalettes(remaining, nextActive)
         if (remaining.isEmpty() && _selectedThemeId.value.startsWith("custom", ignoreCase = true)) {
-            setThemeId(AppThemeMode.TONAL_GLOW.themeId)
+            setThemeId(AppThemeMode.NORDIC_SLATE.themeId)
         }
     }
 
@@ -680,7 +686,8 @@ class ThemePreferences(context: Context) {
             }
         }
         val normalizedId = when {
-            themeId.equals("liquid_os", ignoreCase = true) -> AppThemeMode.TONAL_GLOW.themeId
+            themeId.equals("liquid_os", ignoreCase = true) || themeId.equals("tonal_glow", ignoreCase = true) ->
+                AppThemeMode.NORDIC_SLATE.themeId
             themeId.equals("pure_black_dark", ignoreCase = true) -> "studio_pro_dark"
             else -> themeId
         }
@@ -733,77 +740,12 @@ class ThemePreferences(context: Context) {
         _themeRevision.value = _themeRevision.value + 1
     }
 
-    private val _liquidGlowPreset = MutableStateFlow(
-        prefs.getString(KEY_LIQUID_GLOW_PRESET, "liquid_glass") ?: "liquid_glass"
-    )
-    val liquidGlowPreset: StateFlow<String> = _liquidGlowPreset
-
-    fun setLiquidGlowPreset(preset: String) {
-        prefs.edit().putString(KEY_LIQUID_GLOW_PRESET, preset).apply()
-        _liquidGlowPreset.value = preset
-    }
-
-    private val _liquidGlowIntensity = MutableStateFlow(
-        UserPreferencesManager.sanitizeFiniteFloat(prefs.getFloat(KEY_LIQUID_GLOW_INTENSITY, 0.75f).toDouble(), 0.75f, 0.1f, 1.0f)
-    )
-    val liquidGlowIntensity: StateFlow<Float> = _liquidGlowIntensity
-
-    fun setLiquidGlowIntensity(intensity: Float) {
-        val clamped = UserPreferencesManager.sanitizeFiniteFloat(intensity.toDouble(), 0.75f, 0.1f, 1.0f)
-        prefs.edit().putFloat(KEY_LIQUID_GLOW_INTENSITY, clamped).apply()
-        _liquidGlowIntensity.value = clamped
-    }
-
-    private val _liquidParallaxIntensity = MutableStateFlow(
-        UserPreferencesManager.sanitizeFiniteFloat(prefs.getFloat(KEY_LIQUID_PARALLAX_INTENSITY, 1.0f).toDouble(), 1.0f, 0.0f, 1.5f)
-    )
-    val liquidParallaxIntensity: StateFlow<Float> = _liquidParallaxIntensity
-
-    fun setLiquidParallaxIntensity(intensity: Float) {
-        val clamped = UserPreferencesManager.sanitizeFiniteFloat(intensity.toDouble(), 1.0f, 0.0f, 1.5f)
-        prefs.edit().putFloat(KEY_LIQUID_PARALLAX_INTENSITY, clamped).apply()
-        _liquidParallaxIntensity.value = clamped
-    }
-
-    private val _liquidBlurRadius = MutableStateFlow(
-        UserPreferencesManager.sanitizeFiniteFloat(prefs.getFloat(KEY_LIQUID_BLUR_RADIUS, 75f).toDouble(), 75f, 15f, 150f)
-    )
-    val liquidBlurRadius: StateFlow<Float> = _liquidBlurRadius
-
-    fun setLiquidBlurRadius(radius: Float) {
-        val clamped = UserPreferencesManager.sanitizeFiniteFloat(radius.toDouble(), 75f, 15f, 150f)
-        prefs.edit().putFloat(KEY_LIQUID_BLUR_RADIUS, clamped).apply()
-        _liquidBlurRadius.value = clamped
-    }
-
-    private val _liquidGlassOpacity = MutableStateFlow(
-        UserPreferencesManager.sanitizeFiniteFloat(prefs.getFloat(KEY_LIQUID_GLASS_OPACITY, 0.32f).toDouble(), 0.32f, 0.08f, 0.85f)
-    )
-    val liquidGlassOpacity: StateFlow<Float> = _liquidGlassOpacity
-
-    fun setLiquidGlassOpacity(opacity: Float) {
-        val clamped = UserPreferencesManager.sanitizeFiniteFloat(opacity.toDouble(), 0.32f, 0.08f, 0.85f)
-        prefs.edit().putFloat(KEY_LIQUID_GLASS_OPACITY, clamped).apply()
-        _liquidGlassOpacity.value = clamped
-    }
-
-    private val _liquidGlowIsDynamic = MutableStateFlow(
-        prefs.getBoolean(KEY_LIQUID_GLOW_IS_DYNAMIC, true)
-    )
-    val liquidGlowIsDynamic: StateFlow<Boolean> = _liquidGlowIsDynamic
-
-    fun setLiquidGlowIsDynamic(isDynamic: Boolean) {
-        prefs.edit().putBoolean(KEY_LIQUID_GLOW_IS_DYNAMIC, isDynamic).apply()
-        _liquidGlowIsDynamic.value = isDynamic
-    }
-
     private val _backgroundInfographicConfig = MutableStateFlow(
         loadBackgroundInfographicConfig()
     )
     val backgroundInfographicConfig: StateFlow<BackgroundInfographicConfig> = _backgroundInfographicConfig
 
     private fun loadBackgroundInfographicConfig(): BackgroundInfographicConfig {
-        val rawBg = prefs.getLong(KEY_BG_INFOGRAPHIC_TONAL_GLOW_BG_COLOR, -1L)
         return BackgroundInfographicConfig(
             style = BackgroundInfographicStyle.fromId(
                 prefs.getString(KEY_BG_INFOGRAPHIC_STYLE, BackgroundInfographicStyle.NONE.id)
@@ -828,22 +770,7 @@ class ThemePreferences(context: Context) {
             imageFit = BackgroundInfographicImageFit.fromId(
                 prefs.getString(KEY_BG_INFOGRAPHIC_IMAGE_FIT, BackgroundInfographicImageFit.COVER.id)
             ),
-            animateMotion = prefs.getBoolean(KEY_BG_INFOGRAPHIC_ANIMATE_MOTION, true),
-            tonalGlowEnabled = prefs.getBoolean(KEY_BG_INFOGRAPHIC_TONAL_GLOW_ENABLED, false),
-            tonalGlowBackgroundColor = if (rawBg == -1L) null else rawBg,
-            tonalGlowColor = prefs.getLong(
-                KEY_BG_INFOGRAPHIC_TONAL_GLOW_COLOR,
-                BackgroundInfographicConfig.DEFAULT_TONAL_GLOW_COLOR
-            ),
-            tonalGlowIntensity = UserPreferencesManager.sanitizeFiniteFloat(
-                prefs.getFloat(
-                    KEY_BG_INFOGRAPHIC_TONAL_GLOW_INTENSITY,
-                    BackgroundInfographicConfig.DEFAULT_TONAL_GLOW_INTENSITY
-                ).toDouble(),
-                BackgroundInfographicConfig.DEFAULT_TONAL_GLOW_INTENSITY,
-                BackgroundInfographicConfig.MIN_TONAL_GLOW_INTENSITY,
-                BackgroundInfographicConfig.MAX_TONAL_GLOW_INTENSITY
-            )
+            animateMotion = prefs.getBoolean(KEY_BG_INFOGRAPHIC_ANIMATE_MOTION, true)
         ).sanitized()
     }
 
@@ -858,10 +785,6 @@ class ThemePreferences(context: Context) {
             .putString(KEY_BG_INFOGRAPHIC_CUSTOM_PATH, clean.customImagePath ?: "")
             .putString(KEY_BG_INFOGRAPHIC_IMAGE_FIT, clean.imageFit.id)
             .putBoolean(KEY_BG_INFOGRAPHIC_ANIMATE_MOTION, clean.animateMotion)
-            .putBoolean(KEY_BG_INFOGRAPHIC_TONAL_GLOW_ENABLED, clean.tonalGlowEnabled)
-            .putLong(KEY_BG_INFOGRAPHIC_TONAL_GLOW_BG_COLOR, clean.tonalGlowBackgroundColor ?: -1L)
-            .putLong(KEY_BG_INFOGRAPHIC_TONAL_GLOW_COLOR, clean.tonalGlowColor)
-            .putFloat(KEY_BG_INFOGRAPHIC_TONAL_GLOW_INTENSITY, clean.tonalGlowIntensity)
             .apply()
         _backgroundInfographicConfig.value = clean
         _themeRevision.value = _themeRevision.value + 1
@@ -882,12 +805,6 @@ class ThemePreferences(context: Context) {
             put("materialBlurEnabled", _materialBlurEnabled.value)
             put("materialBlurRadius", _materialBlurRadius.value.toDouble())
             put("materialBlurTintAlpha", _materialBlurTintAlpha.value.toDouble())
-            put("liquidGlowPreset", _liquidGlowPreset.value)
-            put("liquidGlowIntensity", _liquidGlowIntensity.value.toDouble())
-            put("liquidParallaxIntensity", _liquidParallaxIntensity.value.toDouble())
-            put("liquidBlurRadius", _liquidBlurRadius.value.toDouble())
-            put("liquidGlassOpacity", _liquidGlassOpacity.value.toDouble())
-            put("liquidGlowIsDynamic", _liquidGlowIsDynamic.value)
             put("customPrimary", _customThemeConfig.value.primary)
             put("customSecondary", _customThemeConfig.value.secondary)
             put("customTertiary", _customThemeConfig.value.tertiary)
@@ -909,14 +826,16 @@ class ThemePreferences(context: Context) {
         val dyn = obj.optBoolean("dynamicThemeEnabled", _dynamicThemeEnabled.value)
         val rawSelId = obj.optString("selectedThemeId", _selectedThemeId.value)
         val selId = when {
-            rawSelId.equals("liquid_os", ignoreCase = true) -> AppThemeMode.TONAL_GLOW.themeId
+            rawSelId.equals("liquid_os", ignoreCase = true) || rawSelId.equals("tonal_glow", ignoreCase = true) ->
+                AppThemeMode.NORDIC_SLATE.themeId
             rawSelId.equals("pure_black_dark", ignoreCase = true) -> "studio_pro_dark"
             else -> rawSelId.ifBlank { _selectedThemeId.value }
         }
         val modeStr = obj.optString("themeMode", "")
         val mode = when {
-            modeStr.equals("LIQUID_OS", ignoreCase = true) -> AppThemeMode.TONAL_GLOW
-            modeStr.equals("PURE_BLACK_DARK", ignoreCase = true) -> AppThemeMode.NORDIC_SLATE
+            modeStr.equals("LIQUID_OS", ignoreCase = true) ||
+                modeStr.equals("TONAL_GLOW", ignoreCase = true) ||
+                modeStr.equals("PURE_BLACK_DARK", ignoreCase = true) -> AppThemeMode.NORDIC_SLATE
             modeStr.isNotBlank() -> try {
                 AppThemeMode.valueOf(modeStr)
             } catch (_: Exception) {
@@ -943,32 +862,6 @@ class ThemePreferences(context: Context) {
             0.20f,
             0.90f
         )
-        val preset = obj.optString("liquidGlowPreset", _liquidGlowPreset.value).ifBlank { _liquidGlowPreset.value }
-        val intensity = UserPreferencesManager.sanitizeFiniteFloat(
-            obj.optDouble("liquidGlowIntensity", _liquidGlowIntensity.value.toDouble()),
-            _liquidGlowIntensity.value,
-            0.1f,
-            1.0f
-        )
-        val parallax = UserPreferencesManager.sanitizeFiniteFloat(
-            obj.optDouble("liquidParallaxIntensity", _liquidParallaxIntensity.value.toDouble()),
-            _liquidParallaxIntensity.value,
-            0.0f,
-            1.5f
-        )
-        val blur = UserPreferencesManager.sanitizeFiniteFloat(
-            obj.optDouble("liquidBlurRadius", _liquidBlurRadius.value.toDouble()),
-            _liquidBlurRadius.value,
-            15f,
-            150f
-        )
-        val opacity = UserPreferencesManager.sanitizeFiniteFloat(
-            obj.optDouble("liquidGlassOpacity", _liquidGlassOpacity.value.toDouble()),
-            _liquidGlassOpacity.value,
-            0.08f,
-            0.85f
-        )
-        val isDynGlow = obj.optBoolean("liquidGlowIsDynamic", _liquidGlowIsDynamic.value)
         val customCfg = CustomThemeConfig(
             primary = obj.optLong("customPrimary", _customThemeConfig.value.primary),
             secondary = obj.optLong("customSecondary", _customThemeConfig.value.secondary),
@@ -1017,12 +910,6 @@ class ThemePreferences(context: Context) {
             .putBoolean(KEY_MATERIAL_BLUR_ENABLED, matBlur)
             .putFloat(KEY_MATERIAL_BLUR_RADIUS, matBlurRadius)
             .putFloat(KEY_MATERIAL_BLUR_TINT_ALPHA, matBlurTintAlpha)
-            .putString(KEY_LIQUID_GLOW_PRESET, preset)
-            .putFloat(KEY_LIQUID_GLOW_INTENSITY, intensity)
-            .putFloat(KEY_LIQUID_PARALLAX_INTENSITY, parallax)
-            .putFloat(KEY_LIQUID_BLUR_RADIUS, blur)
-            .putFloat(KEY_LIQUID_GLASS_OPACITY, opacity)
-            .putBoolean(KEY_LIQUID_GLOW_IS_DYNAMIC, isDynGlow)
             .putLong(KEY_CUSTOM_PRIMARY, customCfg.primary)
             .putLong(KEY_CUSTOM_SECONDARY, customCfg.secondary)
             .putLong(KEY_CUSTOM_TERTIARY, customCfg.tertiary)
@@ -1044,10 +931,6 @@ class ThemePreferences(context: Context) {
             .putString(KEY_BG_INFOGRAPHIC_CUSTOM_PATH, bgInfographic.customImagePath ?: "")
             .putString(KEY_BG_INFOGRAPHIC_IMAGE_FIT, bgInfographic.imageFit.id)
             .putBoolean(KEY_BG_INFOGRAPHIC_ANIMATE_MOTION, bgInfographic.animateMotion)
-            .putBoolean(KEY_BG_INFOGRAPHIC_TONAL_GLOW_ENABLED, bgInfographic.tonalGlowEnabled)
-            .putLong(KEY_BG_INFOGRAPHIC_TONAL_GLOW_BG_COLOR, bgInfographic.tonalGlowBackgroundColor ?: -1L)
-            .putLong(KEY_BG_INFOGRAPHIC_TONAL_GLOW_COLOR, bgInfographic.tonalGlowColor)
-            .putFloat(KEY_BG_INFOGRAPHIC_TONAL_GLOW_INTENSITY, bgInfographic.tonalGlowIntensity)
             .putBoolean(KEY_USER_EXPLICITLY_CHOSE_THEME, true)
             .putBoolean(KEY_V005_DYNAMIC_DEFAULT, true)
             .apply()
@@ -1059,12 +942,6 @@ class ThemePreferences(context: Context) {
         _materialBlurEnabled.value = matBlur
         _materialBlurRadius.value = matBlurRadius
         _materialBlurTintAlpha.value = matBlurTintAlpha
-        _liquidGlowPreset.value = preset
-        _liquidGlowIntensity.value = intensity
-        _liquidParallaxIntensity.value = parallax
-        _liquidBlurRadius.value = blur
-        _liquidGlassOpacity.value = opacity
-        _liquidGlowIsDynamic.value = isDynGlow
         _customThemeConfig.value = customCfg
         _builtInPaletteOverrides.value = importedOverrides
         _customPalettes.value = importedCustomPalettes
@@ -1083,12 +960,6 @@ class ThemePreferences(context: Context) {
         private const val KEY_MATERIAL_BLUR_RADIUS = "key_material_blur_radius"
         private const val KEY_MATERIAL_BLUR_TINT_ALPHA = "key_material_blur_tint_alpha"
         private const val KEY_USER_EXPLICITLY_CHOSE_THEME = "key_user_explicitly_chose_theme"
-        private const val KEY_LIQUID_GLOW_PRESET = "key_liquid_glow_preset"
-        private const val KEY_LIQUID_GLOW_INTENSITY = "key_liquid_glow_intensity"
-        private const val KEY_LIQUID_PARALLAX_INTENSITY = "key_liquid_parallax_intensity"
-        private const val KEY_LIQUID_BLUR_RADIUS = "key_liquid_blur_radius"
-        private const val KEY_LIQUID_GLASS_OPACITY = "key_liquid_glass_opacity"
-        private const val KEY_LIQUID_GLOW_IS_DYNAMIC = "key_liquid_glow_is_dynamic"
 
         private const val KEY_CUSTOM_PRIMARY = "key_custom_primary"
         private const val KEY_CUSTOM_SECONDARY = "key_custom_secondary"
@@ -1113,10 +984,6 @@ class ThemePreferences(context: Context) {
         private const val KEY_BG_INFOGRAPHIC_CUSTOM_PATH = "key_bg_infographic_custom_path"
         private const val KEY_BG_INFOGRAPHIC_IMAGE_FIT = "key_bg_infographic_image_fit"
         private const val KEY_BG_INFOGRAPHIC_ANIMATE_MOTION = "key_bg_infographic_animate_motion"
-        private const val KEY_BG_INFOGRAPHIC_TONAL_GLOW_ENABLED = "key_bg_infographic_tonal_glow_enabled"
-        private const val KEY_BG_INFOGRAPHIC_TONAL_GLOW_BG_COLOR = "key_bg_infographic_tonal_glow_bg_color"
-        private const val KEY_BG_INFOGRAPHIC_TONAL_GLOW_COLOR = "key_bg_infographic_tonal_glow_color"
-        private const val KEY_BG_INFOGRAPHIC_TONAL_GLOW_INTENSITY = "key_bg_infographic_tonal_glow_intensity"
 
         @Volatile
         private var instance: ThemePreferences? = null

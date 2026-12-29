@@ -79,8 +79,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.model.SheetConfig
 import com.example.ui.theme.ExpressiveMorphSurface
 import com.example.ui.theme.LocalIsCustomTheme
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.themedButtonBorder
@@ -153,17 +152,12 @@ fun FreshOffThePressCelebrationDialog(
     FullScreenStudioDialog(onDismissRequest = onDismiss) { dismissAnimated ->
         val isPureWhite = LocalIsPureWhiteTheme.current
         val isCustom = LocalIsCustomTheme.current
-        val isLiquid = LocalIsLiquidTheme.current
-        val isLightTone = LocalIsLiquidLightTone.current
+        val isLightTone = LocalIsLightCanvasTone.current
         val colorful = LocalThemeColorfulPalette.current
         val heroTitleColor = when {
-            isLiquid && !isLightTone -> Color.White
-            isLiquid && isLightTone -> Color(0xFF0F172A)
             else -> MaterialTheme.colorScheme.onSurface
         }
         val heroSubColor = when {
-            isLiquid && !isLightTone -> Color.White.copy(alpha = 0.80f)
-            isLiquid && isLightTone -> Color(0xFF334155)
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
         val exportFormatLabel = remember(fileName) {

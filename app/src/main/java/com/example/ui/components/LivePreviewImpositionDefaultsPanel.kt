@@ -77,8 +77,7 @@ import com.example.model.PrepressPresetProfile
 import com.example.model.SheetOrientation
 import com.example.model.UserPreferences
 import com.example.model.WatermarkPosition
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.expressiveSpringExpand
 import com.example.ui.theme.expressiveSpringShrink
@@ -112,16 +111,13 @@ fun LivePreviewImpositionDefaultsPanel(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val colorful = LocalThemeColorfulPalette.current
 
-    val activeLiquidPresetId = com.example.ui.theme.LocalLiquidGlowPreset.current
-    val activeLiquidPalette = remember(activeLiquidPresetId) { com.example.ui.theme.getMeshGlowPalette(activeLiquidPresetId) }
-    val titleColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val accent = if (isLiquid) activeLiquidPalette.primary else MaterialTheme.colorScheme.primary
-    val dividerColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = MaterialTheme.colorScheme.primary
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)
 
     var sectionFilter by remember { mutableIntStateOf(0) }
     var applyToCurrent by remember { mutableStateOf(true) }
@@ -271,7 +267,6 @@ fun LivePreviewImpositionDefaultsPanel(
                                 shape = RoundedCornerShape(12.dp),
                                 color = when {
                                     isSel -> colorful.indigo.copy(alpha = 0.16f)
-                                    isLiquid && !isLightTone -> Color.White.copy(alpha = 0.06f)
                                     else -> Color.Transparent
                                 },
                                 border = BorderStroke(

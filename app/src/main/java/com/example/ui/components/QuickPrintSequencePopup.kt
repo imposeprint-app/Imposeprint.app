@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -61,8 +62,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.example.ui.theme.ExpressiveDialogMotionController
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
+import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalMaterialBlurRadius
@@ -74,7 +74,6 @@ import com.example.ui.theme.SafePredictiveBackHandler
 import com.example.ui.theme.StudioOverlayEntry
 import com.example.ui.theme.applyAndroid16DialogWindowBlur
 import com.example.ui.theme.expressiveDialogMotion
-import com.example.ui.theme.liquidFrostedPanel
 import androidx.compose.ui.draw.drawBehind
 import com.example.ui.theme.predictiveBackTransform
 import com.example.ui.theme.rememberExpressiveDialogController
@@ -102,8 +101,7 @@ fun QuickPrintSequencePopup(
     onDismiss: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
+    val isLightTone = LocalIsLightCanvasTone.current
     val isPureWhite = LocalIsPureWhiteTheme.current
     val colorful = LocalThemeColorfulPalette.current
     val specularRim = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
@@ -127,31 +125,23 @@ fun QuickPrintSequencePopup(
     }
 
     val materialBlurEnabled = LocalMaterialBlurEnabled.current
-    val isM3BlurActive = !isLiquid && materialBlurEnabled
+    val isM3BlurActive = materialBlurEnabled
     val containerBg = when {
-        isLiquid -> if (isLightTone) Color(0xFFF8FAFC).copy(alpha = 0.72f) else Color(0xFF0E1525).copy(alpha = 0.68f)
         isM3BlurActive -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
         isPureWhite -> Color.White
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     val innerTileBg = when {
-        isLiquid -> if (isLightTone) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.11f)
         isPureWhite -> if (isM3BlurActive) Color.White.copy(alpha = 0.72f) else Color(0xFFF6F8FC)
         else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest)
     }
     val titleColor = when {
-        isLiquid -> if (isLightTone) Color(0xFF0F172A) else Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     val subColor = when {
-        isLiquid -> if (isLightTone) Color(0xFF475569) else Color.White.copy(alpha = 0.76f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val borderColor = if (isLiquid && !isLightTone) {
-        Color.White.copy(alpha = 0.18f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-    }
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
     val popupCardContent: @Composable (
         dismissAnimated: () -> Unit,
@@ -166,20 +156,9 @@ fun QuickPrintSequencePopup(
                 .widthIn(max = 420.dp)
                 .expressiveDialogMotion(motion)
                 .predictiveBackTransform(backState, clipCorners = false)
-                .clickable(
-                    interactionSource = cardInteraction,
-                    indication = null,
-                    onClick = {}
-                )
+                .absorbBackdropTaps()
         ) {
-            if (isLiquid) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .zIndex(0f)
-                        .liquidFrostedPanel(cornerRadius = 26.dp, useBackgroundOnly = true)
-                )
-            } else if (isM3BlurActive) {
+            if (isM3BlurActive) {
                 Material3ExpressiveBlurBackdrop(
                     modifier = Modifier
                         .matchParentSize()
@@ -194,13 +173,13 @@ fun QuickPrintSequencePopup(
             Surface(
                 shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(26.dp),
                 color = containerBg,
-                border = if (isLiquid || isM3BlurActive) {
+                border = if (isM3BlurActive) {
                     BorderStroke(1.1.dp, specularRim)
                 } else {
                     BorderStroke(1.dp, borderColor)
                 },
-                tonalElevation = if (isLiquid || isM3BlurActive) 0.dp else 4.dp,
-                shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 14.dp,
+                tonalElevation = if (isM3BlurActive) 0.dp else 4.dp,
+                shadowElevation = if (isM3BlurActive) 0.dp else 14.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .zIndex(1f)
@@ -226,7 +205,7 @@ fun QuickPrintSequencePopup(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = colorful.emerald.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                                color = colorful.emerald.copy(alpha = 0.14f),
                                 border = BorderStroke(1.dp, colorful.emerald.copy(alpha = 0.55f)),
                                 modifier = Modifier.size(40.dp)
                             ) {
@@ -234,7 +213,7 @@ fun QuickPrintSequencePopup(
                                     Icon(
                                         imageVector = Icons.Default.Print,
                                         contentDescription = null,
-                                        tint = if (isLiquid && !isLightTone) Color.White else colorful.emerald,
+                                        tint = colorful.emerald,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -288,7 +267,6 @@ fun QuickPrintSequencePopup(
                             titleColor = titleColor,
                             subColor = subColor,
                             borderColor = borderColor,
-                            isLiquid = isLiquid,
                             isLightTone = isLightTone,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -314,7 +292,6 @@ fun QuickPrintSequencePopup(
                             titleColor = titleColor,
                             subColor = subColor,
                             borderColor = borderColor,
-                            isLiquid = isLiquid,
                             isLightTone = isLightTone,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -355,7 +332,7 @@ fun QuickPrintSequencePopup(
                             singleLine = true,
                             isError = customInput.isNotBlank() && !parseResult.isValid,
                             label = { Text(tr("Pages / Sheets (e.g. 1, 2, 5, 7, 10)")) },
-                            placeholder = { Text("1, 2, 5, 7, 10 or 1-3, 6", color = subColor) },
+                            placeholder = { Text(tr("1, 2, 5, 7, 10 or 1-3, 6"), color = subColor) },
                             supportingText = {
                                 val err = parseResult.errorMessage
                                 if (err != null) {
@@ -450,24 +427,14 @@ fun QuickPrintSequencePopup(
                                 parseResult.sheetNumbers.take(12).forEach { num ->
                                     Surface(
                                         shape = RoundedCornerShape(9.dp),
-                                        color = if (isLiquid && !isLightTone) {
-                                            colorful.violet.copy(alpha = 0.26f)
-                                        } else {
-                                            MaterialTheme.colorScheme.secondaryContainer
-                                        },
-                                        border = if (isLiquid && !isLightTone) {
-                                            BorderStroke(1.dp, colorful.violet.copy(alpha = 0.65f))
-                                        } else null
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        border = null
                                     ) {
                                         Text(
                                             text = "#$num",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isLiquid && !isLightTone) {
-                                                Color.White
-                                            } else {
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            },
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
@@ -588,7 +555,7 @@ fun QuickPrintSequencePopup(
             runCatching { dialogWindow?.setDimAmount(0f) }
             applyAndroid16DialogWindowBlur(
                 window = dialogWindow,
-                enabled = isLiquid || materialBlurEnabled,
+                enabled = materialBlurEnabled,
                 blurRadiusPx = blurPx
             )
         }
@@ -633,7 +600,6 @@ private fun QuickPrintModeTile(
     titleColor: Color,
     subColor: Color,
     borderColor: Color,
-    isLiquid: Boolean,
     isLightTone: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -659,7 +625,7 @@ private fun QuickPrintModeTile(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = accent.copy(alpha = if (isLiquid && !isLightTone) 0.24f else 0.14f),
+                    color = accent.copy(alpha = 0.14f),
                     border = BorderStroke(0.9.dp, accent.copy(alpha = 0.45f)),
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -667,7 +633,7 @@ private fun QuickPrintModeTile(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (enabled) (if (isLiquid && !isLightTone) Color.White else accent) else subColor.copy(alpha = 0.45f),
+                            tint = if (enabled) (accent) else subColor.copy(alpha = 0.45f),
                             modifier = Modifier.size(17.dp)
                         )
                     }

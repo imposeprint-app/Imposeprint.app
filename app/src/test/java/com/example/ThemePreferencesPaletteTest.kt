@@ -110,16 +110,16 @@ class ThemePreferencesPaletteTest {
         assertEquals(3, prefs.customPalettes.value.size)
         assertTrue(copyPreset!!.name.contains("Ruby Studio"))
 
-        // Deleting all custom palettes resets custom theme cleanly to Tonal Glow
+        // Deleting all custom palettes resets custom theme cleanly to Nordic Slate
         prefs.deleteCustomPalette(copyPreset.id)
         prefs.deleteCustomPalette(second.id)
         prefs.deleteCustomPalette(first.id)
         assertTrue(prefs.customPalettes.value.isEmpty())
-        assertEquals(AppThemeMode.TONAL_GLOW.themeId, prefs.selectedThemeId.value)
+        assertEquals(AppThemeMode.NORDIC_SLATE.themeId, prefs.selectedThemeId.value)
     }
 
     @Test
-    fun materialBlurAndTonalGlowCustomization_updateAndClampCleanly() {
+    fun materialBlurAndBackgroundInfographic_updateAndClampCleanly() {
         val prefs = ThemePreferences(createTestContext())
         assertTrue(prefs.materialBlurEnabled.value)
 
@@ -132,19 +132,16 @@ class ThemePreferencesPaletteTest {
         prefs.setMaterialBlurTintAlpha(0.05f)
         assertEquals(0.20f, prefs.materialBlurTintAlpha.value, 0.01f)
 
-        val glowCfg = BackgroundInfographicConfig(
+        val cfg = BackgroundInfographicConfig(
             style = BackgroundInfographicStyle.RINGS,
-            tonalGlowEnabled = true,
-            tonalGlowBackgroundColor = 0xFF0A192FL,
-            tonalGlowColor = 0xFF2DD4BFL,
-            tonalGlowIntensity = 0.72f
+            opacity = 0.42f,
+            scale = 1.15f
         )
-        prefs.setBackgroundInfographicConfig(glowCfg)
-        val savedGlow = prefs.backgroundInfographicConfig.value
-        assertTrue(savedGlow.tonalGlowEnabled)
-        assertEquals(0xFF0A192FL, savedGlow.tonalGlowBackgroundColor)
-        assertEquals(0xFF2DD4BFL, savedGlow.tonalGlowColor)
-        assertEquals(0.72f, savedGlow.tonalGlowIntensity, 0.001f)
+        prefs.setBackgroundInfographicConfig(cfg)
+        val savedCfg = prefs.backgroundInfographicConfig.value
+        assertEquals(BackgroundInfographicStyle.RINGS, savedCfg.style)
+        assertEquals(0.42f, savedCfg.opacity, 0.001f)
+        assertEquals(1.15f, savedCfg.scale, 0.001f)
     }
 
     @Test

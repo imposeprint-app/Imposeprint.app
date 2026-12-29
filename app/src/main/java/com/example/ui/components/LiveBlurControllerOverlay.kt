@@ -1,4 +1,5 @@
 package com.example.ui.components
+import com.example.ui.theme.absorbBackdropTaps
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -62,9 +63,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.util.ThemePreferences
 import com.example.ui.theme.ExpressiveModalSurface
 import com.example.ui.theme.ExpressiveMotion
-import com.example.ui.theme.LocalIsLiquidLightTone
-import com.example.ui.theme.LocalIsLiquidTheme
-import com.example.ui.theme.LocalThemeColorfulPalette
 import com.example.ui.theme.themedFilterChipBorder
 import com.example.ui.theme.themedFilterChipColors
 import com.example.util.tr
@@ -87,15 +85,10 @@ fun FloatingLiveBlurControllerOverlay(
     val materialBlurEnabled by themePrefs.materialBlurEnabled.collectAsStateWithLifecycle()
     val materialBlurRadius by themePrefs.materialBlurRadius.collectAsStateWithLifecycle()
     val materialBlurTintAlpha by themePrefs.materialBlurTintAlpha.collectAsStateWithLifecycle()
-    val liquidBlurRadius by themePrefs.liquidBlurRadius.collectAsStateWithLifecycle()
-    val liquidGlassOpacity by themePrefs.liquidGlassOpacity.collectAsStateWithLifecycle()
 
-    val isLiquid = LocalIsLiquidTheme.current
-    val isLightTone = LocalIsLiquidLightTone.current
-    val colorful = LocalThemeColorfulPalette.current
-    val primaryAccent = if (isLiquid) colorful.primary else MaterialTheme.colorScheme.primary
-    val textColor = if (isLiquid && !isLightTone) Color.White else MaterialTheme.colorScheme.onSurface
-    val subTextColor = if (isLiquid && !isLightTone) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryAccent = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val subTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -138,11 +131,7 @@ fun FloatingLiveBlurControllerOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 460.dp)
-                    .clickable(
-                        interactionSource = cardInteraction,
-                        indication = null,
-                        onClick = {}
-                    )
+                    .absorbBackdropTaps()
             ) {
                 ExpressiveModalSurface(
                     cornerRadius = 26.dp,
@@ -196,55 +185,38 @@ fun FloatingLiveBlurControllerOverlay(
                             )
                         }
 
-                        if (!isLiquid) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(end = 8.dp)
-                                ) {
-                                    Text(
-                                        text = tr("Material 3 App Blur"),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = textColor
-                                    )
-                                    Text(
-                                        text = tr("Frosted translucent bars, menus & sheets"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontSize = 11.sp,
-                                        color = subTextColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Switch(
-                                    checked = materialBlurEnabled,
-                                    onCheckedChange = { themePrefs.setMaterialBlurEnabled(it) }
+                                Text(
+                                    text = tr("Material 3 App Blur"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = textColor
+                                )
+                                Text(
+                                    text = tr("Frosted translucent bars, menus & sheets"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 11.sp,
+                                    color = subTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Switch(
+                                checked = materialBlurEnabled,
+                                onCheckedChange = { themePrefs.setMaterialBlurEnabled(it) }
+                            )
                         }
 
-                        if (isLiquid) {
-                            LiveBlurControllerSlidersContent(
-                                blurRadius = liquidBlurRadius,
-                                blurRange = 15f..150f,
-                                defaultBlurRadius = 75f,
-                                tintAlpha = liquidGlassOpacity,
-                                tintRange = 0.08f..0.85f,
-                                defaultTintAlpha = 0.32f,
-                                isBlurActive = true,
-                                accentColor = primaryAccent,
-                                textColor = textColor,
-                                subTextColor = subTextColor,
-                                onBlurRadiusChange = { themePrefs.setLiquidBlurRadius(it) },
-                                onTintAlphaChange = { themePrefs.setLiquidGlassOpacity(it) }
-                            )
-                        } else if (materialBlurEnabled) {
+                        if (materialBlurEnabled) {
                             LiveBlurControllerSlidersContent(
                                 blurRadius = materialBlurRadius,
                                 blurRange = 8f..48f,
@@ -292,21 +264,12 @@ internal fun LiveBlurControllerSlidersContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val presets = remember(maxBlur) {
-            if (maxBlur > 55f) {
-                listOf(
-                    Triple("Subtle", 35f, 0.55f),
-                    Triple("Balanced", defaultBlurRadius, defaultTintAlpha),
-                    Triple("Deep Frost", 110f, 0.45f),
-                    Triple("Clear Glass", 50f, 0.16f)
-                )
-            } else {
-                listOf(
-                    Triple("Subtle", 14f, 0.72f),
-                    Triple("Balanced", 28f, 0.58f),
-                    Triple("Deep Frost", 40f, 0.68f),
-                    Triple("Clear Glass", 22f, 0.34f)
-                )
-            }
+            listOf(
+                Triple("Subtle", 14f, 0.72f),
+                Triple("Balanced", 28f, 0.58f),
+                Triple("Deep Frost", 40f, 0.68f),
+                Triple("Light Frost", 22f, 0.34f)
+            )
         }
         Row(
             modifier = Modifier
