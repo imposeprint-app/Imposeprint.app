@@ -1790,7 +1790,10 @@ fun HomeScreen(
                 onImportScannedFiles = { files ->
                     showHomePrinterScanner = false
                     if (files.isNotEmpty()) {
-                        onScanDocumentUris(files.map { Uri.fromFile(it) })
+                        onScanDocumentUris(files.map { file ->
+                            com.example.util.AndroidCompatUtils.safeFileProviderUri(context, file)
+                                ?: Uri.fromFile(file)
+                        })
                     }
                 },
                 onDismiss = { showHomePrinterScanner = false }

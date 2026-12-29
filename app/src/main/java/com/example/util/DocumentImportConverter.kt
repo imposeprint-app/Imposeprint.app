@@ -715,7 +715,9 @@ object DocumentImportConverter {
                     }
                     ev = parser.next()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLogger.d("DocumentImportConverter", "Failed parsing XLSX sharedStrings.xml", e)
+            }
         }
 
         val sheetRegex = Regex("^xl/worksheets/sheet(\\d+)\\.xml$")
@@ -770,7 +772,9 @@ object DocumentImportConverter {
                     }
                     ev = parser.next()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLogger.d("DocumentImportConverter", "Failed parsing XLSX worksheet $path", e)
+            }
         }
         return blocks
     }
@@ -815,7 +819,9 @@ object DocumentImportConverter {
                 }
                 ev = parser.next()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            AppLogger.d("DocumentImportConverter", "Failed parsing ODT content.xml", e)
+        }
         return blocks
     }
 
@@ -875,7 +881,9 @@ object DocumentImportConverter {
                 }
                 ev = parser.next()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            AppLogger.d("DocumentImportConverter", "Failed parsing ODP content.xml", e)
+        }
         return slides
     }
 
@@ -897,7 +905,9 @@ object DocumentImportConverter {
                 }
                 ev = parser.next()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            AppLogger.d("DocumentImportConverter", "Failed parsing Office relationships XML", e)
+        }
         return map
     }
 

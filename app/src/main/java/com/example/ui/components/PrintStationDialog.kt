@@ -93,6 +93,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import com.example.ui.theme.ContrastEngine
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
@@ -1104,15 +1105,16 @@ fun PrintStationDialog(
                                     color = palette.primaryText,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = tr("Dismiss"),
-                                    tint = palette.secondaryText,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .size(18.dp)
-                                        .clickable { feedbackBanner = null }
-                                )
+                                IconButton(
+                                    onClick = { feedbackBanner = null }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = tr("Dismiss"),
+                                        tint = palette.secondaryText,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }

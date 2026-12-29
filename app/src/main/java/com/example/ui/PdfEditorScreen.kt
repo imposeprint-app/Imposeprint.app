@@ -2524,7 +2524,10 @@ fun PdfEditorScreen(
                     if (files.isNotEmpty()) {
                         viewModel.importScannedUris(
                             context = context,
-                            rawUris = files.map { Uri.fromFile(it) },
+                            rawUris = files.map { file ->
+                                com.example.util.AndroidCompatUtils.safeFileProviderUri(context, file)
+                                    ?: Uri.fromFile(file)
+                            },
                             isNewDocument = pages.isEmpty()
                         )
                     }
@@ -2660,7 +2663,7 @@ private fun EditorBookletSignatureBanner(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(cornerRadius),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
         modifier = modifier
     ) {
         Row(

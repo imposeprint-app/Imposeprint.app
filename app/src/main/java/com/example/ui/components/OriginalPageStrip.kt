@@ -1084,7 +1084,7 @@ private fun TrayPageThumbCard(
     val cardH = customHeight ?: defaultH
 
     Surface(
-        shape = RoundedCornerShape(cardCornerRadius),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cardCornerRadius),
         color = Color.White,
         border = BorderStroke(borderWidth, borderColor),
         shadowElevation = elevation.dp,
@@ -1101,7 +1101,7 @@ private fun TrayPageThumbCard(
                     translationY = -12f
                 }
             }
-            .clip(RoundedCornerShape(cardCornerRadius))
+            .clip(dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cardCornerRadius))
             .clickable { onClick() }
             .onGloballyPositioned { coords ->
                 cardWindowX = coords.positionInWindow().x
@@ -1185,26 +1185,33 @@ private fun TrayPageThumbCard(
                 }
             }
 
-            // Bottom-Right: Quick 90° Rotate Action Button (High-contrast dark badge over white page thumbnail)
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFF0F172A).copy(alpha = 0.88f),
-                border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.80f)),
-                shadowElevation = 3.dp,
+            // Bottom-Right: Quick 90° Rotate Action Button (48dp touch target, crisp 34dp visual badge)
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(4.dp)
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable { onRotateQuick() }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.RotateRight,
-                        contentDescription = com.example.util.tr("Rotate 90°"),
-                        tint = Color.White,
-                        modifier = Modifier.size(19.dp)
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = onRotateQuick
                     )
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF0F172A).copy(alpha = 0.88f),
+                    border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.80f)),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.RotateRight,
+                            contentDescription = com.example.util.tr("Rotate 90°"),
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
 

@@ -56,6 +56,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -1064,13 +1065,18 @@ fun ReaderOutlineBookmarksSheet(
                             },
                             label = { Text("${tr("Page")} ${pageIdx + 1}") },
                             trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = tr("Remove Bookmark"),
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(16.dp)
+                                        .minimumInteractiveComponentSize()
                                         .clickable { onRemoveBookmark(pageIdx) }
-                                )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = tr("Remove Bookmark"),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         )
                     }

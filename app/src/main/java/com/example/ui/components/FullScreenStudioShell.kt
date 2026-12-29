@@ -692,7 +692,7 @@ fun FullScreenStudioTopBar(
                 )
             }
             Surface(
-                shape = RoundedCornerShape(if (isCompactHeight) 22.dp else 26.dp),
+                shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(if (isCompactHeight) 22.dp else 26.dp),
                 color = barBg,
                 border = barBorder,
                 shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 4.dp,
@@ -718,7 +718,7 @@ fun FullScreenStudioTopBar(
 
                     if (leadingBadgeIcon != null) {
                         Surface(
-                            shape = RoundedCornerShape(if (isCompactHeight) 11.dp else 14.dp),
+                            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(if (isCompactHeight) 11.dp else 14.dp),
                             color = leadingBadgeAccent.copy(alpha = if (isLightTone) 0.16f else 0.20f),
                             border = BorderStroke(
                                 1.dp,
@@ -963,7 +963,7 @@ fun StudioGlassCard(
             )
         }
         Surface(
-            shape = RoundedCornerShape(cornerRadius),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
             color = bg,
             border = border,
             shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 3.dp,

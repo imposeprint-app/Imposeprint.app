@@ -261,7 +261,9 @@ class RecentsDraftsManager(private val context: Context) {
                 ) {
                     f.delete()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLogger.d("RecentsDraftsManager", "Failed to delete duplicate recent file", e)
+            }
         }
 
         item
@@ -281,7 +283,9 @@ class RecentsDraftsManager(private val context: Context) {
                 if (f.exists() && f.parentFile == recentsDir) {
                     f.delete()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLogger.d("RecentsDraftsManager", "Failed to delete recent file during clearAllRecents", e)
+            }
         }
         recentsDir.listFiles()?.forEach {
             try { it.delete() } catch (_: Exception) {}
@@ -313,7 +317,9 @@ class RecentsDraftsManager(private val context: Context) {
                 if (f.exists() && f.parentFile == recentsDir) {
                     f.delete()
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                AppLogger.d("RecentsDraftsManager", "Failed to delete removed recent file", e)
+            }
         }
     }
 
@@ -367,7 +373,9 @@ class RecentsDraftsManager(private val context: Context) {
             if (file.exists()) {
                 PdfPrintHelper.sharePdfFile(context, file, item.fileName)
             }
-        } catch (_: Exception) { }
+        } catch (e: Exception) {
+            AppLogger.w("RecentsDraftsManager", "Failed to share recent file ${item.fileName}", e)
+        }
     }
 
     fun printRecentFile(context: Context, item: RecentItem): Boolean {
@@ -835,7 +843,9 @@ class RecentsDraftsManager(private val context: Context) {
                 if (folder.exists()) {
                     folder.deleteRecursively()
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                AppLogger.d("RecentsDraftsManager", "Failed to delete draft folder $id", e)
+            }
         }
     }
 
@@ -853,7 +863,9 @@ class RecentsDraftsManager(private val context: Context) {
                 if (folder.exists()) {
                     folder.deleteRecursively()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLogger.d("RecentsDraftsManager", "Failed to delete draft folder ${draft.id}", e)
+            }
         }
         draftsDir.listFiles()?.forEach {
             try { it.deleteRecursively() } catch (_: Exception) {}

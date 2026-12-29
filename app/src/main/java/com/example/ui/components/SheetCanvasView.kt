@@ -826,24 +826,30 @@ private fun SingleSheetRenderCard(
                                         .align(Alignment.TopEnd)
                                         .padding(6.dp)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color(0xFF0F172A).copy(alpha = 0.90f),
-                                        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.80f)),
-                                        shadowElevation = 3.dp,
+                                    Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .clickable { onResetCellTransform(page.id) }
+                                            .size(48.dp)
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null
+                                            ) { onResetCellTransform(page.id) }
                                     ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                            Icon(
-                                                imageVector = Icons.Default.RestartAlt,
-                                                contentDescription = com.example.util.tr("Reset Fit"),
-                                                tint = Color.White,
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color(0xFF0F172A).copy(alpha = 0.90f),
+                                            border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.80f)),
+                                            shadowElevation = 3.dp,
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                                Icon(
+                                                    imageVector = Icons.Default.RestartAlt,
+                                                    contentDescription = com.example.util.tr("Reset Fit"),
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }

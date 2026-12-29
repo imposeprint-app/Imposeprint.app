@@ -442,7 +442,7 @@ internal fun UnifiedCropGlassCard(
             )
         }
         Surface(
-            shape = RoundedCornerShape(cornerRadius),
+            shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
             color = bg,
             border = border,
             shadowElevation = if (isLiquid || isM3BlurActive) 0.dp else 2.dp,

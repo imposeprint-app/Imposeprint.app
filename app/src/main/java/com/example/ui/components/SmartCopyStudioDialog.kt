@@ -919,7 +919,10 @@ fun SmartCopyStudioDialog(
                     val editInt = remember { MutableInteractionSource() }
                     Surface(
                         onClick = {
-                            val uris = scannedFiles.map { Uri.fromFile(it) }
+                            val uris = scannedFiles.map { file ->
+                                com.example.util.AndroidCompatUtils.safeFileProviderUri(context, file)
+                                    ?: Uri.fromFile(file)
+                            }
                             onOpenInEditor(uris)
                         },
                         interactionSource = editInt,
@@ -1150,22 +1153,33 @@ private fun SmartCopyPageThumb(
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
-        Surface(
-            onClick = onRemove,
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = 0.65f),
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(4.dp)
-                .size(22.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = tr("Remove Page"),
-                    tint = Color.White,
-                    modifier = Modifier.size(13.dp)
+                .size(48.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onRemove
                 )
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.65f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(22.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = tr("Remove Page"),
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
             }
         }
     }

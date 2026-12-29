@@ -9,9 +9,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -323,20 +325,30 @@ fun EditorWorkflowStepperBar(
                             }
                         }
 
-                        // Compact Collapse Pill
-                        Surface(
-                            onClick = { expandedStage = null },
-                            shape = CircleShape,
-                            color = trackBg,
-                            border = BorderStroke(0.8.dp, hairline),
-                            modifier = Modifier.size(30.dp)
+                        // Compact Collapse Pill with full 48dp touch target
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { expandedStage = null }
+                                )
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = tr("Collapse workflow tray"),
-                                tint = secondaryText,
-                                modifier = Modifier.padding(7.dp)
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = trackBg,
+                                border = BorderStroke(0.8.dp, hairline),
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = tr("Collapse workflow tray"),
+                                    tint = secondaryText,
+                                    modifier = Modifier.padding(7.dp)
+                                )
+                            }
                         }
                     }
                 }

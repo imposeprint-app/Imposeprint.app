@@ -196,7 +196,7 @@ fun WeaveyAvatar(
     }
 
     val cornerRadius = (size.value * 0.28f).dp.coerceIn(12.dp, 26.dp)
-    val avatarShape = RoundedCornerShape(cornerRadius)
+    val avatarShape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius)
     val ringBrush = remember(mood, colorful) {
         if (mood == WeaveyMood.CELEBRATE) {
             Brush.linearGradient(

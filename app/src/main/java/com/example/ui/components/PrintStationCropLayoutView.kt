@@ -216,7 +216,9 @@ internal object PrintStationSessionBackup {
                 .edit()
                 .remove(keyFor(draftKey))
                 .apply()
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            com.example.util.AppLogger.d("PrintCropStore", "Failed to clear print crop draft state", t)
+        }
     }
 }
 

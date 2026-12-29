@@ -35,7 +35,7 @@ fun PageWeaverBrandIcon(
     val isLiquid = LocalIsLiquidTheme.current
     val isLightTone = LocalIsLiquidLightTone.current
     val glassBorder = rememberUnifiedSpecularRim(isLightTone = isLightTone, strong = true)
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius)
 
     Box(
         modifier = modifier

@@ -863,7 +863,10 @@ fun PageWeaverApp(
                         stagedFiles = incomingStagedFiles,
                         isStaging = isStagingIncomingShare,
                         onImportToPageViewer = { staged ->
-                            val uris = staged.map { it.fileUri }
+                            val uris = staged.map { item ->
+                                com.example.util.AndroidCompatUtils.safeFileProviderUri(context, item.file)
+                                    ?: item.fileUri
+                            }
                             onDismissIncomingShare()
                             if (uris.isNotEmpty()) {
                                 viewModel.startNewDocumentWithUris(context, uris)

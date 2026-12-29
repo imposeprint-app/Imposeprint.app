@@ -570,7 +570,8 @@ class PageWeaverViewModel(
                     "${context.packageName}.fileprovider",
                     file
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                com.example.util.AppLogger.d("PageWeaverViewModel", "FileProvider URI fallback for recent file", e)
                 Uri.fromFile(file)
             }
             viewModelScope.launch {
@@ -1102,8 +1103,12 @@ class PageWeaverViewModel(
                                     input.copyTo(output)
                                 }
                             }
-                            if (targetFile.exists() && targetFile.length() > 0L) Uri.fromFile(targetFile) else uri
-                        } catch (_: Exception) {
+                            if (targetFile.exists() && targetFile.length() > 0L) {
+                                com.example.util.AndroidCompatUtils.safeFileProviderUri(appCtx, targetFile)
+                                    ?: Uri.fromFile(targetFile)
+                            } else uri
+                        } catch (e: Exception) {
+                            com.example.util.AppLogger.d("PageWeaverViewModel", "Failed to cache scanned URI locally; using original URI", e)
                             uri
                         }
                     }

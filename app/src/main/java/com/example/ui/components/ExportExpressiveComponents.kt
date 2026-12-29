@@ -142,7 +142,7 @@ internal fun ExportGlassSurface(
     }
 
     Surface(
-        shape = RoundedCornerShape(cornerRadius),
+        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
         color = bgColor,
         border = border,
         shadowElevation = 0.dp,

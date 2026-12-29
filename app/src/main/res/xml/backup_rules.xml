@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Exclude transient PDF renders, scan caches, and downloaded files from Auto Backup -->
+    <!-- Exclude large saved documents, print jobs, and custom backgrounds from Auto Backup (cacheDir is excluded automatically) -->
     <exclude domain="external" path="." />
-    <exclude domain="file" path="pdf_cache/" />
-    <exclude domain="file" path="drafts/" />
-    <exclude domain="file" path="exports/" />
-    <exclude domain="file" path="updates/" />
+    <exclude domain="file" path="drafts_storage/" />
+    <exclude domain="file" path="recents_storage/" />
+    <exclude domain="file" path="print_station_jobs/" />
+    <exclude domain="file" path="infographic_backgrounds/" />
 </full-backup-content>

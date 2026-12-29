@@ -93,7 +93,9 @@ object StorageManager {
                     size += f.length()
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            AppLogger.d("StorageManager", "Failed to compute directory size for ${dir.name}", e)
+        }
         return size
     }
 
@@ -211,7 +213,9 @@ object StorageManager {
                 } else {
                     f.delete()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLogger.d("StorageManager", "Failed to delete temp cache entry ${f.name}", e)
+            }
         }
         val remainingSize = (getDirectorySize(cacheDir) - getDirectorySize(updatesDir)).coerceAtLeast(0L)
         (initialSize - remainingSize).coerceAtLeast(0L)
