@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -553,6 +554,7 @@ internal fun UnifiedCropNudgePill(
         ) {
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(36.dp)
                     .clip(CircleShape)
                     .clickable {
@@ -561,7 +563,7 @@ internal fun UnifiedCropNudgePill(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Remove, contentDescription = "${tr("Decrease margin")} $label", tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Remove, contentDescription = "${tr("Decrease margin")} $label", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
             }
             Text(
                 text = "$label:$percent%",
@@ -572,6 +574,7 @@ internal fun UnifiedCropNudgePill(
             )
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(36.dp)
                     .clip(CircleShape)
                     .clickable {
@@ -580,7 +583,7 @@ internal fun UnifiedCropNudgePill(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Add, contentDescription = "${tr("Increase margin")} $label", tint = Color(0xFF22C55E), modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Add, contentDescription = "${tr("Increase margin")} $label", tint = com.example.ui.theme.LocalThemeColorfulPalette.current.emerald, modifier = Modifier.size(16.dp))
             }
         }
     }

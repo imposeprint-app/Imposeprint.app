@@ -144,7 +144,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -541,7 +540,7 @@ fun ImpositionInspectorPanel(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = when {
-                    isPureWhite -> Color(0xFFF1F5F9)
+                    isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
                     else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest)
                 },
                 border = null,
@@ -1045,14 +1044,14 @@ fun ImpositionInspectorPanel(
                     GuideToggleChip(
                         label = "Safe Zone",
                         isActive = config.showSafeZoneGuide,
-                        activeColor = Color(0xFF0D9488),
+                        activeColor = com.example.ui.theme.LocalThemeColorfulPalette.current.teal,
                         onClick = onToggleSafeZone,
                         modifier = Modifier.weight(1f)
                     )
                     GuideToggleChip(
                         label = "Bleed",
                         isActive = config.showBleedGuide && config.bleedPt > 0f,
-                        activeColor = Color(0xFFE11D48),
+                        activeColor = com.example.ui.theme.LocalThemeColorfulPalette.current.rose,
                         onClick = onToggleBleed,
                         modifier = Modifier.weight(1f)
                     )

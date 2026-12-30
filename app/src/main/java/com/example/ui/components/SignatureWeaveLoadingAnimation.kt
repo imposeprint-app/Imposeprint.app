@@ -87,14 +87,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.window.DialogProperties
-import com.example.ui.theme.ExpressiveModalSurface
-import com.example.ui.theme.expressiveDialogMotion
-import com.example.ui.theme.rememberExpressiveDialogController
-import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.ui.theme.themedDialogContainerColor
-import com.example.util.tr
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
@@ -624,7 +618,7 @@ fun SignatureWeaveDialog(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (canRenderOverlayBlur && belowHaze != null) {
+            if (canRenderOverlayBlur) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -667,7 +661,7 @@ fun SignatureWeaveDialog(
             val dialogView = androidx.compose.ui.platform.LocalView.current
             androidx.compose.runtime.SideEffect {
                 val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-                runCatching { dialogWindow?.setDimAmount(0f) }
+                runCatching { dialogWindow?.setDimAmount(0f) }.onFailure { com.example.util.AppLogger.d("SignatureWeaveLoadingAnimation", "Operation failed", it) }
                 applyAndroid16DialogWindowBlur(
                     window = dialogWindow,
                     enabled = materialBlurEnabled,

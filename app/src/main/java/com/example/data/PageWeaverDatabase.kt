@@ -104,8 +104,8 @@ class PageWeaverDatabase private constructor(context: Context) : SQLiteOpenHelpe
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         onCreate(db)
         if (oldVersion < 2) {
-            runCatching { db.execSQL("ALTER TABLE $TABLE_DRAFT_PAGES ADD COLUMN speaker_notes TEXT") }
-            runCatching { db.execSQL("ALTER TABLE $TABLE_DRAFT_PAGES ADD COLUMN comments_json TEXT") }
+            runCatching { db.execSQL("ALTER TABLE $TABLE_DRAFT_PAGES ADD COLUMN speaker_notes TEXT") }.onFailure { com.example.util.AppLogger.d("PageWeaverDatabase", "Operation failed", it) }
+            runCatching { db.execSQL("ALTER TABLE $TABLE_DRAFT_PAGES ADD COLUMN comments_json TEXT") }.onFailure { com.example.util.AppLogger.d("PageWeaverDatabase", "Operation failed", it) }
         }
     }
 
@@ -227,7 +227,7 @@ class PageWeaverDatabase private constructor(context: Context) : SQLiteOpenHelpe
                             right = obj.optDouble("right", 1.0).toFloat(),
                             bottom = obj.optDouble("bottom", 1.0).toFloat()
                         )
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("PageWeaverDatabase", "Operation failed", it) }.getOrNull()
                 }
                 val textEditsStr = cursor.getString(11)
                 val textEdits = parseTextEditsJson(textEditsStr)
@@ -264,7 +264,7 @@ class PageWeaverDatabase private constructor(context: Context) : SQLiteOpenHelpe
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.getString(0)
-                val configObj = runCatching { JSONObject(cursor.getString(7)) }.getOrNull()
+                val configObj = runCatching { JSONObject(cursor.getString(7)) }.onFailure { com.example.util.AppLogger.d("PageWeaverDatabase", "Operation failed", it) }.getOrNull()
                 drafts.add(
                     DraftItem(
                         id = id,
@@ -401,7 +401,7 @@ class PageWeaverDatabase private constructor(context: Context) : SQLiteOpenHelpe
                 )
             }
             list
-        }.getOrDefault(emptyList())
+        }.onFailure { com.example.util.AppLogger.d("PageWeaverDatabase", "Operation failed", it) }.getOrDefault(emptyList())
     }
 
     private fun serializeCommentsJson(comments: List<PageComment>): String {
@@ -441,7 +441,7 @@ class PageWeaverDatabase private constructor(context: Context) : SQLiteOpenHelpe
                 }
             }
             list
-        }.getOrDefault(emptyList())
+        }.onFailure { com.example.util.AppLogger.d("PageWeaverDatabase", "Operation failed", it) }.getOrDefault(emptyList())
     }
 
     companion object {

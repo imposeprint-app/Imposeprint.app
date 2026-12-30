@@ -53,6 +53,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -532,17 +533,19 @@ fun PrinterScannerDialog(
                                 color = primaryText,
                                 modifier = Modifier.weight(1f)
                             )
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = tr("Dismiss"),
-                                tint = secondaryText,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable {
-                                        statusBanner = null
-                                        EsclScannerManager.resetProgress()
-                                    }
-                            )
+                            IconButton(
+                                onClick = {
+                                    statusBanner = null
+                                    EsclScannerManager.resetProgress()
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = tr("Dismiss"),
+                                    tint = secondaryText,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -729,8 +732,8 @@ fun PrinterScannerDialog(
                                                 val liveSt = scanner.capabilities.liveStatus
                                                 val statusColor = when (liveSt) {
                                                     PrinterLiveStatus.READY -> positive
-                                                    PrinterLiveStatus.BUSY -> Color(0xFFD97706)
-                                                    PrinterLiveStatus.SLEEP -> Color(0xFF6366F1)
+                                                    PrinterLiveStatus.BUSY -> com.example.ui.theme.LocalThemeColorfulPalette.current.amber
+                                                    PrinterLiveStatus.SLEEP -> com.example.ui.theme.LocalThemeColorfulPalette.current.indigo
                                                     PrinterLiveStatus.ATTENTION, PrinterLiveStatus.OFFLINE -> danger
                                                     PrinterLiveStatus.UNKNOWN -> secondaryText
                                                 }
@@ -1166,7 +1169,7 @@ fun PrinterScannerDialog(
                                                         while (maxDim / (sample * 2) >= 260) sample *= 2
                                                         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
                                                         BitmapFactory.decodeFile(file.absolutePath, opts)?.asImageBitmap()
-                                                    }.getOrNull()
+                                                    }.onFailure { com.example.util.AppLogger.d("PrinterScannerDialog", "Operation failed", it) }.getOrNull()
                                                 }
                                             }
                                             Box(

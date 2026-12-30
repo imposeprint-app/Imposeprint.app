@@ -177,7 +177,6 @@ import com.example.util.UserPreferencesManager
 import com.example.util.WifiPromptPurpose
 import com.example.util.WifiRequiredPromptDialog
 import com.example.util.WifiTurnOnHelper
-import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import android.content.Intent
 import java.io.File
@@ -2256,37 +2255,7 @@ fun PdfEditorScreen(
 
         // 5. Print & Paper Cost Savings Analytics Dialog
         if (showSavingsDialog) {
-            PrintSavingsDialog(
-                originalPageCount = pages.size,
-                composedSheetCount = composedSheets.size,
-                layoutLabel = config.layoutMode.label,
-                composedSheets = composedSheets,
-                isEcoMode = config.isEcoMode,
-                currencySymbol = userPrefs.defaultCurrencySymbol,
-                initialCostPerSheet = userPrefs.defaultCostPerSheet,
-                config = config,
-                onToggleEcoMode = {
-                    viewModel.updateConfig(config.copy(isEcoMode = !config.isEcoMode))
-                },
-                onUpdateConfig = { updatedConfig ->
-                    viewModel.updateConfig(updatedConfig)
-                },
-                onDismiss = { showSavingsDialog = false },
-                onShareSummary = { shareText ->
-                    try {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, com.example.util.LocaleHelper.translate("PDF Imposition Savings Report"))
-                            putExtra(Intent.EXTRA_TEXT, shareText)
-                        }
-                        context.startActivity(Intent.createChooser(intent, com.example.util.LocaleHelper.translate("Share Savings Report")))
-                    } catch (_: Exception) {
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(com.example.util.LocaleHelper.translate("No sharing app available on this device."))
-                        }
-                    }
-                }
-            )
+            PdfEditorSavingsOverlay(pages.size, composedSheets, config, userPrefs, coroutineScope, snackbarHostState, { viewModel.updateConfig(it) }, { showSavingsDialog = false })
         }
 
         // 6. Custom N-Up Grid Matrix Dialog (Full-Screen Studio)
@@ -2335,111 +2304,13 @@ fun PdfEditorScreen(
 
         // 12. Fresh Off the Press Export Celebration Dialog
         if (showCelebrationDialog) {
-            FreshOffThePressCelebrationDialog(
-                fileName = celebrationFileName,
-                sheetCount = composedSheets.size,
-                pageCount = pages.size,
-                config = config,
-                exportedUri = celebrationUri,
-                exportedFile = celebrationFile,
-                onOpenPdf = {
-                    showCelebrationDialog = false
-                    val targetCelebrationFile = celebrationFile
-                    val resolvedMime = celebrationUri?.let { uri ->
-                        runCatching { context.contentResolver.getType(uri) }.getOrNull()
-                    }?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
-                        ?: ExportFormat.getMimeTypeForFileName(celebrationFileName).takeIf { it != "application/octet-stream" }
-                        ?: activeExportOptions.format.mimeType
-                    val targetUri = celebrationUri
-                    if (targetUri != null) {
-                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(targetUri, resolvedMime)
-                            clipData = ClipData.newRawUri(celebrationFileName, targetUri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            if (AndroidCompatUtils.findActivity(context) == null) {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        }
-                        val opened = AndroidCompatUtils.safeStartActivity(context, viewIntent) ||
-                            AndroidCompatUtils.safeStartActivity(
-                                context,
-                                Intent.createChooser(
-                                    viewIntent,
-                                    com.example.util.LocaleHelper.translate("Open Exported File")
-                                ).apply {
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    if (AndroidCompatUtils.findActivity(context) == null) {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                }
-                            )
-                        if (!opened) {
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar(com.example.util.LocaleHelper.translate("No external viewer installed for this file type."))
-                            }
-                        }
-                    } else if (targetCelebrationFile != null) {
-                        com.example.util.PdfPrintHelper.sharePdfFile(
-                            context = context,
-                            file = targetCelebrationFile,
-                            chooserTitle = com.example.util.LocaleHelper.translate("Open Exported File")
-                        )
-                    }
-                },
-                onShare = {
-                    showCelebrationDialog = false
-                    val targetCelebrationFile = celebrationFile
-                    if (targetCelebrationFile != null) {
-                        com.example.util.PdfPrintHelper.sharePdfFile(
-                            context = context,
-                            file = targetCelebrationFile,
-                            chooserTitle = com.example.util.LocaleHelper.translate("Share Exported File")
-                        )
-                    } else {
-                        viewModel.shareExportedPdf(
-                            context = context,
-                            filter = activeExportFilter,
-                            fileName = activeExportFileName.ifBlank { celebrationFileName },
-                            options = activeExportOptions,
-                            overrideConfig = activeExportConfig
-                        ) { file ->
-                            if (file != null) {
-                                com.example.util.PdfPrintHelper.sharePdfFile(
-                                    context = context,
-                                    file = file,
-                                    chooserTitle = com.example.util.LocaleHelper.translate("Share Exported File")
-                                )
-                            }
-                        }
-                    }
-                },
-                onPrint = {
-                    showCelebrationDialog = false
-                    runEditorPrintWithWifiCheck {
-                        requestPrintNotificationPermission {
-                            viewModel.printExportedPdf(
-                                context = context,
-                                filter = activeExportFilter,
-                                overrideConfig = activeExportConfig,
-                                fileName = activeExportFileName.ifBlank { celebrationFileName },
-                                options = activeExportOptions
-                            ) {}
-                        }
-                    }
-                },
-                onSaveToDrive = {
-                    showCelebrationDialog = false
-                    val targetName = celebrationFileName.ifBlank {
-                        viewModel.getSuggestedExportFileName(activeExportOptions.format)
-                    }
-                    activeExportFileName = targetName
-                    launchCreateDocument(
-                        CreateTypedDocumentRequest(
-                            fileName = targetName,
-                            mimeType = ExportFormat.getMimeTypeForFileName(targetName)
-                        )
-                    )
-                },
+            PdfEditorCelebrationOverlay(
+                celebrationFileName = celebrationFileName, celebrationUri = celebrationUri, celebrationFile = celebrationFile,
+                composedSheetCount = composedSheets.size, pageCount = pages.size, config = config,
+                activeExportOptions = activeExportOptions, coroutineScope = coroutineScope, snackbarHostState = snackbarHostState,
+                onShareViaViewModel = { fn, cb -> viewModel.shareExportedPdf(context, activeExportFilter, activeExportFileName.ifBlank { fn }, activeExportOptions, activeExportConfig, cb) },
+                onPrint = { runEditorPrintWithWifiCheck { requestPrintNotificationPermission { viewModel.printExportedPdf(context, activeExportFilter, activeExportConfig, activeExportFileName.ifBlank { celebrationFileName }, activeExportOptions) {} } } },
+                onSaveToDrive = { fn -> val t = fn.ifBlank { viewModel.getSuggestedExportFileName(activeExportOptions.format) }; activeExportFileName = t; launchCreateDocument(CreateTypedDocumentRequest(t, ExportFormat.getMimeTypeForFileName(t))) },
                 onDismiss = { showCelebrationDialog = false }
             )
         }
@@ -2573,113 +2444,14 @@ fun PdfEditorScreen(
         // First-Entry Main Workspace Interactive Tools & Page Division Tour (uses Sample Publication live)
         val hideTourWhileInspectingSubSheet = activeRuleStudioTab != null || showPrintStation || showQuickPrintPopup || showSettingsSheet || showExportWorkflow || showScanSourceChooser || showPrinterScannerDialog
         if (showWorkspaceTour && !isLoading && !hideTourWhileInspectingSubSheet) {
-            WorkspaceInteractiveTourOverlay(
-                documentName = documentName,
-                pageCount = pages.size,
-                sheetCount = composedSheets.size,
-                config = config,
-                isReplay = isWorkspaceTourReplay,
-                onMarkShownOnce = {
-                    if (!isWorkspaceTourReplay) {
-                        userPrefsManager.markWorkspaceTutorialCompleted()
-                    }
-                },
-                onLoadSamplePublication = {
-                    viewModel.loadSampleDocument()
-                },
-                onApplyLayoutDivision = { mode, order ->
-                    viewModel.updateConfig(
-                        config.copy(
-                            layoutMode = mode,
-                            impositionOrder = order
-                        )
-                    )
-                },
-                onApplyMarginsDemo = { enabled ->
-                    viewModel.updateConfig(
-                        if (enabled) {
-                            config.copy(
-                                drawMargins = true,
-                                marginPt = 12f,
-                                spacingPt = 10f,
-                                showCutLines = true
-                            )
-                        } else {
-                            config.copy(
-                                drawMargins = false,
-                                marginPt = 0f,
-                                spacingPt = 0f,
-                                showCutLines = false
-                            )
-                        }
-                    )
-                },
-                onOpenLiveSchematics = {
-                    activeRuleStudioTab = WorkspaceRuleTab.PAPER_LAYOUT
-                },
-                onOpenQuickPrintFilter = {
-                    showQuickPrintPopup = true
-                },
-                onFinish = {
-                    userPrefsManager.markWorkspaceTutorialCompleted()
-                    showWorkspaceTour = false
-                    isWorkspaceTourReplay = false
-                }
+            PdfEditorWorkspaceTourOverlay(
+                documentName, pages.size, composedSheets.size, config, isWorkspaceTourReplay, userPrefsManager,
+                { viewModel.loadSampleDocument() }, { viewModel.updateConfig(it) },
+                { activeRuleStudioTab = WorkspaceRuleTab.PAPER_LAYOUT }, { showQuickPrintPopup = true },
+                { userPrefsManager.markWorkspaceTutorialCompleted(); showWorkspaceTour = false; isWorkspaceTourReplay = false }
             )
         }
         }
     }
 }
 
-@Composable
-private fun EditorBookletSignatureBanner(
-    missingPages: Int,
-    compact: Boolean,
-    cornerRadius: androidx.compose.ui.unit.Dp,
-    onAddBlankPages: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.errorContainer,
-        shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(cornerRadius),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = if (compact) 10.dp else 12.dp, vertical = if (compact) 2.dp else 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = if (compact) {
-                    "${com.example.util.tr("Booklet signature needs a multiple of 4 pages")} (+$missingPages)"
-                } else {
-                    "${com.example.util.tr("Booklet signature needs a multiple of 4 pages")} (+$missingPages ${com.example.util.tr("needed")})"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                fontSize = if (compact) 11.sp else 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = if (compact) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(if (compact) 4.dp else 6.dp))
-            TextButton(
-                onClick = onAddBlankPages,
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Text(
-                    "+${com.example.util.tr("Add")} $missingPages ${com.example.util.tr("Blank")}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (compact) 11.sp else 11.5.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
-}

@@ -1019,7 +1019,7 @@ private fun TrayPageThumbCard(
     )
 
     val borderColor by animateColorAsState(
-        targetValue = if (isRecentlyCropped && cropGlowAlpha.value > 0.05f) Color(0xFF10B981)
+        targetValue = if (isRecentlyCropped && cropGlowAlpha.value > 0.05f) com.example.ui.theme.LocalThemeColorfulPalette.current.emerald
         else if (isDragged) MaterialTheme.colorScheme.tertiary
         else if (isTarget) MaterialTheme.colorScheme.primary
         else if (isSelected) MaterialTheme.colorScheme.primary

@@ -77,7 +77,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -282,7 +282,7 @@ internal fun PrintStationPrintersRoute(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Send,
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
                                     contentDescription = null,
                                     tint = palette.secondaryText,
                                     modifier = Modifier.size(18.dp)
@@ -321,7 +321,7 @@ internal fun PrintStationPrintersRoute(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            imageVector = Icons.Default.Send,
+                                            imageVector = Icons.AutoMirrored.Filled.Send,
                                             contentDescription = null,
                                             tint = if (isSelected) palette.accent else palette.secondaryText,
                                             modifier = Modifier.size(19.dp)

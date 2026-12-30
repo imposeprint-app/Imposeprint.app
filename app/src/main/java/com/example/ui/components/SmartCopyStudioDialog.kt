@@ -94,6 +94,8 @@ import com.example.print.ScanImageEnhancer
 import com.example.print.ScannerColorMode
 import com.example.print.ScannerInputSource
 import com.example.print.ScannerQuality
+import com.example.ui.theme.ContrastEngine
+import com.example.ui.theme.ensureWcagContrastOver
 import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.expressiveSpringExpand
 import com.example.ui.theme.expressiveSpringShrink
@@ -141,7 +143,8 @@ fun SmartCopyStudioDialog(
     val onAccent = scheme.onPrimary
     val primaryText = scheme.onSurface
     val secondaryText = scheme.onSurfaceVariant
-    val positive = if (isLightTone) Color(0xFF15803D) else Color(0xFF34D399)
+    val positive = com.example.ui.theme.LocalThemeColorfulPalette.current.emerald
+        .ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val trackBg = com.example.ui.theme.themedSettingsSubCardColor()
     val hairline = com.example.ui.theme.themedSettingsBorderColor()
 
@@ -205,11 +208,11 @@ fun SmartCopyStudioDialog(
                         }
                         if (dest.exists() && dest.length() > 0L) {
                             if (autoCleanMargins) {
-                                runCatching { ScanImageEnhancer.enhanceScannedFile(dest) }
+                                runCatching { ScanImageEnhancer.enhanceScannedFile(dest) }.onFailure { com.example.util.AppLogger.d("SmartCopyStudioDialog", "Operation failed", it) }
                             }
                             dest
                         } else null
-                    }.getOrNull()
+                    }.onFailure { com.example.util.AppLogger.d("SmartCopyStudioDialog", "Operation failed", it) }.getOrNull()
                 }
             }
             if (copied.isNotEmpty()) {
@@ -322,7 +325,7 @@ fun SmartCopyStudioDialog(
                             workspacePages = pageItems,
                             pdfOptimizationPreset = quality.optimizationPreset
                         )
-                        pageItems.forEach { runCatching { if (!it.bitmap.isRecycled) it.bitmap.recycle() } }
+                        pageItems.forEach { runCatching { if (!it.bitmap.isRecycled) it.bitmap.recycle() }.onFailure { com.example.util.AppLogger.d("SmartCopyStudioDialog", "Operation failed", it) } }
                         outPdf
                     }
 
@@ -1111,7 +1114,7 @@ private fun SmartCopyPageThumb(
                 file.absolutePath,
                 BitmapFactory.Options().apply { inSampleSize = sample }
             )
-        }.getOrNull()
+        }.onFailure { com.example.util.AppLogger.d("SmartCopyStudioDialog", "Operation failed", it) }.getOrNull()
     }
     Box(
         modifier = Modifier

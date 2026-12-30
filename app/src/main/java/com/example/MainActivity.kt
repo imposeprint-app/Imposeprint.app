@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching { window.isNavigationBarContrastEnforced = false }
+            runCatching { window.isNavigationBarContrastEnforced = false }.onFailure { com.example.util.AppLogger.d("MainActivity", "Operation failed", it) }
         }
         com.example.util.LocaleHelper.init(this)
         val themePrefs = ThemePreferences.getInstance(this)
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
             runCatching {
                 com.example.util.PerformanceGovernor.currentProfile(appCtx, forceRefresh = true)
                 com.example.util.PerformanceGovernor.sweepOrphanedTempCaches(appCtx)
-            }
+            }.onFailure { com.example.util.AppLogger.d("MainActivity", "Operation failed", it) }
         }
 
         // Only capture incoming share intents on initial creation (not configuration-change recreation)
@@ -147,16 +147,21 @@ class MainActivity : ComponentActivity() {
         super.onTrimMemory(level)
         runCatching {
             PageBitmapCache.getInstance(applicationContext).onTrimMemory(level)
-        }
+        }.onFailure { com.example.util.AppLogger.d("MainActivity", "Operation failed", it) }
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onLowMemory() {
         super.onLowMemory()
         runCatching {
-            PageBitmapCache.getInstance(applicationContext)
-                .onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
-        }
+            val level = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+            } else {
+                @Suppress("DEPRECATION")
+                ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+            }
+            PageBitmapCache.getInstance(applicationContext).onTrimMemory(level)
+        }.onFailure { com.example.util.AppLogger.d("MainActivity", "Operation failed", it) }
     }
 
     override fun onDestroy() {
@@ -181,7 +186,7 @@ private fun SystemBarsAppearanceSync() {
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = isLightSystemBars
                 controller.isAppearanceLightNavigationBars = isLightSystemBars
-            }
+            }.onFailure { com.example.util.AppLogger.d("MainActivity", "Operation failed", it) }
         }
     }
 }

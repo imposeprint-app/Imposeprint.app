@@ -137,14 +137,6 @@ class RecentsDraftsManager(private val context: Context) {
         }
     }
 
-    private fun persistRecents(list: List<RecentItem>) {
-        synchronized(recentsLock) {
-            hasRecentsMutation = true
-            _recents.value = list
-        }
-        scheduleRecentsDbSync()
-    }
-
     private fun updateRecentsAtomically(transform: (List<RecentItem>) -> List<RecentItem>): List<RecentItem> {
         val updated = synchronized(recentsLock) {
             hasRecentsMutation = true
@@ -529,14 +521,6 @@ class RecentsDraftsManager(private val context: Context) {
                 if (!hasDraftsMutation) _drafts.value = emptyList()
             }
         }
-    }
-
-    private fun persistDrafts(list: List<DraftItem>) {
-        synchronized(draftsLock) {
-            hasDraftsMutation = true
-            _drafts.value = list
-        }
-        scheduleDraftsDbSync()
     }
 
     private fun updateDraftsAtomically(transform: (List<DraftItem>) -> List<DraftItem>): List<DraftItem> {

@@ -68,8 +68,9 @@ internal fun PrinterLiveStatusBadge(
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val busyAmber = Color(0xFFD97706)
-    val sleepIndigo = Color(0xFF6366F1)
+    val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
+    val busyAmber = colorful.amber
+    val sleepIndigo = colorful.indigo
 
     val tint = when (status) {
         PrinterLiveStatus.READY -> positiveColor
@@ -353,7 +354,7 @@ private fun PaperTrayStatusChip(
     primaryText: Color,
     secondaryText: Color
 ) {
-    val amber = Color(0xFFD97706)
+    val amber = com.example.ui.theme.LocalThemeColorfulPalette.current.amber
     val tint = when {
         tray.isEmpty -> dangerColor
         tray.isLow -> amber
@@ -409,7 +410,7 @@ private fun parseMarkerColorSafe(rawHex: String, isDark: Boolean): Color {
         runCatching {
             val rgb = hex.toLong(16).toInt()
             if (hex.length == 6) Color(0xFF000000.toInt() or rgb) else Color(rgb)
-        }.getOrNull()
+        }.onFailure { com.example.util.AppLogger.d("PrintStationTelemetryComponents", "Operation failed", it) }.getOrNull()
     } ?: Color(0xFF334155)
 
     // Ensure pure black ink bar stays clearly visible in dark mode

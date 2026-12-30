@@ -168,9 +168,9 @@ internal fun CustomisationHubContent(
     val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val liquidTextColor = MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val liquidPrimaryAccent = MaterialTheme.colorScheme.primary
+    val studioTextColor = MaterialTheme.colorScheme.onSurface
+    val studioSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val studioPrimaryAccent = MaterialTheme.colorScheme.primary
     val cardBg = com.example.ui.theme.themedSettingsCardColor()
     val cardBorder = com.example.ui.theme.themedSettingsBorderColor()
 
@@ -252,8 +252,8 @@ internal fun CustomisationHubContent(
                             title = com.example.util.tr("Appearance & Theme Mode"),
                             subtitle = com.example.util.tr("Dark, Light & M3 Blur"),
                             accentColor = colorful.primary,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         val isFullLightSelected = !useDynamicColors && selectedThemeId.equals("pure_white_light", ignoreCase = true)
@@ -410,7 +410,7 @@ internal fun CustomisationHubContent(
                                 text = com.example.util.tr("Brightness Mode"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(
@@ -466,7 +466,7 @@ internal fun CustomisationHubContent(
                                         Icon(
                                             imageVector = Icons.Default.BlurOn,
                                             contentDescription = null,
-                                            tint = if (materialBlurEnabled) colorful.cyan else liquidSubTextColor,
+                                            tint = if (materialBlurEnabled) colorful.cyan else studioSubTextColor,
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
@@ -474,7 +474,7 @@ internal fun CustomisationHubContent(
                                                 text = com.example.util.tr("Material 3 App Blur"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold,
-                                                color = liquidTextColor,
+                                                color = studioTextColor,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -482,7 +482,7 @@ internal fun CustomisationHubContent(
                                                 text = com.example.util.tr("Frosted translucent bars, menus & sheets"),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontSize = 11.sp,
-                                                color = liquidSubTextColor,
+                                                color = studioSubTextColor,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -519,8 +519,8 @@ internal fun CustomisationHubContent(
                                             defaultTintAlpha = 0.58f,
                                             isBlurActive = true,
                                             accentColor = colorful.cyan,
-                                            textColor = liquidTextColor,
-                                            subTextColor = liquidSubTextColor,
+                                            textColor = studioTextColor,
+                                            subTextColor = studioSubTextColor,
                                             onBlurRadiusChange = onChangeMaterialBlurRadius,
                                             onTintAlphaChange = onChangeMaterialBlurTintAlpha
                                         )
@@ -591,7 +591,7 @@ internal fun CustomisationHubContent(
                                         text = com.example.util.tr("Material You Wallpaper Colors"),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = liquidTextColor
+                                        color = studioTextColor
                                     )
                                     Text(
                                         text = if (useDynamicColors) {
@@ -601,7 +601,7 @@ internal fun CustomisationHubContent(
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         fontSize = 12.sp,
-                                        color = if (useDynamicColors) liquidPrimaryAccent else liquidSubTextColor
+                                        color = if (useDynamicColors) studioPrimaryAccent else studioSubTextColor
                                     )
                                 }
                                 Switch(
@@ -645,8 +645,8 @@ internal fun CustomisationHubContent(
                             title = com.example.util.tr("Menu Bars & UI Text Scaling"),
                             subtitle = com.example.util.tr("Bar shortcuts & global text scale"),
                             accentColor = colorful.cyan,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(
@@ -659,13 +659,13 @@ internal fun CustomisationHubContent(
                                     text = com.example.util.tr("Main Menu (Home) Bars"),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = liquidTextColor
+                                    color = studioTextColor
                                 )
                                 Text(
                                     text = "${prefs.homeTopBarActions.size} ${com.example.util.tr("top bar actions")} • ${prefs.homeBottomBarActions.size} ${com.example.util.tr("bottom bar shortcuts")}",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.sp,
-                                    color = liquidSubTextColor
+                                    color = studioSubTextColor
                                 )
                             }
                             Button(
@@ -695,13 +695,13 @@ internal fun CustomisationHubContent(
                                         text = com.example.util.tr("Workspace (Editor) Layout"),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = liquidTextColor
+                                        color = studioTextColor
                                     )
                                     Text(
                                         text = com.example.util.tr("Customize bars & panels directly on the editor canvas"),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontSize = 11.sp,
-                                        color = liquidSubTextColor
+                                        color = studioSubTextColor
                                     )
                                 }
                                 Button(
@@ -724,7 +724,7 @@ internal fun CustomisationHubContent(
                                 text = com.example.util.tr("Open a project to customize Main Editor bars & panels directly on the canvas."),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 11.sp,
-                                color = liquidSubTextColor
+                                color = studioSubTextColor
                             )
                         }
 
@@ -757,7 +757,7 @@ internal fun CustomisationHubContent(
                                         text = com.example.util.tr("Expressive Dynamic Shapes"),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = liquidTextColor
+                                        color = studioTextColor
                                     )
                                     val morphCfg = prefs.expressiveMorphConfig
                                     Text(
@@ -768,7 +768,7 @@ internal fun CustomisationHubContent(
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         fontSize = 11.sp,
-                                        color = liquidSubTextColor
+                                        color = studioSubTextColor
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -818,25 +818,25 @@ internal fun CustomisationHubContent(
                                         text = com.example.util.tr("UI Text & Control Scale"),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = liquidTextColor
+                                        color = studioTextColor
                                     )
                                     Text(
                                         text = com.example.util.tr("0.50× – 2.50× scaling (tap badge to reset)"),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontSize = 11.sp,
-                                        color = liquidSubTextColor
+                                        color = studioSubTextColor
                                     )
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = liquidPrimaryAccent.copy(alpha = 0.14f),
+                                    color = studioPrimaryAccent.copy(alpha = 0.14f),
                                     modifier = Modifier.clickable { onUpdateFontScale(1.0f) }
                                 ) {
                                     Text(
                                         text = "${String.format(Locale.US, "%.2f", prefs.uiFontScale)}× (${(prefs.uiFontScale * 100).roundToInt()}%)",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = liquidPrimaryAccent,
+                                        color = studioPrimaryAccent,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -852,8 +852,8 @@ internal fun CustomisationHubContent(
                                 valueRange = 0.5f..2.5f,
                                 steps = 39,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = liquidPrimaryAccent,
-                                    activeTrackColor = liquidPrimaryAccent,
+                                    thumbColor = studioPrimaryAccent,
+                                    activeTrackColor = studioPrimaryAccent,
                                     inactiveTrackColor = fontScaleInactiveTrack
                                 ),
                                 modifier = Modifier
@@ -906,8 +906,8 @@ internal fun CustomisationHubContent(
                             title = com.example.util.tr("Curated Studio Palettes"),
                             subtitle = "${filteredThemes.size} ${com.example.util.tr("Light & Dark themes • Tap Edit to customize any palette")}",
                             accentColor = colorful.magenta,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         // Quick Light / Dark & Blur controls directly inside Palette Gallery

@@ -682,7 +682,7 @@ private fun renderPreviewThumbnail(staged: StagedIncomingFile): Bitmap? {
                     android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
                     else -> 0f
                 }
-            }.getOrDefault(0f)
+            }.onFailure { com.example.util.AppLogger.d("IncomingShareActionDialog", "Operation failed", it) }.getOrDefault(0f)
             if (rotation != 0f) {
                 val m = android.graphics.Matrix().apply { postRotate(rotation) }
                 Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true).also {
@@ -694,5 +694,5 @@ private fun renderPreviewThumbnail(staged: StagedIncomingFile): Bitmap? {
         } else {
             null
         }
-    }.getOrNull()
+    }.onFailure { com.example.util.AppLogger.d("IncomingShareActionDialog", "Operation failed", it) }.getOrNull()
 }

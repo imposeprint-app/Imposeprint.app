@@ -140,12 +140,12 @@ internal fun AppSettingsContent(
     val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val liquidTextColor = MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val liquidPrimaryAccent = MaterialTheme.colorScheme.primary
+    val studioTextColor = MaterialTheme.colorScheme.onSurface
+    val studioSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val studioPrimaryAccent = MaterialTheme.colorScheme.primary
     val appSliderInactiveTrack = (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.22f)
-    val liquidSurfaceBg = com.example.ui.theme.themedSettingsCardColor()
-    val liquidBorderStroke = com.example.ui.theme.themedSettingsBorderColor()
+    val studioSurfaceBg = com.example.ui.theme.themedSettingsCardColor()
+    val studioBorderStroke = com.example.ui.theme.themedSettingsBorderColor()
     val haptic = LocalHapticFeedback.current
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -164,19 +164,19 @@ internal fun AppSettingsContent(
                     onBackupToFolder = onBackupToFolder,
                     onRestoreFromFolder = onRestoreFromFolder,
                     onRestoreFromFile = onRestoreFromFile,
-                    accentColor = liquidPrimaryAccent,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
-                    surfaceBg = liquidSurfaceBg,
-                    borderStroke = liquidBorderStroke
+                    accentColor = studioPrimaryAccent,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
+                    surfaceBg = studioSurfaceBg,
+                    borderStroke = studioBorderStroke
                 )
             }
 
             val languageCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("language_localization_card")
@@ -198,14 +198,14 @@ internal fun AppSettingsContent(
                                     icon = Icons.Default.Language,
                                     title = com.example.util.tr("In-App Language"),
                                     subtitle = com.example.util.tr("Changes language inside the app only"),
-                                    accentColor = liquidPrimaryAccent,
-                                    textColor = liquidTextColor,
-                                    subTextColor = liquidSubTextColor
+                                    accentColor = studioPrimaryAccent,
+                                    textColor = studioTextColor,
+                                    subTextColor = studioSubTextColor
                                 )
                             }
                             SettingsValueBadge(
                                 text = currentLocaleTag.uppercase(Locale.US),
-                                accentColor = liquidPrimaryAccent
+                                accentColor = studioPrimaryAccent
                             )
                         }
 
@@ -241,8 +241,8 @@ internal fun AppSettingsContent(
             val workspaceUnitsCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -254,8 +254,8 @@ internal fun AppSettingsContent(
                             title = com.example.util.tr("Workspace Behavior & Units"),
                             subtitle = com.example.util.tr("Ruler measurement system & background session persistence"),
                             accentColor = colorful.emerald,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(
@@ -268,13 +268,13 @@ internal fun AppSettingsContent(
                                     text = com.example.util.tr("Default Measurement Unit"),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = liquidTextColor
+                                    color = studioTextColor
                                 )
                                 Text(
                                     text = com.example.util.tr("Used across rulers, margins & bleed readouts"),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.sp,
-                                    color = liquidSubTextColor
+                                    color = studioSubTextColor
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -291,15 +291,15 @@ internal fun AppSettingsContent(
                             }
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         SettingsSwitchRow(
                             title = com.example.util.tr("Auto-Save Workspace Drafts"),
                             subtitle = com.example.util.tr("Automatically preserve imposition progress when switching apps"),
                             checked = prefs.autoDraftEnabled,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(autoDraftEnabled = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
                     }
                 }
@@ -308,8 +308,8 @@ internal fun AppSettingsContent(
             val customBarsQuickCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -321,8 +321,8 @@ internal fun AppSettingsContent(
                             title = com.example.util.tr("Custom Toolbars & UI Scale"),
                             subtitle = com.example.util.tr("Configure pinned Home & Editor bar actions and text size"),
                             accentColor = colorful.cyan,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(
@@ -367,7 +367,7 @@ internal fun AppSettingsContent(
                             Text(com.example.util.tr("Reset All Custom Bars to Default"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -378,11 +378,11 @@ internal fun AppSettingsContent(
                                 text = com.example.util.tr("UI Text & Control Scale"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             SettingsValueBadge(
                                 text = "${String.format(Locale.US, "%.2f", prefs.uiFontScale)}×",
-                                accentColor = liquidPrimaryAccent
+                                accentColor = studioPrimaryAccent
                             )
                         }
 
@@ -395,8 +395,8 @@ internal fun AppSettingsContent(
                             valueRange = 0.5f..2.5f,
                             steps = 39,
                             colors = SliderDefaults.colors(
-                                thumbColor = liquidPrimaryAccent,
-                                activeTrackColor = liquidPrimaryAccent,
+                                thumbColor = studioPrimaryAccent,
+                                activeTrackColor = studioPrimaryAccent,
                                 inactiveTrackColor = appSliderInactiveTrack
                             )
                         )
@@ -407,8 +407,8 @@ internal fun AppSettingsContent(
             val paperCostCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -420,8 +420,8 @@ internal fun AppSettingsContent(
                             title = com.example.util.tr("Paper Cost & Country Currency"),
                             subtitle = com.example.util.tr("Select your country currency & sheet cost for the Print Savings calculator"),
                             accentColor = colorful.emerald,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Text(
@@ -499,8 +499,8 @@ internal fun AppSettingsContent(
             val defaultMetadataLinkCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -512,8 +512,8 @@ internal fun AppSettingsContent(
                             title = com.example.util.tr("Default PDF Metadata"),
                             subtitle = com.example.util.tr("Pre-fill Author, Subject & Keywords on newly exported PDFs"),
                             accentColor = colorful.indigo,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
                         OutlinedButton(
                             onClick = onOpenMetadataSettings,
@@ -696,7 +696,7 @@ internal fun AppSettingsContent(
                     isPureWhite -> Color.White
                     else -> MaterialTheme.colorScheme.surfaceContainerHigh
                 },
-                border = BorderStroke(1.dp, liquidBorderStroke),
+                border = BorderStroke(1.dp, studioBorderStroke),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -725,8 +725,8 @@ internal fun AppSettingsContent(
                             .weight(1.4f)
                             .defaultMinSize(minHeight = 46.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = com.example.ui.theme.themedButtonBorder(liquidPrimaryAccent),
-                        colors = com.example.ui.theme.themedButtonColors(liquidPrimaryAccent)
+                        border = com.example.ui.theme.themedButtonBorder(studioPrimaryAccent),
+                        colors = com.example.ui.theme.themedButtonColors(studioPrimaryAccent)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))

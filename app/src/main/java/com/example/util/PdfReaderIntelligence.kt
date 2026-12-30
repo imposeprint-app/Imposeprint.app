@@ -258,7 +258,6 @@ object PdfReaderIntelligence {
                             val f = File(path)
                             if (f.exists() && f.length() > 0L) {
                                 PdfCodeOptimizer.loadDocumentLowRam(f)
-                                    ?: com.tom_roush.pdfbox.pdmodel.PDDocument()
                             } else {
                                 com.tom_roush.pdfbox.pdmodel.PDDocument()
                             }
@@ -328,7 +327,7 @@ object PdfReaderIntelligence {
         PdfOcrAndEditHelper.initIfNeeded(context)
 
         val entries = mutableListOf<DocumentOutlineEntry>()
-        val doc = PdfCodeOptimizer.loadDocumentLowRam(file) ?: return@withContext emptyList()
+        val doc = PdfCodeOptimizer.loadDocumentLowRam(file)
         try {
             val outline = doc.documentCatalog?.documentOutline ?: return@withContext emptyList()
             val pageTree = doc.pages
@@ -355,8 +354,9 @@ object PdfReaderIntelligence {
                 }
             }
             walk(outline.firstChild, 0)
-        } catch (_: Throwable) {
+        } catch (ignoredEx: Throwable) {
             // Best-effort outline extraction
+            com.example.util.AppLogger.d("PdfReaderIntelligence", "Ignored Throwable", ignoredEx)
         } finally {
             runCatching { doc.close() }.onFailure { com.example.util.AppLogger.d("PdfReaderIntelligence", "Operation failed", it) }
         }

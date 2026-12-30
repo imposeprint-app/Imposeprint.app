@@ -238,21 +238,7 @@ val Neutral50 = Color(0xFFF8F9FA)
 val PureWhite = Color(0xFFFFFFFF)
 
 // ==========================================
-// 5. Liquid OS (Fluid Glassmorphic Aesthetic)
 // ==========================================
-val LiquidOSPrimaryLight = Color(0xFF0284C7)
-val LiquidOSPrimaryDark = Color(0xFF38BDF8)
-val LiquidOSSecondaryLight = Color(0xFF0D9488)
-val LiquidOSSecondaryDark = Color(0xFF2DD4BF)
-val LiquidOSTertiaryLight = Color(0xFF6366F1)
-val LiquidOSTertiaryDark = Color(0xFF818CF8)
 
-val LiquidOSBackgroundLight = Color(0xFFF0F7FF)
-val LiquidOSSurfaceLight = Color(0xFFFFFFFF)
-val LiquidOSContainerLight = Color(0xFFE0F0FE)
 
-val LiquidOSBackgroundDark = Color(0xFF070D18)
-val LiquidOSSurfaceDark = Color(0xFF0E1726)
-val LiquidOSContainerDark = Color(0xFF152238)
-val LiquidOSContainerHighDark = Color(0xFF1E2F4C)
 

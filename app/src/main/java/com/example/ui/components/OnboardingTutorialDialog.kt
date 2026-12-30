@@ -203,7 +203,7 @@ fun OnboardingTutorialDialog(
             val blurDp = materialBlurRadius.coerceAtMost(28f).dp
             val veilColor = when {
                 isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
-                isDarkSurface -> Color(0xFF141B26).copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
+                isDarkSurface -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                 else -> MaterialTheme.colorScheme.background.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
             }
             val onboardingBlurStyle = remember(blurDp, veilColor) {
@@ -232,7 +232,7 @@ fun OnboardingTutorialDialog(
                         }
                     )
             ) {
-                if (isBlurActive && belowHazeState != null) {
+                if (isBlurActive) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -411,7 +411,7 @@ private fun OnboardingTutorialContent(
     var demoExportFilterIndex by remember { mutableIntStateOf(0) } // Step 7
 
     val cardBg = when {
-        isPureWhite -> Color(0xFFF6F7FB)
+        isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     val innerChipBg = when {

@@ -370,7 +370,7 @@ internal fun ExportExpressivePrepressPillsRow(
         ExportExpressiveOptionPill(
             text = if (isEcoTonerMode) tr("Eco Toner ON") else tr("Standard Ink"),
             isSelected = isEcoTonerMode,
-            accentTint = Color(0xFF10B981),
+            accentTint = LocalThemeColorfulPalette.current.emerald,
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggleEcoToner()
@@ -447,15 +447,15 @@ internal fun ExportExpressivePreviewControlsRow(
 
         if (!is3DPreviewMode) {
             val marksInteraction = remember { MutableInteractionSource() }
-            val marksDotColor = if (previewWithMarks) Color(0xFF22C55E) else {
+            val marksDotColor = if (previewWithMarks) colorful.emerald else {
                 primaryColor.copy(alpha = 0.55f)
             }
             val marksBg = when {
-                previewWithMarks -> Color(0xFF22C55E).copy(alpha = 0.16f)
+                previewWithMarks -> colorful.emerald.copy(alpha = 0.16f)
                 else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
             }
             val marksTextColor = when {
-                previewWithMarks -> Color(0xFF15803D)
+                previewWithMarks -> colorful.emerald.ensureWcagContrastOver(MaterialTheme.colorScheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
                 else -> MaterialTheme.colorScheme.onSurface
             }
 
@@ -469,7 +469,7 @@ internal fun ExportExpressivePreviewControlsRow(
                         width = 1.dp,
                         brush = Brush.linearGradient(
                             listOf(
-                                if (previewWithMarks) Color(0xFF22C55E).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.8f),
+                                if (previewWithMarks) colorful.emerald.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.8f),
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
                             )
                         ),
@@ -774,7 +774,7 @@ internal fun ExportExpressiveDeliveryDock(
                     ExportDockPillButton(
                         label = tr("Save As"),
                         icon = Icons.Default.FolderOpen,
-                        iconTint = Color(0xFF0284C7).ensureWcagContrastOver(pillSurfaceBg, ContrastEngine.WCAG_UI_COMPONENT_AA),
+                        iconTint = LocalThemeColorfulPalette.current.sky.ensureWcagContrastOver(pillSurfaceBg, ContrastEngine.WCAG_UI_COMPONENT_AA),
                         isPrimaryCta = false,
                         enabled = canExport,
                         height = primaryDockHeight,

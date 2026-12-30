@@ -102,10 +102,12 @@ object PrintQueueNotificationHelper {
         try {
             if (!canPostNotifications(context)) return
             NotificationManagerCompat.from(context).notify(notifId, notification)
-        } catch (_: SecurityException) {
+        } catch (ignoredEx: SecurityException) {
             // Ignored gracefully if permission was revoked concurrently
-        } catch (_: Throwable) {
+            com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Ignored SecurityException", ignoredEx)
+        } catch (ignoredEx: Throwable) {
             // Never crash on OEM notification subsystem quirks
+            com.example.util.AppLogger.d("PrintQueueNotificationHelper", "Ignored Throwable", ignoredEx)
         }
     }
 

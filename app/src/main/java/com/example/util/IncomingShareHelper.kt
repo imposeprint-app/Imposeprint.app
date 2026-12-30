@@ -197,9 +197,10 @@ object IncomingShareHelper {
                     pageCount = pageCount,
                     firstPageIsLandscape = firstPageLandscape
                 )
-            } catch (_: Throwable) {
-                // Skip unreadable/revoked URI entries without crashing the app
-            }
+            } catch (ignoredEx: Throwable) {
+            // Skip unreadable/revoked URI entries without crashing the app
+            com.example.util.AppLogger.d("IncomingShareHelper", "Ignored Throwable", ignoredEx)
+        }
         }
         return result
     }

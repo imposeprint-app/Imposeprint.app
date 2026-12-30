@@ -98,7 +98,7 @@ internal object CustomInfographicBitmapCache {
  */
 fun customInfographicFileExists(path: String?): Boolean {
     if (path.isNullOrBlank()) return false
-    return runCatching { File(path).let { it.exists() && it.isFile && it.length() > 0L } }.getOrDefault(false)
+    return runCatching { File(path).let { it.exists() && it.isFile && it.length() > 0L } }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }.getOrDefault(false)
 }
 
 /**
@@ -117,7 +117,7 @@ suspend fun importCustomInfographicImage(context: Context, uri: Uri): String? = 
                         ExifInterface.ORIENTATION_NORMAL
                     )
                 }
-            }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+            }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
         } else {
             ExifInterface.ORIENTATION_NORMAL
         }
@@ -166,11 +166,11 @@ suspend fun importCustomInfographicImage(context: Context, uri: Uri): String? = 
 
         dir.listFiles()?.forEach { file ->
             if (file.absolutePath != outFile.absolutePath) {
-                runCatching { file.delete() }
+                runCatching { file.delete() }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }
             }
         }
         outFile.absolutePath
-    }.getOrNull()
+    }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }.getOrNull()
 }
 
 private fun applyExifOrientationAndCap(source: Bitmap, orientation: Int, maxDimPx: Int): Bitmap {
@@ -200,7 +200,7 @@ private fun applyExifOrientationAndCap(source: Bitmap, orientation: Int, maxDimP
     if (matrix.isIdentity) return source
     return runCatching {
         Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
-    }.getOrDefault(source)
+    }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }.getOrDefault(source)
 }
 
 /**
@@ -215,7 +215,7 @@ fun deleteCustomInfographicImage(path: String?) {
         if (file.exists() && file.parentFile?.name == CUSTOM_BG_DIR_NAME) {
             file.delete()
         }
-    }
+    }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }
 }
 
 /**
@@ -302,7 +302,6 @@ fun PageWeaverInfographicBackdrop(
                             BackgroundInfographicStyle.SNOW -> buildSnowRenderer(size, accentA, neutralInk, isEffectiveBgDark, compactThumbnail)
                             BackgroundInfographicStyle.SPACE -> buildSpaceRenderer(size, accentA, accentB, accentC, neutralInk, compactThumbnail)
                             BackgroundInfographicStyle.LAVA_LAMP -> buildLavaLampRenderer(size, accentA, accentB, accentC, compactThumbnail)
-                            else -> ({ _ -> })
                         }
 
                         onDrawBehind {
@@ -346,7 +345,7 @@ private fun CustomImageInfographicLayer(
     modifier: Modifier = Modifier
 ) {
     val path = config.customImagePath ?: return
-    val fileStamp = remember(path) { runCatching { File(path).lastModified() }.getOrDefault(0L) }
+    val fileStamp = remember(path) { runCatching { File(path).lastModified() }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }.getOrDefault(0L) }
     val cachedImmediate = remember(path, fileStamp) { CustomInfographicBitmapCache.get(path, fileStamp) }
 
     val imageBitmap: ImageBitmap? by produceState(
@@ -374,7 +373,7 @@ private fun CustomImageInfographicLayer(
                 BitmapFactory.decodeFile(file.absolutePath, opts)?.asImageBitmap()?.also { loaded ->
                     CustomInfographicBitmapCache.put(path, fileStamp, loaded)
                 }
-            }.getOrNull()
+            }.onFailure { com.example.util.AppLogger.d("BackgroundInfographicOverlay", "Operation failed", it) }.getOrNull()
         }
     }
 

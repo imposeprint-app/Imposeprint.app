@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -833,6 +834,7 @@ private fun CropPageTitleWithSteppers(
         if (allPagesCount > 1 && onPageSelected != null) {
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(40.dp)
                     .clip(CircleShape)
                     .clickable(enabled = currentPageIndex > 0) {
@@ -860,6 +862,7 @@ private fun CropPageTitleWithSteppers(
         if (allPagesCount > 1 && onPageSelected != null) {
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(40.dp)
                     .clip(CircleShape)
                     .clickable(enabled = currentPageIndex < allPagesCount - 1) {

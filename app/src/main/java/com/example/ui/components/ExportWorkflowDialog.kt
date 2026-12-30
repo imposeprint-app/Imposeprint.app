@@ -438,24 +438,24 @@ fun ExportWorkflowDialog(
         onDismissRequest = onDismiss
     ) { _ ->
         val isM3BlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
-        val liquidTextColor = MaterialTheme.colorScheme.onSurface
-        val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-        val liquidFieldBg = when {
+        val studioTextColor = MaterialTheme.colorScheme.onSurface
+        val studioSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val studioFieldBg = when {
             isM3BlurActive -> com.example.ui.theme.themedSettingsSubCardColor()
             isPureWhite -> Color.White
             else -> MaterialTheme.colorScheme.surface
         }
-        val liquidCardBg = when {
+        val studioCardBg = when {
             isM3BlurActive -> com.example.ui.theme.themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainer)
             isPureWhite -> Color.White
             isCustomTheme -> LocalThemeCardContainer.current
             else -> MaterialTheme.colorScheme.surfaceContainer
         }
-        val liquidCardBorder = when {
+        val studioCardBorder = when {
             isPureWhite -> MaterialTheme.colorScheme.outlineVariant
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         }
-        val liquidAccentText = colorful.cyan.ensureWcagContrastOver(
+        val studioAccentText = colorful.cyan.ensureWcagContrastOver(
             background = MaterialTheme.colorScheme.surface,
             minRatio = ContrastEngine.WCAG_NORMAL_TEXT_AA
         )
@@ -550,7 +550,7 @@ fun ExportWorkflowDialog(
                                     Text(
                                         tr("No sheets generated"),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = liquidSubTextColor
+                                        color = studioSubTextColor
                                     )
                                 }
                             }
@@ -571,12 +571,12 @@ fun ExportWorkflowDialog(
                 }
 
                 val prepressFieldColors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = liquidTextColor,
-                    unfocusedTextColor = liquidTextColor,
-                    focusedContainerColor = liquidFieldBg,
-                    unfocusedContainerColor = liquidFieldBg,
+                    focusedTextColor = studioTextColor,
+                    unfocusedTextColor = studioTextColor,
+                    focusedContainerColor = studioFieldBg,
+                    unfocusedContainerColor = studioFieldBg,
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = liquidCardBorder
+                    unfocusedBorderColor = studioCardBorder
                 )
 
                 val expressivePrepressControlsContent: @Composable () -> Unit = {
@@ -597,14 +597,14 @@ fun ExportWorkflowDialog(
                                     tr("Watermark Stamp"),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = liquidTextColor
+                                    color = studioTextColor
                                 )
                                 if (watermarkPreset.isNotBlank()) {
                                     Text(
                                         "${(watermarkOpacity * 100f).roundToInt()}% • ${tr(watermarkPosition.label)}",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = liquidSubTextColor,
+                                        color = studioSubTextColor,
                                         maxLines = 1
                                     )
                                 }
@@ -641,7 +641,7 @@ fun ExportWorkflowDialog(
                                 value = watermarkPreset,
                                 onValueChange = { watermarkPreset = it },
                                 label = { Text(tr("Custom Watermark Text"), fontSize = 12.sp) },
-                                placeholder = { Text(tr("Type any custom stamp text…"), fontSize = 12.sp, color = liquidSubTextColor) },
+                                placeholder = { Text(tr("Type any custom stamp text…"), fontSize = 12.sp, color = studioSubTextColor) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(14.dp),
                                 colors = prepressFieldColors,
@@ -685,7 +685,7 @@ fun ExportWorkflowDialog(
                                             text = tr("Opacity"),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = liquidSubTextColor
+                                            color = studioSubTextColor
                                         )
                                         Slider(
                                             value = watermarkOpacity,
@@ -694,7 +694,7 @@ fun ExportWorkflowDialog(
                                             colors = SliderDefaults.colors(
                                                 thumbColor = MaterialTheme.colorScheme.primary,
                                                 activeTrackColor = MaterialTheme.colorScheme.primary,
-                                                inactiveTrackColor = liquidCardBorder
+                                                inactiveTrackColor = studioCardBorder
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
@@ -705,14 +705,14 @@ fun ExportWorkflowDialog(
                                             text = "${(watermarkOpacity * 100f).roundToInt()}%",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = liquidTextColor
+                                            color = studioTextColor
                                         )
                                     }
                                 }
                             }
                         }
 
-                        HorizontalDivider(color = liquidCardBorder.copy(alpha = 0.5f))
+                        HorizontalDivider(color = studioCardBorder.copy(alpha = 0.5f))
 
                         // 2. Print Marks, Guides & Page Labels
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -720,7 +720,7 @@ fun ExportWorkflowDialog(
                                 tr("Print Marks & Page Labels"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -792,7 +792,7 @@ fun ExportWorkflowDialog(
                             }
                         }
 
-                        HorizontalDivider(color = liquidCardBorder.copy(alpha = 0.5f))
+                        HorizontalDivider(color = studioCardBorder.copy(alpha = 0.5f))
 
                         // 3. Paper Stock & Booklet Creep
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -805,7 +805,7 @@ fun ExportWorkflowDialog(
                                     tr("Paper Stock & Creep"),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = liquidTextColor,
+                                    color = studioTextColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -814,7 +814,7 @@ fun ExportWorkflowDialog(
                                     "${"%.1f".format(Locale.US, calculatedSpineMm)}mm • ${"%.1f".format(Locale.US, calculatedCreepPt)}pt",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = liquidSubTextColor,
+                                    color = studioSubTextColor,
                                     maxLines = 1
                                 )
                             }
@@ -841,7 +841,7 @@ fun ExportWorkflowDialog(
                             }
                         }
 
-                        HorizontalDivider(color = liquidCardBorder.copy(alpha = 0.5f))
+                        HorizontalDivider(color = studioCardBorder.copy(alpha = 0.5f))
 
                         // 4. Duplex Back Alignment Offset (Full X & Y Axes + Reset)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -854,7 +854,7 @@ fun ExportWorkflowDialog(
                                     tr("Duplex Back Alignment"),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = liquidTextColor,
+                                    color = studioTextColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -867,7 +867,7 @@ fun ExportWorkflowDialog(
                                         "X ${"%.1f".format(Locale.US, duplexOffsetXMm)}mm • Y ${"%.1f".format(Locale.US, duplexOffsetYMm)}mm",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = liquidSubTextColor,
+                                        color = studioSubTextColor,
                                         maxLines = 1
                                     )
                                     if (duplexOffsetXMm != 0f || duplexOffsetYMm != 0f) {
@@ -928,7 +928,7 @@ fun ExportWorkflowDialog(
                             }
                         }
 
-                        HorizontalDivider(color = liquidCardBorder.copy(alpha = 0.5f))
+                        HorizontalDivider(color = studioCardBorder.copy(alpha = 0.5f))
 
                         // 5. Stamps, Metadata & Security (with editable QR, Approval & AES-128 Passcode fields)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -936,7 +936,7 @@ fun ExportWorkflowDialog(
                                 tr("Stamps, Privacy & Security"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1031,7 +1031,7 @@ fun ExportWorkflowDialog(
                                         value = pdfPasswordText,
                                         onValueChange = { pdfPasswordText = it },
                                         label = { Text(tr("128-Bit AES PDF Passcode"), fontSize = 12.sp) },
-                                        placeholder = { Text(tr("Enter document passcode"), fontSize = 12.sp, color = liquidSubTextColor) },
+                                        placeholder = { Text(tr("Enter document passcode"), fontSize = 12.sp, color = studioSubTextColor) },
                                         singleLine = true,
                                         shape = RoundedCornerShape(14.dp),
                                         colors = prepressFieldColors,
@@ -1049,7 +1049,7 @@ fun ExportWorkflowDialog(
                                         Text(
                                             text = passwordHint,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = liquidSubTextColor
+                                            color = studioSubTextColor
                                         )
                                     }
                                 }
@@ -1369,7 +1369,7 @@ fun ExportWorkflowDialog(
                                                     text = tr("Output Format & Customization"),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.ExtraBold,
-                                                    color = liquidTextColor
+                                                    color = studioTextColor
                                                 )
                                                 ExportFormatSelectorPanel(
                                                     selectedFormat = selectedFormat,
@@ -1437,7 +1437,7 @@ fun ExportWorkflowDialog(
                                                         text = tr("Prepress, Stamps & Security"),
                                                         style = MaterialTheme.typography.titleSmall,
                                                         fontWeight = FontWeight.ExtraBold,
-                                                        color = liquidTextColor
+                                                        color = studioTextColor
                                                     )
                                                     ExportExpressivePrepressPillsRow(
                                                         estimatedInkPercent = estimatedInkPercent,

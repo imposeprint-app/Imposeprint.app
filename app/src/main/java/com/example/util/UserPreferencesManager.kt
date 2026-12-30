@@ -288,7 +288,7 @@ class UserPreferencesManager(private val context: Context) {
     }
 
     /**
-     * Exports all app settings, theme/tonal glow configuration, and selected in-app language as formatted JSON.
+     * Exports all app settings, theme configuration, and selected in-app language as formatted JSON.
      */
     fun exportFullBackupJson(themePrefs: ThemePreferences, appLocaleTag: String): String {
         val root = JSONObject().apply {

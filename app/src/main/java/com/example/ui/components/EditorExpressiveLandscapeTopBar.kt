@@ -357,7 +357,7 @@ fun EditorExpressiveLandscapeTopBar(
                         shape = RoundedCornerShape(16.dp),
                         color = when {
                             isM3BlurLandscape -> themedSettingsSubCardColor()
-                            isPureWhite -> Color(0xFFF1F5F9)
+                            isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow
                             else -> MaterialTheme.colorScheme.surfaceContainerHighest
                         },
                         border = when {

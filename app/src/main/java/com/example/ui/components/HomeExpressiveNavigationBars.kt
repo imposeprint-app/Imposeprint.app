@@ -426,7 +426,7 @@ private fun BottomCapsuleNavItem(
                         modifier = Modifier
                             .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFDC2626))
+                            .background(MaterialTheme.colorScheme.error)
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {

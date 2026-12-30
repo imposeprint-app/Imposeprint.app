@@ -226,7 +226,7 @@ fun StudioOverlaySlot(
                 val studioBlurDp = materialBlurRadius.coerceIn(12f, 28f).dp
                 val veilColor = when {
                     isPureWhite -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = materialTintAlpha.coerceIn(0.46f, 0.80f))
-                    isDarkSurface -> Color(0xFF141B26).copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
+                    isDarkSurface -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                     else -> MaterialTheme.colorScheme.background.copy(alpha = materialTintAlpha.coerceIn(0.44f, 0.78f))
                 }
                 val fullStudioBlurStyle = remember(studioBlurDp, veilColor) {
@@ -452,13 +452,13 @@ fun FullScreenStudioDialog(
         val blurPx = LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
         androidx.compose.runtime.SideEffect {
             val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-            runCatching { dialogWindow?.setDimAmount(0f) }
+            runCatching { dialogWindow?.setDimAmount(0f) }.onFailure { com.example.util.AppLogger.d("FullScreenStudioShell", "Operation failed", it) }
             if (dialogWindow != null) {
                 runCatching {
                     val controller = androidx.core.view.WindowCompat.getInsetsController(dialogWindow, dialogView)
                     controller.isAppearanceLightStatusBars = isLightBars
                     controller.isAppearanceLightNavigationBars = isLightBars
-                }
+                }.onFailure { com.example.util.AppLogger.d("FullScreenStudioShell", "Operation failed", it) }
             }
             applyAndroid16DialogWindowBlur(
                 window = dialogWindow,

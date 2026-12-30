@@ -123,7 +123,7 @@ fun MotionAndAnimationsSettingsView(
                 Settings.Global.ANIMATOR_DURATION_SCALE,
                 1f
             ) == 0f
-        }.getOrDefault(false)
+        }.onFailure { com.example.util.AppLogger.d("MotionAndAnimationsSettingsView", "Operation failed", it) }.getOrDefault(false)
     }
 
     val cardBg = themedSettingsCardColor()

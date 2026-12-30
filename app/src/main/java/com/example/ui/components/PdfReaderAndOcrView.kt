@@ -237,9 +237,10 @@ fun PdfReaderAndOcrView(
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
-            } catch (_: Throwable) {
-                // Keep manual scan & tap-anywhere editing available even if auto-scan fails
-            } finally {
+            } catch (ignoredEx: Throwable) {
+            // Keep manual scan & tap-anywhere editing available even if auto-scan fails
+            com.example.util.AppLogger.d("PdfReaderAndOcrView", "Ignored Throwable", ignoredEx)
+        } finally {
                 isOcrScanning = false
             }
         }
@@ -866,7 +867,7 @@ fun PdfReaderAndOcrView(
                     val dialogView = androidx.compose.ui.platform.LocalView.current
                     androidx.compose.runtime.SideEffect {
                         val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-                        runCatching { dialogWindow?.setDimAmount(0f) }
+                        runCatching { dialogWindow?.setDimAmount(0f) }.onFailure { com.example.util.AppLogger.d("PdfReaderAndOcrView", "Operation failed", it) }
                         com.example.ui.theme.applyAndroid16DialogWindowBlur(
                             window = dialogWindow,
                             enabled = isM3BlurDialog,
@@ -1002,7 +1003,7 @@ fun PdfReaderAndOcrView(
                                         inkSwatches.forEach { hex ->
                                             val swatchColor = runCatching {
                                                 Color(android.graphics.Color.parseColor(hex))
-                                            }.getOrDefault(Color.Black)
+                                            }.onFailure { com.example.util.AppLogger.d("PdfReaderAndOcrView", "Operation failed", it) }.getOrDefault(Color.Black)
                                             val isSelectedHex = textColorHex.equals(hex, ignoreCase = true)
                                             Box(
                                                 modifier = Modifier
@@ -1270,7 +1271,7 @@ fun PdfReaderAndOcrView(
                                 portraitSwatches.forEach { hex ->
                                     val swatchColor = runCatching {
                                         Color(android.graphics.Color.parseColor(hex))
-                                    }.getOrDefault(Color.Black)
+                                    }.onFailure { com.example.util.AppLogger.d("PdfReaderAndOcrView", "Operation failed", it) }.getOrDefault(Color.Black)
                                     val isSelectedHex = textColorHex.equals(hex, ignoreCase = true)
                                     Box(
                                         modifier = Modifier
@@ -1622,7 +1623,7 @@ private fun DocumentCanvasView(
                                         val py = (normY * (bmp.height - 1)).roundToInt().coerceIn(0, bmp.height - 1)
                                         val argb = bmp.getPixel(px, py)
                                         String.format(java.util.Locale.US, "#%06X", argb and 0xFFFFFF)
-                                    }.getOrDefault("#FFFFFF")
+                                    }.onFailure { com.example.util.AppLogger.d("PdfReaderAndOcrView", "Operation failed", it) }.getOrDefault("#FFFFFF")
                                 } else {
                                     "#FFFFFF"
                                 }

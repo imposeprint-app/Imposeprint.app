@@ -181,9 +181,9 @@ internal fun AboutAndShortcutsContent(
     val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val liquidTextColor = MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val liquidPrimaryAccent = MaterialTheme.colorScheme.primary
+    val studioTextColor = MaterialTheme.colorScheme.onSurface
+    val studioSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val studioPrimaryAccent = MaterialTheme.colorScheme.primary
     val cardBg = com.example.ui.theme.themedSettingsCardColor()
     val cardBorder = com.example.ui.theme.themedSettingsBorderColor()
     val aboutReducedMotion = rememberIsReducedMotionEnabled()
@@ -201,7 +201,7 @@ internal fun AboutAndShortcutsContent(
         Surface(
             shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
             color = if (isPureWhite) cardBg else MaterialTheme.colorScheme.primaryContainer,
-            border = BorderStroke(1.dp, if (isPureWhite) liquidPrimaryAccent.copy(alpha = 0.45f) else Color.Transparent),
+            border = BorderStroke(1.dp, if (isPureWhite) studioPrimaryAccent.copy(alpha = 0.45f) else Color.Transparent),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -221,12 +221,12 @@ internal fun AboutAndShortcutsContent(
                             text = com.example.util.tr("ImposePrint Studio"),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (isPureWhite) liquidTextColor else MaterialTheme.colorScheme.onPrimaryContainer
+                            color = if (isPureWhite) studioTextColor else MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
                             text = com.example.util.tr("Multi-Format Imposition & Prepress Engine"),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isPureWhite) liquidSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            color = if (isPureWhite) studioSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                     }
                 }
@@ -237,7 +237,7 @@ internal fun AboutAndShortcutsContent(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = liquidPrimaryAccent.copy(alpha = 0.15f),
+                        color = studioPrimaryAccent.copy(alpha = 0.15f),
                         border = BorderStroke(1.dp, colorful.cyan.copy(alpha = 0.55f))
                     ) {
                         Text(
@@ -279,7 +279,7 @@ internal fun AboutAndShortcutsContent(
                 Text(
                     text = com.example.util.tr("Developed through AI via Google AI Studio from human-provided prompts. Not manually hand-coded; correctness and security are not guaranteed."),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isPureWhite) liquidSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    color = if (isPureWhite) studioSubTextColor else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                     lineHeight = 17.sp
                 )
             }
@@ -325,7 +325,7 @@ internal fun AboutAndShortcutsContent(
                                 text = com.example.util.tr("Software Update Center"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             Text(
                                 text = if (activeChannel == UpdateChannel.BETA) {
@@ -400,8 +400,8 @@ internal fun AboutAndShortcutsContent(
                         showDocumentationSheet = true
                     },
                     accentColor = colorful.cyan,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
                     bgColor = cardBg,
                     borderColor = cardBorder,
                     isHorizontal = true,
@@ -413,8 +413,8 @@ internal fun AboutAndShortcutsContent(
                     subtitle = "${InAppUpdaterManager.CURRENT_APP_VERSION_DISPLAY} & ${com.example.util.tr("Commits")}",
                     onClick = { showWhatsNewDialog = true },
                     accentColor = colorful.amber,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
                     bgColor = cardBg,
                     borderColor = cardBorder,
                     isHorizontal = true,
@@ -429,8 +429,8 @@ internal fun AboutAndShortcutsContent(
                         showDocumentationSheet = true
                     },
                     accentColor = colorful.violet,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
                     bgColor = cardBg,
                     borderColor = cardBorder,
                     isHorizontal = true,
@@ -451,8 +451,8 @@ internal fun AboutAndShortcutsContent(
                         showDocumentationSheet = true
                     },
                     accentColor = colorful.cyan,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
                     bgColor = cardBg,
                     borderColor = cardBorder,
                     modifier = Modifier.weight(1f)
@@ -463,8 +463,8 @@ internal fun AboutAndShortcutsContent(
                     subtitle = "${InAppUpdaterManager.CURRENT_APP_VERSION_DISPLAY} & ${com.example.util.tr("Commits")}",
                     onClick = { showWhatsNewDialog = true },
                     accentColor = colorful.amber,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
                     bgColor = cardBg,
                     borderColor = cardBorder,
                     modifier = Modifier.weight(1f)
@@ -478,8 +478,8 @@ internal fun AboutAndShortcutsContent(
                         showDocumentationSheet = true
                     },
                     accentColor = colorful.violet,
-                    textColor = liquidTextColor,
-                    subTextColor = liquidSubTextColor,
+                    textColor = studioTextColor,
+                    subTextColor = studioSubTextColor,
                     bgColor = cardBg,
                     borderColor = cardBorder,
                     modifier = Modifier.weight(1f)
@@ -514,8 +514,8 @@ internal fun AboutAndShortcutsContent(
                             title = com.example.util.tr("Hardware Keyboard Shortcuts"),
                             subtitle = com.example.util.tr("Tablet, Chromebook & desktop keyboard bindings"),
                             accentColor = colorful.magenta,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
                     }
                     Surface(
@@ -561,7 +561,7 @@ internal fun AboutAndShortcutsContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(action, style = MaterialTheme.typography.bodySmall, color = liquidTextColor, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                                Text(action, style = MaterialTheme.typography.bodySmall, color = studioTextColor, modifier = Modifier.weight(1f).padding(end = 8.dp))
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
                                     color = colorful.magenta.copy(alpha = 0.14f)
@@ -613,12 +613,12 @@ internal fun AboutAndShortcutsContent(
                                 text = com.example.util.tr("Interactive Guide with Impo"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             Text(
                                 text = com.example.util.tr("Replay the 8-step app guide with Impo or run the live Sample workspace tour"),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = liquidSubTextColor
+                                color = studioSubTextColor
                             )
                         }
                     }

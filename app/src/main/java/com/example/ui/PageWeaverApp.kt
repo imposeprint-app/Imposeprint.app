@@ -199,8 +199,8 @@ fun PageWeaverApp(
     fun extractScannedUris(intent: android.content.Intent?): List<Uri> {
         if (intent == null) return emptyList()
         val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(intent)
-        val pageUris = runCatching { scanResult?.pages?.mapNotNull { it.imageUri } }.getOrNull().orEmpty()
-        val pdfUri = runCatching { scanResult?.pdf?.uri }.getOrNull()
+        val pageUris = runCatching { scanResult?.pages?.mapNotNull { it.imageUri } }.onFailure { com.example.util.AppLogger.d("PageWeaverApp", "Operation failed", it) }.getOrNull().orEmpty()
+        val pdfUri = runCatching { scanResult?.pdf?.uri }.onFailure { com.example.util.AppLogger.d("PageWeaverApp", "Operation failed", it) }.getOrNull()
         return when {
             pageUris.isNotEmpty() -> pageUris
             pdfUri != null -> listOf(pdfUri)
@@ -260,7 +260,7 @@ fun PageWeaverApp(
                 if (rawUris.isNotEmpty()) {
                     smartCopyCameraUris = smartCopyCameraUris + rawUris
                 }
-            }
+            }.onFailure { com.example.util.AppLogger.d("PageWeaverApp", "Operation failed", it) }
         }
     }
 
@@ -421,7 +421,7 @@ fun PageWeaverApp(
                             launchSingleTop = true
                         }
                     }
-                }
+                }.onFailure { com.example.util.AppLogger.d("PageWeaverApp", "Operation failed", it) }
             }
         }
 

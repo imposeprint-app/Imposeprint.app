@@ -141,12 +141,12 @@ internal fun ImpositionSettingsContent(
     val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val liquidTextColor = MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val liquidPrimaryAccent = MaterialTheme.colorScheme.primary
+    val studioTextColor = MaterialTheme.colorScheme.onSurface
+    val studioSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val studioPrimaryAccent = MaterialTheme.colorScheme.primary
     val impositionSliderInactiveTrack = (MaterialTheme.colorScheme.onSurface).copy(alpha = 0.22f)
-    val liquidSurfaceBg = com.example.ui.theme.themedSettingsCardColor()
-    val liquidBorderStroke = com.example.ui.theme.themedSettingsBorderColor()
+    val studioSurfaceBg = com.example.ui.theme.themedSettingsCardColor()
+    val studioBorderStroke = com.example.ui.theme.themedSettingsBorderColor()
     val haptic = LocalHapticFeedback.current
 
     var activeSectionFilter by remember(initialSection) { mutableIntStateOf(initialSection.coerceIn(0, 4)) }
@@ -189,7 +189,7 @@ internal fun ImpositionSettingsContent(
                 }
             }
 
-            HorizontalDivider(color = liquidBorderStroke.copy(alpha = 0.55f), thickness = 0.8.dp)
+            HorizontalDivider(color = studioBorderStroke.copy(alpha = 0.55f), thickness = 0.8.dp)
         }
 
         // Scrollable Imposition Settings Cards
@@ -207,7 +207,7 @@ internal fun ImpositionSettingsContent(
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_imposition_live_schematic_card")
@@ -226,20 +226,20 @@ internal fun ImpositionSettingsContent(
                                 text = com.example.util.tr("Live Default Sheet Schematic"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             Text(
                                 text = "${prefs.defaultPaperSize.name} • ${com.example.util.tr(prefs.defaultOrientation.label)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidPrimaryAccent
+                                color = studioPrimaryAccent
                             )
                         }
 
                         LiveSheetSchematicCanvas(
                             config = liveDefaultConfig,
                             pageCount = 8,
-                            accent = liquidPrimaryAccent,
+                            accent = studioPrimaryAccent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(152.dp)
@@ -275,8 +275,8 @@ internal fun ImpositionSettingsContent(
             val sheetLayoutCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -288,8 +288,8 @@ internal fun ImpositionSettingsContent(
                             title = com.example.util.tr("1-Tap Prepress Preset Profiles"),
                             subtitle = com.example.util.tr("Quickly load industry-standard booklet, card, zine & handout defaults"),
                             accentColor = colorful.magenta,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(
@@ -322,22 +322,22 @@ internal fun ImpositionSettingsContent(
                                     label = {
                                         Column(modifier = Modifier.padding(vertical = 4.dp)) {
                                             Text(com.example.util.tr(preset.name), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                            Text(com.example.util.tr(preset.subtitle), fontSize = 10.sp, color = liquidSubTextColor)
+                                            Text(com.example.util.tr(preset.subtitle), fontSize = 10.sp, color = studioSubTextColor)
                                         }
                                     }
                                 )
                             }
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         SettingsSectionHeader(
                             icon = Icons.Default.GridView,
                             title = com.example.util.tr("Default Sheet & Imposition Layout"),
                             subtitle = com.example.util.tr("Standard N-up grid, folding order, paper size & orientation for new projects"),
                             accentColor = colorful.cyan,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Text(com.example.util.tr("Grid Layout Mode"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colorful.cyan)
@@ -361,7 +361,7 @@ internal fun ImpositionSettingsContent(
                             }
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         Text(com.example.util.tr("Ordering & Folding Scheme"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colorful.indigo)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -373,7 +373,7 @@ internal fun ImpositionSettingsContent(
                                     label = "order_scheme_bg_${order.name}"
                                 )
                                 val orderBorder by animateColorAsState(
-                                    targetValue = if (isSelected) colorful.indigo else liquidBorderStroke,
+                                    targetValue = if (isSelected) colorful.indigo else studioBorderStroke,
                                     animationSpec = ExpressiveMotion.effects,
                                     label = "order_scheme_border_${order.name}"
                                 )
@@ -405,12 +405,12 @@ internal fun ImpositionSettingsContent(
                                                 else -> Icons.Default.Layers
                                             },
                                             contentDescription = null,
-                                            tint = if (isSelected) colorful.indigo else liquidSubTextColor,
+                                            tint = if (isSelected) colorful.indigo else studioSubTextColor,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(com.example.util.tr(order.label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = liquidTextColor)
-                                            Text(com.example.util.tr(order.description), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp, color = liquidSubTextColor)
+                                            Text(com.example.util.tr(order.label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = studioTextColor)
+                                            Text(com.example.util.tr(order.description), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp, color = studioSubTextColor)
                                         }
                                         AnimatedVisibility(
                                             visible = isSelected,
@@ -429,7 +429,7 @@ internal fun ImpositionSettingsContent(
                             }
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         Text(com.example.util.tr("Paper Stock & Orientation"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colorful.emerald)
                         LazyRow(
@@ -472,8 +472,8 @@ internal fun ImpositionSettingsContent(
             val marginsGutterCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -485,8 +485,8 @@ internal fun ImpositionSettingsContent(
                             title = com.example.util.tr("Sheet Margins & Gutter Spacing"),
                             subtitle = com.example.util.tr("Outer non-printable border & inner spacing between imposed cells"),
                             accentColor = colorful.cyan,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         SettingsSwitchRow(
@@ -494,36 +494,36 @@ internal fun ImpositionSettingsContent(
                             subtitle = com.example.util.tr("Renders a subtle frame around the printable sheet area"),
                             checked = prefs.defaultDrawMargins,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultDrawMargins = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(com.example.util.tr("Outer Sheet Margin"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = liquidTextColor)
-                            SettingsValueBadge("${prefs.defaultMarginPt.roundToInt()} pt", liquidPrimaryAccent)
+                            Text(com.example.util.tr("Outer Sheet Margin"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = studioTextColor)
+                            SettingsValueBadge("${prefs.defaultMarginPt.roundToInt()} pt", studioPrimaryAccent)
                         }
                         Slider(
                             value = prefs.defaultMarginPt,
                             onValueChange = { onUpdatePrefs(prefs.copy(defaultMarginPt = it)) },
                             valueRange = 0f..72f,
                             colors = SliderDefaults.colors(
-                                thumbColor = liquidPrimaryAccent,
-                                activeTrackColor = liquidPrimaryAccent,
+                                thumbColor = studioPrimaryAccent,
+                                activeTrackColor = studioPrimaryAccent,
                                 inactiveTrackColor = impositionSliderInactiveTrack
                             )
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(com.example.util.tr("Inter-Page Gutter Spacing"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = liquidTextColor)
-                            SettingsValueBadge("${prefs.defaultSpacingPt.roundToInt()} pt", liquidPrimaryAccent)
+                            Text(com.example.util.tr("Inter-Page Gutter Spacing"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = studioTextColor)
+                            SettingsValueBadge("${prefs.defaultSpacingPt.roundToInt()} pt", studioPrimaryAccent)
                         }
                         Slider(
                             value = prefs.defaultSpacingPt,
                             onValueChange = { onUpdatePrefs(prefs.copy(defaultSpacingPt = it)) },
                             valueRange = 0f..48f,
                             colors = SliderDefaults.colors(
-                                thumbColor = liquidPrimaryAccent,
-                                activeTrackColor = liquidPrimaryAccent,
+                                thumbColor = studioPrimaryAccent,
+                                activeTrackColor = studioPrimaryAccent,
                                 inactiveTrackColor = impositionSliderInactiveTrack
                             )
                         )
@@ -535,8 +535,8 @@ internal fun ImpositionSettingsContent(
             val bleedMarksCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -548,8 +548,8 @@ internal fun ImpositionSettingsContent(
                             title = com.example.util.tr("Bleed, Safe Zone & Trim Marks"),
                             subtitle = com.example.util.tr("Prepress guillotine cut lines, bleed extension, CAD marks & page badges"),
                             accentColor = colorful.magenta,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         SettingsSwitchRow(
@@ -557,8 +557,8 @@ internal fun ImpositionSettingsContent(
                             subtitle = com.example.util.tr("Draws trim marks between adjacent cells"),
                             checked = prefs.defaultShowCutLines,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultShowCutLines = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         AnimatedVisibility(
@@ -568,56 +568,56 @@ internal fun ImpositionSettingsContent(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = liquidPrimaryAccent.copy(alpha = 0.08f),
-                                border = BorderStroke(1.dp, liquidBorderStroke),
+                                color = studioPrimaryAccent.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, studioBorderStroke),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(com.example.util.tr("CAD Crop Mark Geometry"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = liquidPrimaryAccent)
+                                    Text(com.example.util.tr("CAD Crop Mark Geometry"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = studioPrimaryAccent)
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(com.example.util.tr("Mark Offset from Trim Corner"), style = MaterialTheme.typography.bodySmall, color = liquidTextColor)
-                                        SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultCropMarkOffsetPt)} pt", liquidPrimaryAccent)
+                                        Text(com.example.util.tr("Mark Offset from Trim Corner"), style = MaterialTheme.typography.bodySmall, color = studioTextColor)
+                                        SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultCropMarkOffsetPt)} pt", studioPrimaryAccent)
                                     }
                                     Slider(
                                         value = prefs.defaultCropMarkOffsetPt.coerceIn(0f, 18f),
                                         onValueChange = { onUpdatePrefs(prefs.copy(defaultCropMarkOffsetPt = it)) },
                                         valueRange = 0f..18f,
                                         colors = SliderDefaults.colors(
-                                            thumbColor = liquidPrimaryAccent,
-                                            activeTrackColor = liquidPrimaryAccent,
+                                            thumbColor = studioPrimaryAccent,
+                                            activeTrackColor = studioPrimaryAccent,
                                             inactiveTrackColor = impositionSliderInactiveTrack
                                         )
                                     )
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(com.example.util.tr("Crop Mark Line Length"), style = MaterialTheme.typography.bodySmall, color = liquidTextColor)
-                                        SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultCropMarkLengthPt)} pt", liquidPrimaryAccent)
+                                        Text(com.example.util.tr("Crop Mark Line Length"), style = MaterialTheme.typography.bodySmall, color = studioTextColor)
+                                        SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultCropMarkLengthPt)} pt", studioPrimaryAccent)
                                     }
                                     Slider(
                                         value = prefs.defaultCropMarkLengthPt.coerceIn(4f, 36f),
                                         onValueChange = { onUpdatePrefs(prefs.copy(defaultCropMarkLengthPt = it)) },
                                         valueRange = 4f..36f,
                                         colors = SliderDefaults.colors(
-                                            thumbColor = liquidPrimaryAccent,
-                                            activeTrackColor = liquidPrimaryAccent,
+                                            thumbColor = studioPrimaryAccent,
+                                            activeTrackColor = studioPrimaryAccent,
                                             inactiveTrackColor = impositionSliderInactiveTrack
                                         )
                                     )
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(com.example.util.tr("Hairline Stroke Weight"), style = MaterialTheme.typography.bodySmall, color = liquidTextColor)
-                                        SettingsValueBadge("${String.format(Locale.US, "%.2f", prefs.defaultCropMarkWeightPt)} pt", liquidPrimaryAccent)
+                                        Text(com.example.util.tr("Hairline Stroke Weight"), style = MaterialTheme.typography.bodySmall, color = studioTextColor)
+                                        SettingsValueBadge("${String.format(Locale.US, "%.2f", prefs.defaultCropMarkWeightPt)} pt", studioPrimaryAccent)
                                     }
                                     Slider(
                                         value = prefs.defaultCropMarkWeightPt.coerceIn(0.25f, 3.0f),
                                         onValueChange = { onUpdatePrefs(prefs.copy(defaultCropMarkWeightPt = it)) },
                                         valueRange = 0.25f..3.0f,
                                         colors = SliderDefaults.colors(
-                                            thumbColor = liquidPrimaryAccent,
-                                            activeTrackColor = liquidPrimaryAccent,
+                                            thumbColor = studioPrimaryAccent,
+                                            activeTrackColor = studioPrimaryAccent,
                                             inactiveTrackColor = impositionSliderInactiveTrack
                                         )
                                     )
@@ -630,21 +630,21 @@ internal fun ImpositionSettingsContent(
                             subtitle = com.example.util.tr("Displays magenta outer bleed boundary"),
                             checked = prefs.defaultShowBleedGuide,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultShowBleedGuide = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(com.example.util.tr("Bleed Extension Width"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = liquidTextColor)
-                            SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultBleedPt)} pt", liquidPrimaryAccent)
+                            Text(com.example.util.tr("Bleed Extension Width"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = studioTextColor)
+                            SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultBleedPt)} pt", studioPrimaryAccent)
                         }
                         Slider(
                             value = prefs.defaultBleedPt.coerceIn(0f, 24f),
                             onValueChange = { onUpdatePrefs(prefs.copy(defaultBleedPt = it)) },
                             valueRange = 0f..24f,
                             colors = SliderDefaults.colors(
-                                thumbColor = liquidPrimaryAccent,
-                                activeTrackColor = liquidPrimaryAccent,
+                                thumbColor = studioPrimaryAccent,
+                                activeTrackColor = studioPrimaryAccent,
                                 inactiveTrackColor = impositionSliderInactiveTrack
                             )
                         )
@@ -654,34 +654,34 @@ internal fun ImpositionSettingsContent(
                             subtitle = com.example.util.tr("Highlights inner printable safe margin"),
                             checked = prefs.defaultShowSafeZoneGuide,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultShowSafeZoneGuide = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(com.example.util.tr("Inner Safe Zone Margin"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = liquidTextColor)
-                            SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultSafeMarginPt)} pt", liquidPrimaryAccent)
+                            Text(com.example.util.tr("Inner Safe Zone Margin"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = studioTextColor)
+                            SettingsValueBadge("${String.format(Locale.US, "%.1f", prefs.defaultSafeMarginPt)} pt", studioPrimaryAccent)
                         }
                         Slider(
                             value = prefs.defaultSafeMarginPt.coerceIn(0f, 36f),
                             onValueChange = { onUpdatePrefs(prefs.copy(defaultSafeMarginPt = it)) },
                             valueRange = 0f..36f,
                             colors = SliderDefaults.colors(
-                                thumbColor = liquidPrimaryAccent,
-                                activeTrackColor = liquidPrimaryAccent,
+                                thumbColor = studioPrimaryAccent,
+                                activeTrackColor = studioPrimaryAccent,
                                 inactiveTrackColor = impositionSliderInactiveTrack
                             )
                         )
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         SettingsSwitchRow(
                             title = com.example.util.tr("Stamp Sheet Page Numbers"),
                             subtitle = com.example.util.tr("Print sheet folio numbers in the bottom margin"),
                             checked = prefs.defaultShowSheetPageNumbers,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultShowSheetPageNumbers = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         SettingsSwitchRow(
@@ -689,8 +689,8 @@ internal fun ImpositionSettingsContent(
                             subtitle = com.example.util.tr("Display source page index on workspace preview cells"),
                             checked = prefs.defaultShowOriginalBadge,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultShowOriginalBadge = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
                     }
                 }
@@ -700,8 +700,8 @@ internal fun ImpositionSettingsContent(
             val oddSlugWatermarkCard: @Composable () -> Unit = {
                 Surface(
                     shape = dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape(18.dp),
-                    color = liquidSurfaceBg,
-                    border = BorderStroke(1.dp, liquidBorderStroke),
+                    color = studioSurfaceBg,
+                    border = BorderStroke(1.dp, studioBorderStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -713,8 +713,8 @@ internal fun ImpositionSettingsContent(
                             title = com.example.util.tr("Odd Final Page, Slug & Watermark"),
                             subtitle = com.example.util.tr("Leftover final page cell expansion, job metadata slug & global watermark"),
                             accentColor = colorful.amber,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         SettingsSwitchRow(
@@ -722,8 +722,8 @@ internal fun ImpositionSettingsContent(
                             subtitle = com.example.util.tr("Stretches a leftover final page across remaining cells"),
                             checked = prefs.defaultExpandOddFinalPage,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultExpandOddFinalPage = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor,
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor,
                             switchTestTag = "switch_expand_odd_page"
                         )
 
@@ -737,30 +737,30 @@ internal fun ImpositionSettingsContent(
                                 subtitle = com.example.util.tr("Rotates the leftover page to maximize aspect fit"),
                                 checked = prefs.defaultRotateExpandedOddPage,
                                 onCheckedChange = { onUpdatePrefs(prefs.copy(defaultRotateExpandedOddPage = it)) },
-                                textColor = liquidTextColor,
-                                subTextColor = liquidSubTextColor,
+                                textColor = studioTextColor,
+                                subTextColor = studioSubTextColor,
                                 switchTestTag = "switch_rotate_odd_page"
                             )
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         SettingsSwitchRow(
                             title = com.example.util.tr("Print Job Control Slug"),
                             subtitle = com.example.util.tr("Stamp job metadata & timestamp in outer trim margin"),
                             checked = prefs.defaultShowPrinterSlug,
                             onCheckedChange = { onUpdatePrefs(prefs.copy(defaultShowPrinterSlug = it)) },
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         Text(
                             text = com.example.util.tr("Default Sheet Watermark Stamp"),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = liquidTextColor
+                            color = studioTextColor
                         )
                         OutlinedTextField(
                             value = prefs.defaultWatermarkText,
@@ -796,23 +796,23 @@ internal fun ImpositionSettingsContent(
                                 }
 
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(com.example.util.tr("Watermark Opacity"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = liquidTextColor)
-                                    SettingsValueBadge("${(prefs.defaultWatermarkOpacity * 100).roundToInt()}%", liquidPrimaryAccent)
+                                    Text(com.example.util.tr("Watermark Opacity"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = studioTextColor)
+                                    SettingsValueBadge("${(prefs.defaultWatermarkOpacity * 100).roundToInt()}%", studioPrimaryAccent)
                                 }
                                 Slider(
                                     value = prefs.defaultWatermarkOpacity.coerceIn(0.05f, 0.80f),
                                     onValueChange = { onUpdatePrefs(prefs.copy(defaultWatermarkOpacity = it)) },
                                     valueRange = 0.05f..0.80f,
                                     colors = SliderDefaults.colors(
-                                        thumbColor = liquidPrimaryAccent,
-                                        activeTrackColor = liquidPrimaryAccent,
+                                        thumbColor = studioPrimaryAccent,
+                                        activeTrackColor = studioPrimaryAccent,
                                         inactiveTrackColor = impositionSliderInactiveTrack
                                     )
                                 )
                             }
                         }
 
-                        HorizontalDivider(color = liquidBorderStroke)
+                        HorizontalDivider(color = studioBorderStroke)
 
                         SettingsSectionHeader(
                             icon = Icons.Default.Description,
@@ -823,8 +823,8 @@ internal fun ImpositionSettingsContent(
                                 com.example.util.tr("Define Title, Author, Subject & Keywords embedded into generated PDFs")
                             },
                             accentColor = colorful.indigo,
-                            textColor = liquidTextColor,
-                            subTextColor = liquidSubTextColor
+                            textColor = studioTextColor,
+                            subTextColor = studioSubTextColor
                         )
 
                         Button(
@@ -922,7 +922,7 @@ internal fun ImpositionSettingsContent(
                 isPureWhite -> Color.White
                 else -> MaterialTheme.colorScheme.surfaceContainerHigh
             },
-            border = BorderStroke(1.dp, liquidBorderStroke),
+            border = BorderStroke(1.dp, studioBorderStroke),
             modifier = Modifier.fillMaxWidth()
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -938,7 +938,7 @@ internal fun ImpositionSettingsContent(
                             text = com.example.util.tr("Also apply to:"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = liquidSubTextColor
+                            color = studioSubTextColor
                         )
                         if (hasCurrentProject) {
                             FilterChip(
@@ -999,8 +999,8 @@ internal fun ImpositionSettingsContent(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 46.dp),
                             shape = RoundedCornerShape(12.dp),
-                            border = com.example.ui.theme.themedButtonBorder(liquidPrimaryAccent),
-                            colors = com.example.ui.theme.themedButtonColors(liquidPrimaryAccent)
+                            border = com.example.ui.theme.themedButtonBorder(studioPrimaryAccent),
+                            colors = com.example.ui.theme.themedButtonColors(studioPrimaryAccent)
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1042,8 +1042,8 @@ internal fun ImpositionSettingsContent(
                                     .weight(1.4f)
                                     .defaultMinSize(minHeight = 46.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                border = com.example.ui.theme.themedButtonBorder(liquidPrimaryAccent),
-                                colors = com.example.ui.theme.themedButtonColors(liquidPrimaryAccent)
+                                border = com.example.ui.theme.themedButtonBorder(studioPrimaryAccent),
+                                colors = com.example.ui.theme.themedButtonColors(studioPrimaryAccent)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))

@@ -104,6 +104,54 @@ data class VersionReleaseInfo(
 
 val RELEASE_HISTORY = listOf(
     VersionReleaseInfo(
+        versionTag = "v0.98",
+        releaseTitle = "ImposePrint v0.98 Stable",
+        badge = "STABLE • v0.98",
+        summary = "Stable v0.98 release completing the studio cleanup, FileProvider path and localization alignment, full runCatching/catch AppLogger instrumentation, zero Kotlin compiler warnings, 48dp touch-target accessibility fixes, modularized editor/print/ViewModel files, and theme-token chrome polish",
+        commits = listOf(
+            ReleaseCommit(
+                hash = "c980d40",
+                scope = "release",
+                message = "chore(release): promote to v0.98 stable (versionCode 21) and refresh release notes, docs & updater tests"
+            ),
+            ReleaseCommit(
+                hash = "c980c30",
+                scope = "quality",
+                message = "fix(audit): resolve all 19 Kotlin compiler warnings, remove 14 duplicate imports, enforce 48dp touch targets, and exclude ImposePrint/ from backups"
+            ),
+            ReleaseCommit(
+                hash = "c980b20",
+                scope = "cleanup",
+                message = "refactor(ui): remove leftover legacy theme names and unused Color constants, replace 42 chrome hex literals with theme tokens, and split oversized ViewModel/Editor/Print files"
+            ),
+            ReleaseCommit(
+                hash = "c980a10",
+                scope = "hardening",
+                message = "fix(storage): align FileProvider scanned_pages and ImposePrint paths, update translated Google ML Kit strings, and log all silent runCatching/catch blocks via AppLogger"
+            )
+        ),
+        features = listOf(
+            ReleaseFeature(
+                title = "Zero Warnings & Full Audit Pass",
+                description = "Eliminated all Kotlin compiler warnings (deprecated APIs, AutoMirrored icons, redundant checks, and unreachable branches), removed duplicate imports, and enforced 48dp touch targets on remaining crop and scanner controls.",
+                icon = Icons.Default.AutoAwesome,
+                isNew = true
+            ),
+            ReleaseFeature(
+                title = "Modular Architecture & Theme Tokens",
+                description = "Split PageWeaverViewModel, PdfEditorScreen, and PrintStationDialog below 2,500 lines, removed leftover legacy theme identifiers and dead Color constants, and moved generic UI chrome colors to Material 3 theme tokens.",
+                icon = Icons.Default.Layers,
+                isNew = true
+            ),
+            ReleaseFeature(
+                title = "Storage, Logging & Backup Hardening",
+                description = "Aligned FileProvider paths for scanned pages and internal export fallbacks, excluded ImposePrint/ from Auto Backup, aligned translated Google ML Kit labels, and logged every previously silent runCatching/catch path through AppLogger.",
+                icon = Icons.Default.Tune,
+                isNew = true
+            )
+        )
+    ),
+    VersionReleaseInfo(
         versionTag = "v0.97.2-beta",
         releaseTitle = "ImposePrint v0.97.2 Beta",
         badge = "BETA • v0.97.2",
@@ -1183,7 +1231,7 @@ fun WhatsNewDialog(
         ) {
             FullScreenStudioTopBar(
                 title = tr("Release Notes & Commits"),
-                subtitle = tr("Sequential release history (0.01 → 0.97.2-beta) & commit log"),
+                subtitle = tr("Sequential release history (0.01 → 0.98) & commit log"),
                 navigationIcon = Icons.Default.Close,
                 navigationContentDescription = tr("Close"),
                 onNavigateBack = dismissAnimated,

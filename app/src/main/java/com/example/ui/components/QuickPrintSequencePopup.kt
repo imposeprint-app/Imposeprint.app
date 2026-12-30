@@ -132,7 +132,7 @@ fun QuickPrintSequencePopup(
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     val innerTileBg = when {
-        isPureWhite -> if (isM3BlurActive) Color.White.copy(alpha = 0.72f) else Color(0xFFF6F8FC)
+        isPureWhite -> if (isM3BlurActive) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surfaceContainerLow
         else -> themedCardContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest)
     }
     val titleColor = when {
@@ -552,7 +552,7 @@ fun QuickPrintSequencePopup(
         val blurPx = LocalMaterialBlurRadius.current.toInt().coerceIn(12, 48)
         androidx.compose.runtime.SideEffect {
             val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-            runCatching { dialogWindow?.setDimAmount(0f) }
+            runCatching { dialogWindow?.setDimAmount(0f) }.onFailure { com.example.util.AppLogger.d("QuickPrintSequencePopup", "Operation failed", it) }
             applyAndroid16DialogWindowBlur(
                 window = dialogWindow,
                 enabled = materialBlurEnabled,

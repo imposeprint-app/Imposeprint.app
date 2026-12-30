@@ -77,7 +77,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -375,7 +375,7 @@ fun PrintStationDialog(
     var activePreset by remember(draftKey) {
         mutableStateOf(
             if (useSaved) {
-                runCatching { PrintStationPreset.valueOf(effectiveSaved.presetId) }
+                runCatching { PrintStationPreset.valueOf(effectiveSaved.presetId) }.onFailure { com.example.util.AppLogger.d("PrintStationDialog", "Operation failed", it) }
                     .getOrDefault(PrintStationPreset.PRINT_MASTER)
             } else {
                 when {
@@ -401,7 +401,7 @@ fun PrintStationDialog(
     var duplexEdge by remember(draftKey) {
         mutableStateOf(
             if (useSaved) {
-                runCatching { PrintStationDuplexMode.valueOf(effectiveSaved.duplexEdgeName) }
+                runCatching { PrintStationDuplexMode.valueOf(effectiveSaved.duplexEdgeName) }.onFailure { com.example.util.AppLogger.d("PrintStationDialog", "Operation failed", it) }
                     .getOrDefault(PrintStationDuplexMode.LONG_EDGE)
                     .let { if (it == PrintStationDuplexMode.SIMPLEX) PrintStationDuplexMode.LONG_EDGE else it }
             } else if (config.impositionOrder == ImpositionOrder.BOOKLET) {
@@ -432,7 +432,7 @@ fun PrintStationDialog(
     var selectedFilter by remember(draftKey) {
         mutableStateOf(
             if (useSaved && initialFilter == SheetExportFilter.ALL) {
-                runCatching { SheetExportFilter.valueOf(effectiveSaved.sheetFilterName) }
+                runCatching { SheetExportFilter.valueOf(effectiveSaved.sheetFilterName) }.onFailure { com.example.util.AppLogger.d("PrintStationDialog", "Operation failed", it) }
                     .getOrDefault(initialFilter)
             } else {
                 initialFilter
@@ -1416,7 +1416,7 @@ fun PrintStationDialog(
                                                             else -> tr("Select Printer")
                                                         },
                                                         palette = palette,
-                                                        leadingIcon = if (selectedPrinter.isSystemPluginBackend) Icons.Default.Print else Icons.Default.Send,
+                                                        leadingIcon = if (selectedPrinter.isSystemPluginBackend) Icons.Default.Print else Icons.AutoMirrored.Filled.Send,
                                                         onClick = {
                                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                             currentRoute = PrintStationRoute.PRINTERS
@@ -2109,195 +2109,23 @@ fun PrintStationDialog(
                                         // TAB 3: QUEUE (Live Print Jobs · Reprint · Cancel)
                                         // =====================================================
                                         PrintOptionsTab.QUEUE -> {
-                                            val hasClearable = jobs.any {
-                                                it.status == PrintStationJobStatus.COMPLETED ||
-                                                    it.status == PrintStationJobStatus.CANCELED ||
-                                                    it.status == PrintStationJobStatus.FAILED
-                                            }
-                                            if (hasClearable) {
-                                                item(key = "inline_queue_clear_row") {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text(
-                                                            text = if (jobs.size == 1) {
-                                                                "1 ${tr("job in history")}"
-                                                            } else {
-                                                                "${jobs.size} ${tr("jobs in history")}"
-                                                            },
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            color = palette.secondaryText
-                                                        )
-                                                        Surface(
-                                                            onClick = { PrintStationManager.clearCompletedJobs(context) },
-                                                            shape = CircleShape,
-                                                            color = palette.accentContainer,
-                                                            modifier = Modifier
-                                                                .minimumInteractiveComponentSize()
-                                                                .testTag("print_station_clear_completed_button")
-                                                        ) {
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.DeleteSweep,
-                                                                    contentDescription = null,
-                                                                    tint = palette.accent,
-                                                                    modifier = Modifier.size(15.dp)
-                                                                )
-                                                                Text(
-                                                                    text = tr("Clear Finished"),
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    color = palette.accent
-                                                                )
-                                                            }
-                                                        }
-                                                    }
+                                            printStationInlineQueueItems(
+                                                context = context,
+                                                jobs = jobs,
+                                                selectedPrinter = selectedPrinter,
+                                                userExplicitlyChoseSystemSpooler = userExplicitlyChoseSystemSpooler,
+                                                palette = palette,
+                                                msgOpenedSpooler = msgOpenedSpooler,
+                                                msgSpoolFileMissing = msgSpoolFileMissing,
+                                                onRequestPrintNotificationPermission = requestPrintNotificationPermission,
+                                                onFeedbackBanner = { feedbackBanner = it },
+                                                onPendingCancelJob = { pendingCancelJob = it },
+                                                onRequireWifiPrompt = { retryWifi, fallbackSystem ->
+                                                    pendingWifiPrintAction = retryWifi
+                                                    pendingWifiSystemFallbackAction = fallbackSystem
+                                                    showWifiPromptDialog = true
                                                 }
-                                            }
-
-                                            if (jobs.isEmpty()) {
-                                                item(key = "inline_queue_empty") {
-                                                    Ios26GroupedSection(palette = palette) {
-                                                        Column(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 24.dp, vertical = 32.dp),
-                                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            Surface(
-                                                                shape = CircleShape,
-                                                                color = palette.accentContainer,
-                                                                modifier = Modifier.size(56.dp)
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.Print,
-                                                                        contentDescription = null,
-                                                                        tint = palette.accent,
-                                                                        modifier = Modifier.size(26.dp)
-                                                                    )
-                                                                }
-                                                            }
-                                                            Text(
-                                                                text = tr("No Print Jobs Yet"),
-                                                                style = MaterialTheme.typography.titleSmall,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = palette.primaryText
-                                                            )
-                                                            Text(
-                                                                text = tr("Tap Print above to send this document to your printer. Live progress, Cancel, and 1-tap Reprint appear here."),
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = palette.secondaryText,
-                                                                textAlign = TextAlign.Center
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                items(
-                                                    items = jobs,
-                                                    key = { "tab_job_${it.id}" },
-                                                    contentType = { "print_queue_job" }
-                                                ) { job ->
-                                                    Ios26PrintQueueJobCard(
-                                                        job = job,
-                                                        selectedPrinter = selectedPrinter,
-                                                        palette = palette,
-                                                        onDispatch = {
-                                                            fun runDispatch() {
-                                                                requestPrintNotificationPermission {
-                                                                    if (selectedPrinter.isSystemPluginBackend) {
-                                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                                    } else {
-                                                                        PrintStationManager.launchDispatchAsync(
-                                                                            context = context,
-                                                                            job = job,
-                                                                            targetPrinter = selectedPrinter
-                                                                        ) { res ->
-                                                                            feedbackBanner = res.success to res.message
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                            val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
-                                                                (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
-                                                            if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
-                                                                pendingWifiPrintAction = {
-                                                                    PrintStationManager.startDiscovery(context)
-                                                                    runDispatch()
-                                                                }
-                                                                pendingWifiSystemFallbackAction = {
-                                                                    requestPrintNotificationPermission {
-                                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                                    }
-                                                                }
-                                                                showWifiPromptDialog = true
-                                                            } else {
-                                                                runDispatch()
-                                                            }
-                                                        },
-                                                        onSystemSpooler = {
-                                                            requestPrintNotificationPermission {
-                                                                val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                                feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                            }
-                                                        },
-                                                        onSharePdf = {
-                                                            val file = File(job.filePath)
-                                                            if (file.exists()) {
-                                                                PdfPrintHelper.shareOrViewPdfFile(context, file, job.title)
-                                                            }
-                                                        },
-                                                        onCancel = { pendingCancelJob = job },
-                                                        onReprint = {
-                                                            fun runReprint() {
-                                                                requestPrintNotificationPermission {
-                                                                    PrintStationManager.reprintJob(
-                                                                        context = context,
-                                                                        job = job,
-                                                                        fallbackPrinter = selectedPrinter
-                                                                    ) { res ->
-                                                                        feedbackBanner = res.success to res.message
-                                                                    }
-                                                                }
-                                                            }
-                                                            val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
-                                                                (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
-                                                            if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
-                                                                pendingWifiPrintAction = {
-                                                                    PrintStationManager.startDiscovery(context)
-                                                                    runReprint()
-                                                                }
-                                                                pendingWifiSystemFallbackAction = {
-                                                                    requestPrintNotificationPermission {
-                                                                        val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                                        feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                                    }
-                                                                }
-                                                                showWifiPromptDialog = true
-                                                            } else {
-                                                                runReprint()
-                                                            }
-                                                        },
-                                                        onResetTlsPin = {
-                                                            if (job.remoteHost.isNotBlank()) {
-                                                                LocalLanTlsPinStore.clearPinnedFingerprint(context, job.remoteHost)
-                                                                feedbackBanner = true to "Cleared saved TLS certificate pin for ${job.remoteHost}. Tap Send to reconnect."
-                                                            }
-                                                        },
-                                                        onDelete = { PrintStationManager.deleteJob(context, job.id) }
-                                                    )
-                                                }
-                                            }
+                                            )
                                         }
                                     }
                                 }
@@ -2433,149 +2261,22 @@ fun PrintStationDialog(
                         }
 
                         PrintStationRoute.QUEUE -> {
-                            if (jobs.isEmpty()) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(28.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = palette.accentContainer,
-                                            modifier = Modifier.size(68.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Print,
-                                                    contentDescription = null,
-                                                    tint = palette.accent,
-                                                    modifier = Modifier.size(32.dp)
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            text = tr("No Print Jobs"),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.primaryText
-                                        )
-                                        Text(
-                                            text = tr("Jobs prepared in ImposePrint Print Station appear here."),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = palette.secondaryText,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
+                            PrintStationQueueRoute(
+                                jobs = jobs,
+                                selectedPrinter = selectedPrinter,
+                                userExplicitlyChoseSystemSpooler = userExplicitlyChoseSystemSpooler,
+                                palette = palette,
+                                msgOpenedSpooler = msgOpenedSpooler,
+                                msgSpoolFileMissing = msgSpoolFileMissing,
+                                onRequestPrintNotificationPermission = requestPrintNotificationPermission,
+                                onFeedbackBanner = { feedbackBanner = it },
+                                onPendingCancelJob = { pendingCancelJob = it },
+                                onRequireWifiPrompt = { retryWifi, fallbackSystem ->
+                                    pendingWifiPrintAction = retryWifi
+                                    pendingWifiSystemFallbackAction = fallbackSystem
+                                    showWifiPromptDialog = true
                                 }
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    items(
-                                        items = jobs,
-                                        key = { it.id },
-                                        contentType = { "print_queue_job" }
-                                    ) { job ->
-                                        Ios26PrintQueueJobCard(
-                                            job = job,
-                                            selectedPrinter = selectedPrinter,
-                                            palette = palette,
-                                            onDispatch = {
-                                                fun runDispatch() {
-                                                    requestPrintNotificationPermission {
-                                                        if (selectedPrinter.isSystemPluginBackend) {
-                                                            val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                            feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                        } else {
-                                                            PrintStationManager.launchDispatchAsync(
-                                                                context = context,
-                                                                job = job,
-                                                                targetPrinter = selectedPrinter
-                                                            ) { res ->
-                                                                feedbackBanner = res.success to res.message
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
-                                                    (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
-                                                if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
-                                                    pendingWifiPrintAction = {
-                                                        PrintStationManager.startDiscovery(context)
-                                                        runDispatch()
-                                                    }
-                                                    pendingWifiSystemFallbackAction = {
-                                                        requestPrintNotificationPermission {
-                                                            val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                            feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                        }
-                                                    }
-                                                    showWifiPromptDialog = true
-                                                } else {
-                                                    runDispatch()
-                                                }
-                                            },
-                                            onSystemSpooler = {
-                                                requestPrintNotificationPermission {
-                                                    val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                    feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                }
-                                            },
-                                            onSharePdf = {
-                                                val file = File(job.filePath)
-                                                if (file.exists()) {
-                                                    PdfPrintHelper.shareOrViewPdfFile(context, file, job.title)
-                                                }
-                                            },
-                                            onCancel = { pendingCancelJob = job },
-                                            onReprint = {
-                                                fun runReprint() {
-                                                    requestPrintNotificationPermission {
-                                                        PrintStationManager.reprintJob(
-                                                            context = context,
-                                                            job = job,
-                                                            fallbackPrinter = selectedPrinter
-                                                        ) { res ->
-                                                            feedbackBanner = res.success to res.message
-                                                        }
-                                                    }
-                                                }
-                                                val needsWifiForReprint = !selectedPrinter.isSystemPluginBackend ||
-                                                    (job.printerId != PrintStationManager.IN_APP_STATION_ID && !userExplicitlyChoseSystemSpooler)
-                                                if (needsWifiForReprint && !WifiTurnOnHelper.isWifiEnabled(context)) {
-                                                    pendingWifiPrintAction = {
-                                                        PrintStationManager.startDiscovery(context)
-                                                        runReprint()
-                                                    }
-                                                    pendingWifiSystemFallbackAction = {
-                                                        requestPrintNotificationPermission {
-                                                            val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                                            feedbackBanner = if (ok) true to msgOpenedSpooler else false to msgSpoolFileMissing
-                                                        }
-                                                    }
-                                                    showWifiPromptDialog = true
-                                                } else {
-                                                    runReprint()
-                                                }
-                                            },
-                                            onResetTlsPin = {
-                                                if (job.remoteHost.isNotBlank()) {
-                                                    LocalLanTlsPinStore.clearPinnedFingerprint(context, job.remoteHost)
-                                                    feedbackBanner = true to "Cleared saved TLS certificate pin for ${job.remoteHost}. Tap Send to reconnect."
-                                                }
-                                            },
-                                            onDelete = { PrintStationManager.deleteJob(context, job.id) }
-                                        )
-                                    }
-                                }
-                            }
+                            )
                         }
                     }
                 }
@@ -2585,34 +2286,13 @@ fun PrintStationDialog(
 
     // Save Custom Print Recipe Dialog
     if (showSaveRecipeDialog) {
-        val previewSummary = PrintRecipe(
-            name = "Custom",
-            copies = copies,
-            quality = selectedQuality,
-            colorMode = colorMode,
-            duplexMode = effectiveDuplexMode,
-            paperSize = selectedPaperSize,
-            orientation = selectedOrientation,
-            layoutMode = printLayoutModeOverride
-        ).summaryTag()
-        SavePrintRecipeDialog(
-            summaryPreview = previewSummary,
-            onSave = { recipeName ->
-                val newRecipe = PrintRecipe(
-                    name = recipeName,
-                    copies = copies,
-                    quality = selectedQuality,
-                    colorMode = colorMode,
-                    duplexMode = effectiveDuplexMode,
-                    paperSize = selectedPaperSize,
-                    orientation = selectedOrientation,
-                    layoutMode = printLayoutModeOverride,
-                    isBuiltIn = false
-                )
-                savedRecipes = PrintRecipeStore.saveCustom(context, newRecipe)
-                activeRecipeId = newRecipe.id
-                showSaveRecipeDialog = false
-                feedbackBanner = true to "${com.example.util.LocaleHelper.translate("Saved recipe")}: $recipeName"
+        PrintStationSaveRecipeOverlay(
+            copies = copies, selectedQuality = selectedQuality, colorMode = colorMode,
+            effectiveDuplexMode = effectiveDuplexMode, selectedPaperSize = selectedPaperSize,
+            selectedOrientation = selectedOrientation, printLayoutModeOverride = printLayoutModeOverride,
+            onSaved = { recipes, nr ->
+                savedRecipes = recipes; activeRecipeId = nr.id; showSaveRecipeDialog = false
+                feedbackBanner = true to "${com.example.util.LocaleHelper.translate("Saved recipe")}: ${nr.name}"
             },
             onDismiss = { showSaveRecipeDialog = false }
         )
@@ -2620,227 +2300,72 @@ fun PrintStationDialog(
 
     // Guided Manual Duplex 2-Step Wizard Dialog (ideal for simplex Wi-Fi printers)
     if (showManualDuplexDialog) {
-        fun dispatchManualDuplexPass(passFilter: SheetExportFilter, reverseOrder: Boolean, label: String) {
-            if (isManualDuplexPrinting) return
-            val effectivePrinter = if (selectedPrinter.isSystemPluginBackend && !userExplicitlyChoseSystemSpooler) {
-                printers.firstOrNull { !it.isSystemPluginBackend } ?: selectedPrinter
-            } else {
-                selectedPrinter
-            }
-            val selectedSheetsForPass = activeOneBasedSheets.filter { sheetNum ->
-                when (passFilter) {
-                    SheetExportFilter.FRONT_ONLY -> sheetNum % 2 == 1
-                    SheetExportFilter.BACK_ONLY, SheetExportFilter.REVERSE_BACK_ONLY -> sheetNum % 2 == 0
-                    else -> true
-                }
-            }.let { list -> if (reverseOrder) list.reversed() else list }
-
-            if (selectedSheetsForPass.isEmpty()) {
-                manualDuplexStatus = com.example.util.LocaleHelper.translate("No sheets in this pass.")
-                return
-            }
-
-            if (!effectivePrinter.isSystemPluginBackend && !WifiTurnOnHelper.isWifiEnabled(context)) {
-                pendingWifiPrintAction = {
-                    PrintStationManager.startDiscovery(context)
-                    dispatchManualDuplexPass(passFilter, reverseOrder, label)
-                }
-                pendingWifiSystemFallbackAction = {
-                    userExplicitlyChoseSystemSpooler = true
-                    selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
-                    onLaunchSystemSpooler(passFilter)
-                }
+        PrintStationManualDuplexOverlay(
+            documentName = documentName,
+            selectedPrinter = selectedPrinter,
+            printers = printers,
+            userExplicitlyChoseSystemSpooler = userExplicitlyChoseSystemSpooler,
+            activeOneBasedSheets = activeOneBasedSheets,
+            totalEffectiveSheets = totalEffectiveSheets,
+            previewConfig = previewConfig,
+            duplexEdge = duplexEdge,
+            copies = copies,
+            colorMode = colorMode,
+            selectedQuality = selectedQuality,
+            selectedPaperSize = selectedPaperSize,
+            selectedOrientation = selectedOrientation,
+            msgRenderFailed = msgRenderFailed,
+            msgStageFailed = msgStageFailed,
+            msgOpenedSpooler = msgOpenedSpooler,
+            msgSpoolFileMissing = msgSpoolFileMissing,
+            onPrepareSpoolPdf = { sheetsForPass ->
+                onPrepareSpoolPdf(
+                    SheetExportFilter.ALL, colorMode, sheetsForPass, selectedPaperSize,
+                    selectedOrientation, selectedQuality.optimizationPreset,
+                    printCropRect.takeIf { !it.isFull }, printLayoutModeOverride,
+                    printImpositionOrderOverride, printMarginPtOverride,
+                    printSpacingPtOverride, printShowCutLinesOverride
+                )
+            },
+            onRequestPrintNotificationPermission = requestPrintNotificationPermission,
+            onRequireWifiPrompt = { retryWifi, fallbackSystem ->
+                pendingWifiPrintAction = retryWifi
+                pendingWifiSystemFallbackAction = fallbackSystem
                 showWifiPromptDialog = true
-                return
-            }
-
-            isManualDuplexPrinting = true
-            manualDuplexStatus = "${com.example.util.LocaleHelper.translate("Preparing")} $label..."
-            requestPrintNotificationPermission {
-                coroutineScope.launch {
-                    try {
-                        val pdfFile = onPrepareSpoolPdf(
-                            SheetExportFilter.ALL,
-                            colorMode,
-                            selectedSheetsForPass,
-                            selectedPaperSize,
-                            selectedOrientation,
-                            selectedQuality.optimizationPreset,
-                            printCropRect.takeIf { !it.isFull },
-                            printLayoutModeOverride,
-                            printImpositionOrderOverride,
-                            printMarginPtOverride,
-                            printSpacingPtOverride,
-                            printShowCutLinesOverride
-                        )
-                        if (pdfFile == null || !pdfFile.exists()) {
-                            manualDuplexStatus = msgRenderFailed
-                        } else {
-                            val job = withContext(Dispatchers.IO) {
-                                PrintStationManager.enqueueFromFile(
-                                    context = context,
-                                    sourcePdfFile = pdfFile,
-                                    title = "${documentName.ifBlank { "Document" }} ($label)",
-                                    printer = effectivePrinter,
-                                    source = if (effectivePrinter.isSystemPluginBackend) PrintStationJobSource.SYSTEM_PLUGIN else PrintStationJobSource.IN_APP,
-                                    copies = copies,
-                                    colorMode = colorMode,
-                                    duplexMode = PrintStationDuplexMode.SIMPLEX,
-                                    quality = selectedQuality,
-                                    sheetFilter = passFilter,
-                                    paperSize = selectedPaperSize,
-                                    orientation = selectedOrientation,
-                                    pageCountHint = selectedSheetsForPass.size
-                                )
-                            }
-                            if (job == null) {
-                                manualDuplexStatus = msgStageFailed
-                            } else if (effectivePrinter.isSystemPluginBackend) {
-                                val ok = PrintStationManager.handoffJobToSystemSpooler(context, job)
-                                manualDuplexStatus = if (ok) "$label: $msgOpenedSpooler" else msgSpoolFileMissing
-                            } else {
-                                PrintStationManager.launchDispatchAsync(
-                                    context = context,
-                                    job = job,
-                                    targetPrinter = effectivePrinter
-                                ) { res ->
-                                    manualDuplexStatus = "$label: ${res.message}"
-                                    feedbackBanner = res.success to res.message
-                                }
-                                manualDuplexStatus = "$label ${com.example.util.LocaleHelper.translate("sent to")} ${effectivePrinter.name}"
-                            }
-                        }
-                    } catch (ce: CancellationException) {
-                        throw ce
-                    } catch (t: Throwable) {
-                        manualDuplexStatus = t.localizedMessage ?: msgRenderFailed
-                    } finally {
-                        isManualDuplexPrinting = false
-                    }
-                }
-            }
-        }
-
-        GuidedManualDuplexDialog(
-            printerName = selectedPrinter.name,
-            totalSheets = activeOneBasedSheets.size.coerceAtLeast(totalEffectiveSheets),
-            initialShortEdgeFlip = previewConfig.impositionOrder == ImpositionOrder.BOOKLET || duplexEdge == PrintStationDuplexMode.SHORT_EDGE,
-            isPrintingStep = isManualDuplexPrinting,
-            stepStatusMessage = manualDuplexStatus,
-            onPrintFrontPass = { _ ->
-                dispatchManualDuplexPass(SheetExportFilter.FRONT_ONLY, false, com.example.util.LocaleHelper.translate("Front Sides"))
             },
-            onPrintBackPass = { _, reverseBack ->
-                val filter = if (reverseBack) SheetExportFilter.REVERSE_BACK_ONLY else SheetExportFilter.BACK_ONLY
-                dispatchManualDuplexPass(filter, reverseBack, com.example.util.LocaleHelper.translate("Back Sides"))
+            onFallbackSystemSpooler = { passFilter ->
+                userExplicitlyChoseSystemSpooler = true
+                selectedPrinterId = PrintStationManager.systemPluginBackendPrinter.id
+                onLaunchSystemSpooler(passFilter)
             },
+            onFeedbackBanner = { feedbackBanner = it },
             onDismiss = { showManualDuplexDialog = false }
         )
     }
 
     // Cancel Print Job Confirmation Dialog (stops local transfer + sends real IPP Cancel-Job to printer)
     pendingCancelJob?.let { jobToCancel ->
-        ExpressiveAlertDialog(
-            onDismissRequest = { pendingCancelJob = null },
-            cornerRadius = 26.dp,
-            title = {
-                Text(
-                    text = tr("Cancel Print Job?"),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = if (jobToCancel.remoteJobId > 0) {
-                        "${tr("Stop printing")} \"${jobToCancel.title}\" ${tr("on")} ${jobToCancel.printerName} (IPP Job #${jobToCancel.remoteJobId})?"
-                    } else {
-                        "${tr("Cancel")} \"${jobToCancel.title}\" ${tr("from the Print Queue")}?"
-                    }
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingCancelJob = null
-                        PrintStationManager.cancelJob(context, jobToCancel.id) { ok, msg ->
-                            feedbackBanner = ok to msg
-                        }
-                    },
-                    modifier = Modifier.testTag("print_queue_confirm_cancel_button")
-                ) {
-                    Text(
-                        text = tr("Cancel Print"),
-                        color = palette.danger,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { pendingCancelJob = null },
-                    modifier = Modifier.testTag("print_queue_keep_printing_button")
-                ) {
-                    Text(tr("Keep Printing"))
-                }
-            }
-        )
+        PrintStationCancelJobDialog(jobToCancel, palette, { pendingCancelJob = null }, { feedbackBanner = it })
     }
 
     if (showAddPrinterDialog) {
-        AddManualPrinterDialog(
-            palette = palette,
-            onAdd = { name, host, port, protocol, resourcePath ->
-                val added = PrintStationManager.addManualPrinter(
-                    context = context,
-                    name = name,
-                    host = host,
-                    port = port,
-                    protocol = protocol,
-                    resourcePath = resourcePath
-                )
-                if (added != null) {
-                    hasUserModifiedSettings = true
-                    userExplicitlyChoseSystemSpooler = false
-                    selectedPrinterId = added.id
-                    feedbackBanner = true to "$msgAddedPrinterPrefix: ${added.name}"
-                    currentRoute = PrintStationRoute.OPTIONS
-                }
-                showAddPrinterDialog = false
+        PrintStationAddPrinterOverlay(
+            palette = palette, msgAddedPrinterPrefix = msgAddedPrinterPrefix,
+            onPrinterAdded = { added ->
+                hasUserModifiedSettings = true; userExplicitlyChoseSystemSpooler = false
+                selectedPrinterId = added.id; currentRoute = PrintStationRoute.OPTIONS
             },
+            onFeedbackBanner = { feedbackBanner = it },
             onDismiss = { showAddPrinterDialog = false }
         )
     }
 
     if (showWifiPromptDialog) {
-        val fallbackAction = pendingWifiSystemFallbackAction
-        WifiRequiredPromptDialog(
-            purpose = WifiPromptPurpose.PRINT,
-            secondaryActionLabel = if (fallbackAction != null) tr("Save as PDF / System Print") else null,
-            onSecondaryAction = if (fallbackAction != null) {
-                {
-                    userExplicitlyChoseSystemSpooler = true
-                    showWifiPromptDialog = false
-                    pendingWifiPrintAction = null
-                    pendingWifiSystemFallbackAction = null
-                    fallbackAction()
-                }
-            } else {
-                null
-            },
-            onWifiEnabled = {
-                val action = pendingWifiPrintAction
-                showWifiPromptDialog = false
-                pendingWifiPrintAction = null
-                pendingWifiSystemFallbackAction = null
-                userExplicitlyChoseSystemSpooler = false
-                PrintStationManager.startDiscovery(context)
-                action?.invoke()
-            },
-            onDismiss = {
-                showWifiPromptDialog = false
-                pendingWifiPrintAction = null
-                pendingWifiSystemFallbackAction = null
-            }
+        PrintStationWifiPromptOverlay(
+            pendingWifiPrintAction = pendingWifiPrintAction,
+            pendingWifiSystemFallbackAction = pendingWifiSystemFallbackAction,
+            onSetUserChoseSystemSpooler = { userExplicitlyChoseSystemSpooler = it },
+            onClearAndDismiss = { showWifiPromptDialog = false; pendingWifiPrintAction = null; pendingWifiSystemFallbackAction = null }
         )
     }
 }

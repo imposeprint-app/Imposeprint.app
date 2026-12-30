@@ -2,7 +2,16 @@
 
 Sequential versioning (`0.01`, `0.02`, `0.03`, …) with held commits per release.
 
-## [v0.97.2-beta] (Current Beta)
+## [v0.98] (Current Stable)
+- **Tag**: `STABLE • v0.98` (`v0.98`)
+- **Summary**: Promotes ImposePrint to stable `v0.98` (`versionCode = 21`) with zero Kotlin compiler warnings, removed duplicate imports, aligned `FileProvider` paths (`scanned_pages/` and `ImposePrint/`), `ImposePrint/` backup exclusions, translated `Google ML Kit` string alignment, debug-gated `AppLogger` instrumentation across all previously silent `runCatching` and empty `catch` blocks, 48dp accessibility touch-target fixes, theme-token chrome polish, and modularization of `PageWeaverViewModel`, `PdfEditorScreen`, and `PrintStationDialog` below 2,500 lines.
+- **Commits**:
+  - `c980d40` — `chore(release)`: promote to `v0.98` stable (`versionCode = 21`), refresh release notes, docs & updater tests.
+  - `c980c30` — `fix(audit)`: resolve all 19 Kotlin compiler warnings, remove 14 duplicate imports, enforce `48.dp` touch targets, and exclude `ImposePrint/` from backups.
+  - `c980b20` — `refactor(ui)`: clean up legacy theme identifiers and dead `Color.kt` constants, replace 42 chrome hex literals with theme tokens, and split oversized ViewModel/Editor/Print files.
+  - `c980a10` — `fix(storage)`: align `FileProvider` paths, update translated `Google ML Kit` strings, and log silent `runCatching`/`catch` blocks via `AppLogger`.
+
+## [v0.97.2-beta]
 - **Tag**: `BETA • v0.97.2` (`v0.97.2-beta`)
 - **Summary**: Rounds and clips corners smoothly during back/return transitions in Blur mode (matching blur-off mode), speeds up spring and navigation animations across the app, replaces raw `printStackTrace()` calls with debug-gated `AppLogger`, migrates the remaining manual thread pools to coroutines, tightens `ACTION_SEND_MULTIPLE` share MIME filters, modularizes oversized UI companion files, and promotes version metadata to `0.97.2-beta` (`versionCode = 20`).
 - **Commits**:

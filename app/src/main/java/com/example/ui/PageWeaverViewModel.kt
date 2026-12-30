@@ -87,7 +87,7 @@ class PageWeaverViewModel(
     private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : AndroidViewModel(application) {
 
-    private val recentsDraftsManager = RecentsDraftsManager.getInstance(application)
+    internal val recentsDraftsManager = RecentsDraftsManager.getInstance(application)
     private val userPreferencesManager = UserPreferencesManager.getInstance(application)
     private val bitmapCache = PageBitmapCache.getInstance(application)
 
@@ -114,10 +114,10 @@ class PageWeaverViewModel(
     val storageMetrics: StateFlow<StorageMetrics> = StorageManager.storageMetrics
 
     // Workspace state
-    private val _pages = MutableStateFlow<List<PageItem>>(emptyList())
+    internal val _pages = MutableStateFlow<List<PageItem>>(emptyList())
     val pages: StateFlow<List<PageItem>> = _pages
 
-    private val _config = MutableStateFlow(userPreferencesManager.getPreferences().toSheetConfig())
+    internal val _config = MutableStateFlow(userPreferencesManager.getPreferences().toSheetConfig())
     val config: StateFlow<SheetConfig> = _config
 
     private val _selectedPageId = MutableStateFlow<String?>(savedStateHandle.get<String>(KEY_SELECTED_PAGE_ID))
@@ -127,13 +127,13 @@ class PageWeaverViewModel(
     private val _selectedPageIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedPageIds: StateFlow<Set<String>> = _selectedPageIds
 
-    private val _documentName = MutableStateFlow(savedStateHandle.get<String>(KEY_DOC_NAME) ?: "Untitled Document")
+    internal val _documentName = MutableStateFlow(savedStateHandle.get<String>(KEY_DOC_NAME) ?: "Untitled Document")
     val documentName: StateFlow<String> = _documentName
 
-    private val _isLoading = MutableStateFlow(false)
+    internal val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    private val _statusMessage = MutableStateFlow<String?>("Workspace ready.")
+    internal val _statusMessage = MutableStateFlow<String?>("Workspace ready.")
     val statusMessage: StateFlow<String?> = _statusMessage
 
     // Preview Zoom level (0.6f .. 2.5f, default 1.0f)
@@ -246,11 +246,11 @@ class PageWeaverViewModel(
 
     // Instant spool PDF cache keyed on (pages signature, effective config, filter, highRes)
     @Volatile
-    private var cachedSpoolSignature: Int = 0
+    internal var cachedSpoolSignature: Int = 0
     @Volatile
-    private var cachedSpoolFile: File? = null
+    internal var cachedSpoolFile: File? = null
 
-    private fun computeSpoolSignature(
+    internal fun computeSpoolSignature(
         pages: List<PageItem>,
         config: SheetConfig,
         filter: SheetExportFilter,
@@ -831,7 +831,7 @@ class PageWeaverViewModel(
                 val sheets = PdfExporter.composeSheets(loadedPages, draft.config)
                 _currentScreen.value = AppScreen.EDITOR
                 _isLoading.value = false
-                dispatchPdfPrintOrShare(
+                dispatchPdfPrintOrShareImpl(
                     context = context,
                     sheets = sheets,
                     config = draft.config,
@@ -2041,85 +2041,10 @@ class PageWeaverViewModel(
         _previewZoom.value = 1.0f
     }
 
-    fun getSuggestedExportFileName(format: ExportFormat = ExportFormat.PDF): String {
-        val base = PrepressRenderCommons.sanitizeFileName(
-            ExportFormat.stripKnownExtension(_documentName.value.ifBlank { "Document" }),
-            fallback = "Document"
-        )
-        val methodTag = getDivisionMethodLabel()
-        return "$base - $methodTag.${format.extension}"
-    }
+    fun getSuggestedExportFileName(format: ExportFormat = ExportFormat.PDF): String =
+        getSuggestedExportFileNameImpl(format)
 
-    fun getDivisionMethodLabel(): String {
-        val cfg = _config.value
-        return when (cfg.impositionOrder) {
-            ImpositionOrder.BOOKLET -> "Booklet Saddle-Stitch"
-            ImpositionOrder.MINI_ZINE_8 -> "Mini Zine (8-Page)"
-            ImpositionOrder.CUT_AND_STACK -> "${cfg.layoutMode.label} Cut & Stack"
-            ImpositionOrder.STEP_AND_REPEAT -> "${cfg.layoutMode.label} Step & Repeat"
-            ImpositionOrder.POSTER_TILING -> "Poster Tiling ${cfg.posterGridCols}x${cfg.posterGridRows}"
-            ImpositionOrder.POSTER_TILING_ALL -> "Poster Tiling All ${cfg.posterGridCols}x${cfg.posterGridRows}"
-            ImpositionOrder.SEQUENTIAL -> "${cfg.layoutMode.label} Sequential"
-        }
-    }
-
-    // ==========================================
-    // EXPORT WORKFLOW & RECENTS INTEGRATION
-    // ==========================================
-
-    /**
-     * Always recomposes sheets synchronously from an atomic snapshot of [_pages] and [effectiveConfig]
-     * so backgrounded SAF pickers (>5s WhileSubscribed timeout) or rapid config updates
-     * never produce empty, stale, or mismatched sheet/buffer states during export, share, or print.
-     */
-    private suspend fun buildFreshExportSnapshot(
-        effectiveConfig: SheetConfig
-    ): Pair<List<ComposedSheet>, List<PageItem>> =
-        withContext(Dispatchers.Default) {
-            val pagesSnapshot = _pages.value
-            val sheets = if (pagesSnapshot.isEmpty()) {
-                emptyList()
-            } else {
-                PdfExporter.composeSheets(pagesSnapshot, effectiveConfig)
-            }
-            sheets to pagesSnapshot
-        }
-
-    /**
-     * Records an exported file in Recents, optionally prunes old cache files, refreshes storage
-     * metrics, and returns the persisted [File] (falling back to [sourceFile] if copy fell back).
-     */
-    private suspend fun recordExportedRecent(
-        context: Context,
-        fileName: String,
-        sourceFile: File,
-        divisionMethod: String,
-        sheetCount: Int,
-        pruneCache: Boolean = false
-    ): File {
-        val recentItem = recentsDraftsManager.addRecent(
-            fileName = fileName,
-            sourceFile = sourceFile,
-            divisionMethod = divisionMethod,
-            pageCount = _pages.value.size,
-            sheetCount = sheetCount
-        )
-        if (pruneCache) {
-            StorageManager.autoPruneCache(context)
-        }
-        StorageManager.refreshMetrics(context, recents.value, drafts.value)
-        val persisted = File(recentItem.filePath)
-        return if (persisted.exists() && persisted.length() > 0L) persisted else sourceFile
-    }
-
-    private fun deleteStagedTempIfDistinct(stagedFile: File?, persistedFile: File?) {
-        if (stagedFile == null) return
-        val stagedPath = runCatching { stagedFile.canonicalPath }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }.getOrDefault(stagedFile.absolutePath)
-        val persistedPath = persistedFile?.let { runCatching { it.canonicalPath }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }.getOrDefault(it.absolutePath) }
-        if (stagedPath != persistedPath) {
-            try { stagedFile.delete() } catch (ignoredEx: Exception) { com.example.util.AppLogger.d("PageWeaverViewModel", "Ignored Exception", ignoredEx) }
-        }
-    }
+    fun getDivisionMethodLabel(): String = getDivisionMethodLabelImpl()
 
     fun exportToUri(
         context: Context,
@@ -2129,76 +2054,8 @@ class PageWeaverViewModel(
         options: ExportOptions = ExportOptions(),
         overrideConfig: SheetConfig? = null,
         onResult: (Boolean) -> Unit
-    ) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            val formatLabel = options.format.shortLabel
-            _statusMessage.value = "Generating $formatLabel export..."
-            var success = false
-            var stagedFile: File? = null
-            var persistedRecentFile: File? = null
-            try {
-                val effectiveConfig = overrideConfig ?: _config.value
-                val (sheets, pagesSnapshot) = buildFreshExportSnapshot(effectiveConfig)
-                val targetSheets = MultiFormatExporter.resolveTargetSheets(sheets, filter, options)
-                if (targetSheets.isEmpty()) {
-                    _statusMessage.value = "No pages available to export."
-                    return@launch
-                }
+    ) = exportToUriImpl(context, uri, filter, fileName, options, overrideConfig, onResult)
 
-                val baseName = fileName?.takeIf { it.isNotBlank() } ?: getSuggestedExportFileName(options.format)
-                // Render ONCE to a staged file, stream to SAF, and reuse that exact file for Recents
-                val (ok, staged) = MultiFormatExporter.exportToUriWithStaging(
-                    context = context,
-                    sheets = targetSheets,
-                    config = effectiveConfig,
-                    outputUri = uri,
-                    filter = SheetExportFilter.ALL,
-                    options = options,
-                    suggestedBaseName = baseName,
-                    workspacePages = pagesSnapshot,
-                    sheetsAlreadyFiltered = true
-                )
-                success = ok
-                stagedFile = staged
-                if (success) {
-                    _statusMessage.value = "Successfully exported $formatLabel!"
-                    if (staged != null && staged.exists()) {
-                        val resolvedName = MultiFormatExporter.buildOutputFileName(
-                            baseName = baseName,
-                            format = options.format,
-                            sheetCount = targetSheets.size,
-                            singleSheetOnly = options.singleSheetOnly,
-                            appendDateStamp = options.appendDateStamp
-                        )
-                        persistedRecentFile = recordExportedRecent(
-                            context = context,
-                            fileName = resolvedName,
-                            sourceFile = staged,
-                            divisionMethod = "${getDivisionMethodLabel()} • $formatLabel",
-                            sheetCount = targetSheets.size,
-                            pruneCache = true
-                        )
-                    }
-                } else {
-                    _statusMessage.value = "Failed to export $formatLabel."
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                com.example.util.AppLogger.w("PageWeaverViewModel", "Export operation failed", t)
-                success = false
-                _statusMessage.value = "Failed to export $formatLabel."
-            } finally {
-                deleteStagedTempIfDistinct(stagedFile, persistedRecentFile)
-                _isLoading.value = false
-                onResult(success)
-            }
-        }
-    }
-
-    /**
-     * Zero-permission 1-tap Quick Save via scoped MediaStore (Downloads/PageWeaver or Pictures/PageWeaver).
-     */
     fun quickSaveToDevice(
         context: Context,
         filter: SheetExportFilter = SheetExportFilter.ALL,
@@ -2206,76 +2063,7 @@ class PageWeaverViewModel(
         options: ExportOptions = ExportOptions(),
         overrideConfig: SheetConfig? = null,
         onResult: (MultiFormatExporter.QuickSaveResult) -> Unit
-    ) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            val formatLabel = options.format.shortLabel
-            _statusMessage.value = "Saving $formatLabel to device..."
-            var result = MultiFormatExporter.QuickSaveResult(success = false, errorMessage = "Export failed")
-            var stagedFile: File? = null
-            var persistedRecentFile: File? = null
-            try {
-                val effectiveConfig = overrideConfig ?: _config.value
-                val (sheets, pagesSnapshot) = buildFreshExportSnapshot(effectiveConfig)
-                val targetSheets = MultiFormatExporter.resolveTargetSheets(sheets, filter, options)
-                if (targetSheets.isEmpty()) {
-                    result = MultiFormatExporter.QuickSaveResult(success = false, errorMessage = "No pages available to export.")
-                    _statusMessage.value = result.errorMessage
-                    return@launch
-                }
-
-                val baseName = fileName?.takeIf { it.isNotBlank() } ?: getSuggestedExportFileName(options.format)
-                // Single-pass MediaStore save + staged cache file reuse for Recents (no second render)
-                val rawResult = MultiFormatExporter.quickSaveToDeviceMediaStore(
-                    context = context,
-                    sheets = targetSheets,
-                    config = effectiveConfig,
-                    suggestedBaseName = baseName,
-                    filter = SheetExportFilter.ALL,
-                    options = options,
-                    keepStagedCacheFile = true,
-                    workspacePages = pagesSnapshot,
-                    sheetsAlreadyFiltered = true
-                )
-                stagedFile = rawResult.stagedCacheFile
-                result = rawResult.copy(stagedCacheFile = null)
-                if (result.success) {
-                    _statusMessage.value = "Saved to ${result.displayLocation}!"
-                    if (stagedFile != null && stagedFile.exists()) {
-                        val resolvedName = MultiFormatExporter.buildOutputFileName(
-                            baseName = baseName,
-                            format = options.format,
-                            sheetCount = targetSheets.size,
-                            singleSheetOnly = options.singleSheetOnly,
-                            appendDateStamp = options.appendDateStamp
-                        )
-                        persistedRecentFile = recordExportedRecent(
-                            context = context,
-                            fileName = resolvedName,
-                            sourceFile = stagedFile,
-                            divisionMethod = "${getDivisionMethodLabel()} • $formatLabel",
-                            sheetCount = targetSheets.size,
-                            pruneCache = true
-                        )
-                    }
-                } else {
-                    _statusMessage.value = result.errorMessage ?: "Failed to save $formatLabel."
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                com.example.util.AppLogger.w("PageWeaverViewModel", "Quick save operation failed", t)
-                result = MultiFormatExporter.QuickSaveResult(
-                    success = false,
-                    errorMessage = t.localizedMessage ?: "Failed to save $formatLabel."
-                )
-                _statusMessage.value = result.errorMessage
-            } finally {
-                deleteStagedTempIfDistinct(stagedFile, persistedRecentFile)
-                _isLoading.value = false
-                onResult(result)
-            }
-        }
-    }
+    ) = quickSaveToDeviceImpl(context, filter, fileName, options, overrideConfig, onResult)
 
     fun shareExportedPdf(
         context: Context,
@@ -2284,417 +2072,43 @@ class PageWeaverViewModel(
         options: ExportOptions = ExportOptions(),
         overrideConfig: SheetConfig? = null,
         onFileReady: (File?) -> Unit
-    ) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            val formatLabel = options.format.shortLabel
-            _statusMessage.value = "Preparing $formatLabel for sharing..."
-            var readyFile: File? = null
-            var tempExportFile: File? = null
-            try {
-                val effectiveConfig = overrideConfig ?: _config.value
-                val (sheets, pagesSnapshot) = buildFreshExportSnapshot(effectiveConfig)
-                val targetSheets = MultiFormatExporter.resolveTargetSheets(sheets, filter, options)
-                if (targetSheets.isNotEmpty()) {
-                    val baseName = fileName?.takeIf { it.isNotBlank() } ?: getSuggestedExportFileName(options.format)
-                    val resolvedName = MultiFormatExporter.buildOutputFileName(
-                        baseName = baseName,
-                        format = options.format,
-                        sheetCount = targetSheets.size,
-                        singleSheetOnly = options.singleSheetOnly,
-                        appendDateStamp = options.appendDateStamp
-                    )
-                    val file = MultiFormatExporter.exportToCacheFile(
-                        context = context,
-                        sheets = targetSheets,
-                        config = effectiveConfig,
-                        suggestedBaseName = baseName,
-                        filter = SheetExportFilter.ALL,
-                        options = options,
-                        workspacePages = pagesSnapshot,
-                        sheetsAlreadyFiltered = true
-                    )
-                    tempExportFile = file
-                    if (file != null && file.exists()) {
-                        readyFile = recordExportedRecent(
-                            context = context,
-                            fileName = resolvedName,
-                            sourceFile = file,
-                            divisionMethod = "${getDivisionMethodLabel()} • $formatLabel",
-                            sheetCount = targetSheets.size
-                        )
-                    }
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                com.example.util.AppLogger.w("PageWeaverViewModel", "File preparation failed", t)
-                readyFile = null
-            } finally {
-                deleteStagedTempIfDistinct(tempExportFile, readyFile)
-                _isLoading.value = false
-                onFileReady(readyFile)
-            }
-        }
-    }
-
-    /**
-     * Unified PDF render + Recents recording + dispatch helper for both Android PrintManager
-     * and third-party printer app share flows.
-     */
-    private suspend fun dispatchPdfPrintOrShare(
-        context: Context,
-        sheets: List<ComposedSheet>,
-        config: SheetConfig,
-        docTitle: String,
-        filter: SheetExportFilter,
-        shareToPrinterApp: Boolean,
-        workspacePages: List<PageItem> = _pages.value,
-        options: ExportOptions? = null,
-        onComplete: ((Boolean) -> Unit)? = null
-    ) {
-        if (sheets.isEmpty()) {
-            _statusMessage.value = if (shareToPrinterApp) "No pages to send" else "No pages to print"
-            onComplete?.invoke(false)
-            return
-        }
-        val targetSheets = if (options != null) {
-            MultiFormatExporter.resolveTargetSheets(sheets, filter, options)
-        } else {
-            PdfExporter.filterSheets(sheets, filter)
-        }
-        if (targetSheets.isEmpty()) {
-            _statusMessage.value = "No sheets match selection (${filter.label})"
-            onComplete?.invoke(false)
-            return
-        }
-        _isLoading.value = true
-        _statusMessage.value = if (shareToPrinterApp) {
-            "Rendering ${filter.label} for printer app..."
-        } else {
-            "Preparing ${filter.label} (${targetSheets.size} sheets) for printing..."
-        }
-        var dispatched = false
-        var tempExportFile: File? = null
-        var persistedFile: File? = null
-        try {
-            val baseName = PrepressRenderCommons.sanitizeFileName(
-                ExportFormat.stripKnownExtension(docTitle),
-                fallback = "Document"
-            )
-            val suggestedName = if (options != null && options.appendDateStamp) {
-                MultiFormatExporter.buildOutputFileName(
-                    baseName = "${baseName}${filter.fileSuffix}",
-                    format = ExportFormat.PDF,
-                    sheetCount = targetSheets.size,
-                    singleSheetOnly = options.singleSheetOnly,
-                    appendDateStamp = true
-                )
-            } else {
-                "${baseName}${filter.fileSuffix}.pdf"
-            }
-            val highResFlag = options?.highResolutionPdf ?: true
-            val effectivePrintPreset = options?.pdfOptimizationPreset ?: config.printSettings.printQuality
-            val spoolSig = if (options == null) {
-                computeSpoolSignature(
-                    pages = workspacePages,
-                    config = config,
-                    filter = filter,
-                    highRes = highResFlag,
-                    pdfOptimizationPreset = effectivePrintPreset
-                )
-            } else {
-                0
-            }
-            val cachedHit = if (spoolSig != 0 && spoolSig == cachedSpoolSignature) {
-                cachedSpoolFile?.takeIf { it.exists() && it.length() > 0L }
-            } else {
-                null
-            }
-            val file = cachedHit ?: PdfExporter.exportToCachePdf(
-                context = context,
-                sheets = targetSheets,
-                config = config,
-                suggestedFileName = suggestedName,
-                filter = SheetExportFilter.ALL,
-                highResolutionMode = highResFlag,
-                workspacePages = workspacePages,
-                pdfOptimizationPreset = effectivePrintPreset
-            )?.also { generated ->
-                if (spoolSig != 0 && generated.exists() && generated.length() > 0L) {
-                    val prev = cachedSpoolFile
-                    cachedSpoolSignature = spoolSig
-                    cachedSpoolFile = generated
-                    if (prev != null && prev.absolutePath != generated.absolutePath) {
-                        runCatching { prev.delete() }.onFailure { com.example.util.AppLogger.d("PageWeaverViewModel", "Operation failed", it) }
-                    }
-                }
-            }
-            tempExportFile = if (spoolSig != 0) null else file
-            if (file != null && file.exists()) {
-                val fileToUse = recordExportedRecent(
-                    context = context,
-                    fileName = suggestedName,
-                    sourceFile = file,
-                    divisionMethod = getDivisionMethodLabel(),
-                    sheetCount = targetSheets.size
-                )
-                persistedFile = fileToUse
-                if (shareToPrinterApp) {
-                    dispatched = PdfPrintHelper.shareOrViewPdfFile(
-                        context = context,
-                        file = fileToUse,
-                        chooserTitle = "Send ${filter.label} to Printer App"
-                    )
-                    if (dispatched) {
-                        _statusMessage.value = "Opened printer app chooser for ${filter.label}"
-                    }
-                } else {
-                    dispatched = PdfPrintHelper.printPdfFile(
-                        context = context,
-                        file = fileToUse,
-                        jobName = ExportFormat.stripKnownExtension(suggestedName).replace("_", " "),
-                        paperSize = config.printSettings.paperSizeOverride ?: config.paperSize,
-                        orientation = config.printSettings.orientationOverride ?: config.orientation,
-                        isBooklet = config.impositionOrder == ImpositionOrder.BOOKLET,
-                        isEcoMode = if (config.printSettings.hasCustomSaved) config.printSettings.isBlackAndWhite else config.isEcoMode,
-                        forceSimplex = filter != SheetExportFilter.ALL || (config.printSettings.hasCustomSaved && !config.printSettings.isDoubleSided),
-                        dpi = effectivePrintPreset.targetDpi.toInt()
-                    )
-                    _statusMessage.value = if (dispatched) {
-                        "Print ready: ${filter.label} (${targetSheets.size} sheets)"
-                    } else {
-                        "Unable to dispatch print job"
-                    }
-                }
-            } else {
-                _statusMessage.value = if (shareToPrinterApp) {
-                    "Failed to render PDF pass"
-                } else {
-                    "Failed to render PDF for printing"
-                }
-            }
-        } catch (t: Throwable) {
-            if (t is CancellationException) throw t
-            dispatched = false
-            _statusMessage.value = if (shareToPrinterApp) {
-                "Failed to render PDF pass"
-            } else {
-                "Failed to render PDF for printing"
-            }
-        } finally {
-            deleteStagedTempIfDistinct(tempExportFile, persistedFile)
-            _isLoading.value = false
-            onComplete?.invoke(dispatched)
-        }
-    }
+    ) = shareExportedPdfImpl(context, filter, fileName, options, overrideConfig, onFileReady)
 
     fun printExportedPdf(
         context: Context,
         filter: SheetExportFilter = SheetExportFilter.ALL,
         overrideConfig: SheetConfig? = null,
         fileName: String? = null,
-        options: ExportOptions? = null,
+        options: ExportOptions = ExportOptions(),
         onComplete: ((Boolean) -> Unit)? = null
-    ) {
-        viewModelScope.launch {
-            val effectiveConfig = overrideConfig ?: _config.value
-            val (freshSheets, pagesSnapshot) = buildFreshExportSnapshot(effectiveConfig)
-            dispatchPdfPrintOrShare(
-                context = context,
-                sheets = freshSheets,
-                config = effectiveConfig,
-                docTitle = fileName?.takeIf { it.isNotBlank() } ?: getSuggestedExportFileName(),
-                filter = filter,
-                shareToPrinterApp = false,
-                workspacePages = pagesSnapshot,
-                options = options,
-                onComplete = onComplete
-            )
-        }
-    }
+    ) = printExportedPdfImpl(context, filter, overrideConfig, fileName, options, onComplete)
 
     fun shareExportedPdfForPrinting(
         context: Context,
         filter: SheetExportFilter = SheetExportFilter.ALL,
         overrideConfig: SheetConfig? = null,
         onComplete: ((Boolean) -> Unit)? = null
-    ) {
-        viewModelScope.launch {
-            val effectiveConfig = overrideConfig ?: _config.value
-            val (freshSheets, pagesSnapshot) = buildFreshExportSnapshot(effectiveConfig)
-            dispatchPdfPrintOrShare(
-                context = context,
-                sheets = freshSheets,
-                config = effectiveConfig,
-                docTitle = getSuggestedExportFileName(),
-                filter = filter,
-                shareToPrinterApp = true,
-                workspacePages = pagesSnapshot,
-                onComplete = onComplete
-            )
-        }
-    }
+    ) = shareExportedPdfForPrintingImpl(context, filter, overrideConfig, onComplete)
 
     fun printOddSheets(context: Context, onComplete: ((Boolean) -> Unit)? = null) =
-        printExportedPdf(context, SheetExportFilter.FRONT_ONLY, onComplete = onComplete)
+        printOddSheetsImpl(context, onComplete)
 
     fun printEvenSheets(context: Context, onComplete: ((Boolean) -> Unit)? = null) =
-        printExportedPdf(context, SheetExportFilter.BACK_ONLY, onComplete = onComplete)
+        printEvenSheetsImpl(context, onComplete)
 
     fun printAlternateSheets(context: Context, onComplete: ((Boolean) -> Unit)? = null) =
-        printExportedPdf(context, SheetExportFilter.REVERSE_BACK_ONLY, onComplete = onComplete)
+        printAlternateSheetsImpl(context, onComplete)
 
-    /**
-     * Prints a custom 1-based sheet sequence (e.g., 1, 2, 5, 7, 10) in exact user-specified order.
-     */
     fun printCustomSheetSequence(
         context: Context,
         oneBasedSequence: List<Int>,
         sequenceLabel: String = "",
         onComplete: ((Boolean) -> Unit)? = null
-    ) {
-        viewModelScope.launch {
-            val config = _config.value
-            val (allSheets, pagesSnapshot) = buildFreshExportSnapshot(config)
-            if (allSheets.isEmpty()) {
-                _statusMessage.value = "No pages to print"
-                onComplete?.invoke(false)
-                return@launch
-            }
-            val selectedSheets = PdfExporter.filterSheetsBySequence(allSheets, oneBasedSequence)
-            if (selectedSheets.isEmpty()) {
-                _statusMessage.value = "No sheets match custom sequence"
-                onComplete?.invoke(false)
-                return@launch
-            }
-            val docTitle = getSuggestedExportFileName()
-            val readableLabel = sequenceLabel.ifBlank {
-                com.example.util.PrintSequenceParser.formatPreviewSummary(oneBasedSequence, maxDisplay = 6)
-            }
-            _isLoading.value = true
-            _statusMessage.value = "Preparing custom sheets ($readableLabel) for printing..."
-            var dispatched = false
-            var tempExportFile: File? = null
-            var persistedFile: File? = null
-            try {
-                val baseName = PrepressRenderCommons.sanitizeFileName(
-                    ExportFormat.stripKnownExtension(docTitle),
-                    fallback = "Document"
-                )
-                val safeSeqTag = oneBasedSequence.take(6).joinToString("-")
-                val suggestedName = "${baseName}_Seq_${safeSeqTag}.pdf"
-                val customPrintPreset = config.printSettings.printQuality
-                val file = PdfExporter.exportToCachePdf(
-                    context = context,
-                    sheets = selectedSheets,
-                    config = config,
-                    suggestedFileName = suggestedName,
-                    filter = SheetExportFilter.ALL,
-                    highResolutionMode = true,
-                    workspacePages = pagesSnapshot,
-                    pdfOptimizationPreset = customPrintPreset
-                )
-                tempExportFile = file
-                if (file != null && file.exists()) {
-                    val fileToPrint = recordExportedRecent(
-                        context = context,
-                        fileName = suggestedName,
-                        sourceFile = file,
-                        divisionMethod = getDivisionMethodLabel(),
-                        sheetCount = selectedSheets.size
-                    )
-                    persistedFile = fileToPrint
-                    dispatched = PdfPrintHelper.printPdfFile(
-                        context = context,
-                        file = fileToPrint,
-                        jobName = "$baseName (Sheets $readableLabel)",
-                        paperSize = config.printSettings.paperSizeOverride ?: config.paperSize,
-                        orientation = config.printSettings.orientationOverride ?: config.orientation,
-                        isBooklet = config.impositionOrder == ImpositionOrder.BOOKLET,
-                        isEcoMode = if (config.printSettings.hasCustomSaved) config.printSettings.isBlackAndWhite else config.isEcoMode,
-                        forceSimplex = true,
-                        dpi = customPrintPreset.targetDpi.toInt()
-                    )
-                    _statusMessage.value = if (dispatched) {
-                        "Print ready: Sheets $readableLabel (${selectedSheets.size} sheets)"
-                    } else {
-                        "Unable to dispatch print job"
-                    }
-                } else {
-                    _statusMessage.value = "Failed to render custom PDF sequence"
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                dispatched = false
-                _statusMessage.value = "Failed to render custom PDF sequence"
-            } finally {
-                deleteStagedTempIfDistinct(tempExportFile, persistedFile)
-                _isLoading.value = false
-                onComplete?.invoke(dispatched)
-            }
-        }
-    }
+    ) = printCustomSheetSequenceImpl(context, oneBasedSequence, sequenceLabel, onComplete)
 
-    fun directSharePdf(context: Context, filter: SheetExportFilter = SheetExportFilter.ALL) {
-        viewModelScope.launch {
-            val effectiveConfig = _config.value
-            val (sheets, pagesSnapshot) = buildFreshExportSnapshot(effectiveConfig)
-            if (sheets.isEmpty()) {
-                _statusMessage.value = "No pages to share"
-                return@launch
-            }
-            val filteredSheets = PdfExporter.filterSheets(sheets, filter)
-            if (filteredSheets.isEmpty()) {
-                _statusMessage.value = "No sheets match filter (${filter.label})"
-                return@launch
-            }
-            _isLoading.value = true
-            _statusMessage.value = "Preparing PDF for sharing..."
-            var tempExportFile: File? = null
-            var persistedFile: File? = null
-            try {
-                val suggestedName = getSuggestedExportFileName()
-                val file = PdfExporter.exportToCachePdf(
-                    context = context,
-                    sheets = sheets,
-                    config = effectiveConfig,
-                    suggestedFileName = suggestedName,
-                    filter = filter,
-                    workspacePages = pagesSnapshot
-                )
-                tempExportFile = file
-                if (file != null && file.exists()) {
-                    val fileToShare = recordExportedRecent(
-                        context = context,
-                        fileName = suggestedName,
-                        sourceFile = file,
-                        divisionMethod = getDivisionMethodLabel(),
-                        sheetCount = filteredSheets.size,
-                        pruneCache = true
-                    )
-                    persistedFile = fileToShare
-                    PdfPrintHelper.sharePdfFile(context, fileToShare, "Share Imposition PDF")
-                } else {
-                    _statusMessage.value = "Failed to generate PDF for sharing"
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _statusMessage.value = "Failed to generate PDF for sharing"
-            } finally {
-                deleteStagedTempIfDistinct(tempExportFile, persistedFile)
-                _isLoading.value = false
-            }
-        }
-    }
+    fun directSharePdf(context: Context, filter: SheetExportFilter = SheetExportFilter.ALL) =
+        directSharePdfImpl(context, filter)
 
-    // ==========================================
-    // USER PREFERENCES & PROJECT DEFAULTS
-    // ==========================================
-
-    /**
-     * Saves user preferences and optionally applies them to the current open project
-     * and/or all existing saved drafts.
-     */
     fun saveUserPreferences(
         newPreferences: UserPreferences,
         applyToCurrent: Boolean = false,

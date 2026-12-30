@@ -80,7 +80,6 @@ import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalMaterialBlurEnabled
 import com.example.ui.theme.LocalStudioAdaptiveMetrics
-import androidx.compose.material3.minimumInteractiveComponentSize
 import com.example.ui.theme.ProvideClampedFontScale
 import com.example.ui.theme.bestContrastingForeground
 import com.example.ui.theme.ensureWcagContrastOver
@@ -438,8 +437,8 @@ fun StudioSettingsCategoryListView(
                         ) {
                             VibrantSettingsIconBadge(
                                 icon = Icons.Default.Settings,
-                                accent = Color(0xFF38BDF8),
-                                secondaryAccent = Color(0xFF6366F1),
+                                accent = com.example.ui.theme.LocalThemeColorfulPalette.current.sky,
+                                secondaryAccent = com.example.ui.theme.LocalThemeColorfulPalette.current.indigo,
                                 isDarkSurface = isDarkSurface,
                                 isLightTone = isLightTone
                             )
@@ -499,8 +498,8 @@ fun StudioSettingsCategoryListView(
                         ) {
                             VibrantSettingsIconBadge(
                                 icon = Icons.Default.Search,
-                                accent = Color(0xFF22D3EE),
-                                secondaryAccent = Color(0xFF3B82F6),
+                                accent = com.example.ui.theme.LocalThemeColorfulPalette.current.cyan,
+                                secondaryAccent = com.example.ui.theme.LocalThemeColorfulPalette.current.sky,
                                 isDarkSurface = isDarkSurface,
                                 isLightTone = isLightTone,
                                 sizeDp = 36
@@ -902,7 +901,7 @@ fun StudioSettingsCategoryListView(
 
 /**
  * Dedicated Sub-Hub list shown when the user enters a grouped category (e.g. Customisation & Appearance ->
- * Themes & Liquid Glow, Background Infographics, Toolbars & Text Scale, Palette Gallery, Custom Theme Builder).
+ * Themes & Appearance, Background Infographics, Toolbars & Text Scale, Palette Gallery, Custom Theme Builder).
  * Uses the exact same vibrant segmented list aesthetic with short, scannable summaries.
  */
 @Composable
@@ -1230,7 +1229,7 @@ private fun VibrantSettingsSectionStack(
 
 /**
  * Vibrant multi-tone icon emblem matching the expressive reference aesthetic:
- * Soft luminous gradient halo in Dark/Liquid modes and vivid saturated gradient tile in Light modes.
+ * Soft luminous gradient halo in Dark modes and vivid saturated gradient tile in Light modes.
  */
 @Composable
 private fun VibrantSettingsIconBadge(

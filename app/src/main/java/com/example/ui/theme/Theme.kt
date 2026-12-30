@@ -49,8 +49,6 @@ fun wcagRelativeLuminance(color: Color): Float =
 
 fun isColorLuminanceBright(color: Color): Boolean = wcagRelativeLuminance(color) > 0.179f
 
-private fun isLuminanceBright(color: Color): Boolean = isColorLuminanceBright(color)
-
 private val colorSchemeCache = java.util.concurrent.ConcurrentHashMap<Pair<String, Boolean>, ColorScheme>()
 private val appearanceColorSchemeCache = java.util.concurrent.ConcurrentHashMap<Pair<com.example.util.PaletteAppearanceColors, Boolean>, ColorScheme>()
 
@@ -505,7 +503,7 @@ fun AppTheme(
                     Settings.Global.ANIMATOR_DURATION_SCALE,
                     1f
                 ) == 0f
-            }.getOrDefault(false)
+            }.onFailure { com.example.util.AppLogger.d("Theme", "Operation failed", it) }.getOrDefault(false)
         )
     }
     DisposableEffect(lifecycleOwner, baseContext) {
@@ -517,7 +515,7 @@ fun AppTheme(
                         Settings.Global.ANIMATOR_DURATION_SCALE,
                         1f
                     ) == 0f
-                }.getOrDefault(false)
+                }.onFailure { com.example.util.AppLogger.d("Theme", "Operation failed", it) }.getOrDefault(false)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

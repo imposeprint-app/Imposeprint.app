@@ -448,11 +448,6 @@ fun Color.toArgbLong(): Long {
     return ContrastEngine.packArgb(a, r, g, b)
 }
 
-fun Color.wcagLuminance(): Float = ContrastEngine.wcagRelativeLuminance(toArgbLong())
-
-fun Color.wcagContrastOver(background: Color): Float =
-    ContrastEngine.wcagContrastRatio(toArgbLong(), background.toArgbLong())
-
 fun Color.ensureWcagContrastOver(
     background: Color,
     minRatio: Float = ContrastEngine.WCAG_NORMAL_TEXT_AA

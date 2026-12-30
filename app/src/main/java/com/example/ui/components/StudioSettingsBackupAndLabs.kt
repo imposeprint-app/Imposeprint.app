@@ -70,7 +70,7 @@ internal fun queryDocumentDisplayName(context: Context, uri: Uri): String? {
                 if (idx >= 0) cursor.getString(idx) else null
             } else null
         }
-    }.getOrNull()
+    }.onFailure { com.example.util.AppLogger.d("StudioSettingsBackupAndLabs", "Operation failed", it) }.getOrNull()
     return queried?.takeIf { it.isNotBlank() }
         ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
 }
@@ -128,13 +128,13 @@ internal fun findBackupJsonFilesInFolder(
                     }
                 }
             }
-        }
+        }.onFailure { com.example.util.AppLogger.d("StudioSettingsBackupAndLabs", "Operation failed", it) }
         if (depth < 1) {
             childDirs.forEach { scanDir(it, depth + 1) }
         }
     }
 
-    val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+    val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.onFailure { com.example.util.AppLogger.d("StudioSettingsBackupAndLabs", "Operation failed", it) }.getOrNull()
     if (!rootDocId.isNullOrBlank()) {
         scanDir(rootDocId, 0)
     }

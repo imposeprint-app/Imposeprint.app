@@ -56,9 +56,10 @@ object PdfOcrAndEditHelper {
                     method.isAccessible = true
                     method.invoke(null, appCtx)
                     isMlKitInitialized = true
-                } catch (_: Throwable) {
-                    // Fallback: lazy provider initializes ML Kit on first client creation
-                }
+                } catch (ignoredEx: Throwable) {
+            // Fallback: lazy provider initializes ML Kit on first client creation
+            com.example.util.AppLogger.d("PdfOcrAndEditHelper", "Ignored Throwable", ignoredEx)
+        }
             }
         }
     }

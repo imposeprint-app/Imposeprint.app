@@ -253,7 +253,7 @@ data class ExpressiveMorphConfig(
                     blockedSections = sections,
                     blockedElementKeys = keys
                 )
-            }.getOrDefault(DEFAULT)
+            }.onFailure { com.example.util.AppLogger.d("ExpressiveMorphConfig", "Operation failed", it) }.getOrDefault(DEFAULT)
         }
     }
 }

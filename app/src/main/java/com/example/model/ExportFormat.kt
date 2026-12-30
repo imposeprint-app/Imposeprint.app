@@ -548,11 +548,10 @@ data class ExportOptions(
                     if (page.isBlank) continue
                     if (!seenPageIds.add(page.id)) continue
                     val pdfPath = page.pdfFilePath
-                    val hasVectorPdf = !pdfPath.isNullOrBlank() && !config.cmykSimulationMode
-                    if (hasVectorPdf && pdfPath != null) {
+                    if (!pdfPath.isNullOrBlank() && !config.cmykSimulationMode) {
                         vectorPages++
                         if (seenSourcePaths.add(pdfPath)) {
-                            val fileLen = runCatching { java.io.File(pdfPath).length() }.getOrDefault(0L)
+                            val fileLen = runCatching { java.io.File(pdfPath).length() }.onFailure { com.example.util.AppLogger.d("ExportFormat", "Operation failed", it) }.getOrDefault(0L)
                             if (fileLen > 0L) {
                                 totalUniqueVectorSourceBytes += fileLen
                             }

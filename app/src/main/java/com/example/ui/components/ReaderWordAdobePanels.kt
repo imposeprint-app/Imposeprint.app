@@ -463,7 +463,7 @@ fun ReaderReadAloudBar(
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                runCatching { engine?.language = Locale.getDefault() }
+                runCatching { engine?.language = Locale.getDefault() }.onFailure { com.example.util.AppLogger.d("ReaderWordAdobePanels", "Operation failed", it) }
                 ttsReady = true
             }
         }
@@ -471,9 +471,9 @@ fun ReaderReadAloudBar(
         onDispose {
             isPlaying = false
             runCatching {
-                engine?.stop()
-                engine?.shutdown()
-            }
+                engine.stop()
+                engine.shutdown()
+            }.onFailure { com.example.util.AppLogger.d("ReaderWordAdobePanels", "Operation failed", it) }
             ttsRef[0] = null
         }
     }
@@ -505,7 +505,7 @@ fun ReaderReadAloudBar(
                 }
             })
             engine.speak(target.text, TextToSpeech.QUEUE_FLUSH, null, "pw_read_$safeIdx")
-        }
+        }.onFailure { com.example.util.AppLogger.d("ReaderWordAdobePanels", "Operation failed", it) }
     }
 
     Surface(
@@ -560,7 +560,7 @@ fun ReaderReadAloudBar(
                     onClick = {
                         if (isPlaying) {
                             isPlaying = false
-                            runCatching { ttsRef[0]?.stop() }
+                            runCatching { ttsRef[0]?.stop() }.onFailure { com.example.util.AppLogger.d("ReaderWordAdobePanels", "Operation failed", it) }
                         } else if (paragraphs.isNotEmpty() && ttsReady) {
                             isPlaying = true
                             speakParagraphAt(activeParagraphIndex)
@@ -618,7 +618,7 @@ fun ReaderReadAloudBar(
                 IconButton(
                     onClick = {
                         isPlaying = false
-                        runCatching { ttsRef[0]?.stop() }
+                        runCatching { ttsRef[0]?.stop() }.onFailure { com.example.util.AppLogger.d("ReaderWordAdobePanels", "Operation failed", it) }
                         onClose()
                     },
                     modifier = Modifier.size(48.dp)

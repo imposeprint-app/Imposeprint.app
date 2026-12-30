@@ -757,7 +757,7 @@ private fun SingleSheetRenderCard(
                             )
                             val cellBorderColor by animateColorAsState(
                                 targetValue = when {
-                                    isCropHighlighted -> Color(0xFF10B981)
+                                    isCropHighlighted -> com.example.ui.theme.LocalThemeColorfulPalette.current.emerald
                                     isSelected -> MaterialTheme.colorScheme.primary
                                     hasTransform -> MaterialTheme.colorScheme.tertiary
                                     else -> Color.Transparent
@@ -773,7 +773,7 @@ private fun SingleSheetRenderCard(
                                     .then(
                                         if (page.id in highlightedPageIds && isAnyCropHighlightActive) {
                                             Modifier.background(
-                                                Color(0xFF10B981).copy(alpha = 0.16f),
+                                                com.example.ui.theme.LocalThemeColorfulPalette.current.emerald.copy(alpha = 0.16f),
                                                 RoundedCornerShape(4.dp)
                                             )
                                         } else Modifier

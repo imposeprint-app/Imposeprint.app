@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalThemeColorfulPalette
-import com.example.ui.theme.rememberIsReducedMotionEnabled
 import com.example.util.tr
 import kotlinx.coroutines.launch
 

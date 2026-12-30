@@ -82,9 +82,10 @@ object VectorPdfWriter {
                 if (f.exists() && f.isFile && f.canRead()) {
                     try {
                         return PDType0Font.load(doc, f)
-                    } catch (_: Throwable) {
-                        // Fall through to next candidate / Type1 fallback
-                    }
+                    } catch (ignoredEx: Throwable) {
+            // Fall through to next candidate / Type1 fallback
+            com.example.util.AppLogger.d("VectorPdfWriter", "Ignored Throwable", ignoredEx)
+        }
                 }
             }
             return try {
@@ -260,9 +261,10 @@ object VectorPdfWriter {
         if (context != null) {
             try {
                 PdfOcrAndEditHelper.initIfNeeded(context)
-            } catch (_: Throwable) {
-                // Continue; standard Type1 fonts & vector forms still work
-            }
+            } catch (ignoredEx: Throwable) {
+            // Continue; standard Type1 fonts & vector forms still work
+            com.example.util.AppLogger.d("VectorPdfWriter", "Ignored Throwable", ignoredEx)
+        }
         }
 
         // Fast Path: 1-Up pure PDF-code direct page cloning (zero Form wrapping, zero rasterization,

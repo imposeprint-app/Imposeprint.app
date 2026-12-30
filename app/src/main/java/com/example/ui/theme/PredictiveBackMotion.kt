@@ -291,7 +291,7 @@ fun SafePredictiveBackHandler(
             }
             // Gesture committed: keep shrunk pose while dismissing so there is zero snap-back flash.
             state.markCommitted()
-            runCatching { latestOnBackCommitted() }
+            runCatching { latestOnBackCommitted() }.onFailure { com.example.util.AppLogger.d("PredictiveBackMotion", "Operation failed", it) }
             // If this composable stays mounted (e.g. internal step-back), smoothly spring back to 0f.
             cancelScope.launch {
                 delay(220L)

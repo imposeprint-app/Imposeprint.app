@@ -386,7 +386,7 @@ fun StudioSettingsDialog(
                     com.example.util.UserPreferencesManager.getInstance(context)
                         .importFullBackupJson(rawJson, themePrefs, context)
                         .getOrThrow()
-                }
+                }.onFailure { com.example.util.AppLogger.d("StudioSettingsDialog", "Operation failed", it) }
             }
             result.onSuccess { restored ->
                 prefs = restored
@@ -412,7 +412,7 @@ fun StudioSettingsDialog(
                     runCatching {
                         val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
                             android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        runCatching { context.contentResolver.takePersistableUriPermission(treeUri, flags) }
+                        runCatching { context.contentResolver.takePersistableUriPermission(treeUri, flags) }.onFailure { com.example.util.AppLogger.d("StudioSettingsDialog", "Operation failed", it) }
 
                         val docId = DocumentsContract.getTreeDocumentId(treeUri)
                         val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
@@ -440,7 +440,7 @@ fun StudioSettingsDialog(
 
                         val folderLabel = docId.substringAfterLast(':', docId).ifBlank { "Selected folder" }
                         folderLabel to fileName
-                    }
+                    }.onFailure { com.example.util.AppLogger.d("StudioSettingsDialog", "Operation failed", it) }
                 }
                 result.onSuccess { (folderLabel, fileName) ->
                     val updated = prefs.copy(lastExternalBackupFolderLabel = folderLabel)
@@ -479,14 +479,14 @@ fun StudioSettingsDialog(
                 val scanResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching {
                         val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        runCatching { context.contentResolver.takePersistableUriPermission(treeUri, flags) }
+                        runCatching { context.contentResolver.takePersistableUriPermission(treeUri, flags) }.onFailure { com.example.util.AppLogger.d("StudioSettingsDialog", "Operation failed", it) }
 
                         val candidates = findBackupJsonFilesInFolder(context, treeUri)
                         val folderLabel = DocumentsContract.getTreeDocumentId(treeUri)
                             .substringAfterLast(':')
                             .ifBlank { "Selected folder" }
                         folderLabel to candidates
-                    }
+                    }.onFailure { com.example.util.AppLogger.d("StudioSettingsDialog", "Operation failed", it) }
                 }
                 scanResult.onSuccess { (folderLabel, candidates) ->
                     when {
@@ -654,7 +654,6 @@ fun StudioSettingsDialog(
                                 SettingsSubpart.PALETTE_GALLERY -> 3
                                 SettingsSubpart.CUSTOM_THEME_BUILDER -> 4
                                 SettingsSubpart.BACKGROUND_INFOGRAPHICS -> 5
-                                else -> 1
                             }
                             CustomisationHubContent(
                                 currentThemeMode = currentThemeMode,
@@ -757,7 +756,6 @@ fun StudioSettingsDialog(
                                 SettingsSubpart.LANGUAGE -> 1
                                 SettingsSubpart.UNITS_AND_WORKFLOW -> 2
                                 SettingsSubpart.PDF_METADATA -> 3
-                                else -> 2
                             }
                             AppSettingsContent(
                                 prefs = prefs,
@@ -826,7 +824,6 @@ fun StudioSettingsDialog(
                                 SettingsSubpart.MARGINS_AND_GUTTER -> 2
                                 SettingsSubpart.BLEED_AND_MARKS -> 3
                                 SettingsSubpart.ODD_PAGE_SLUG_WATERMARK -> 4
-                                else -> 1
                             }
                             ImpositionSettingsContent(
                                 prefs = prefs,
@@ -965,11 +962,11 @@ fun StudioSettingsDialog(
                 val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
                 val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 val groupAccents = listOf(
-                    Color(0xFF38BDF8), // Appearance: Electric Sky
-                    Color(0xFF34D399), // General: Vibrant Mint
-                    Color(0xFFFBBF24), // Prepress: Warm Amber
-                    Color(0xFFFB7185), // System: Vibrant Coral
-                    Color(0xFF818CF8)  // About: Vivid Indigo
+                    colorful.sky,     // Appearance
+                    colorful.emerald, // General
+                    colorful.amber,   // Prepress
+                    colorful.rose,    // System
+                    colorful.indigo   // About
                 )
                 val activeLanguageName = remember(currentLocaleTag) {
                     com.example.util.LocaleHelper.SUPPORTED_LOCALES.find { it.tag == currentLocaleTag }?.nativeName ?: "English"

@@ -724,7 +724,7 @@ internal fun OcrExpressiveWorkspace(
                                     add("${ocrReport.tilePassesRun} ${tr("passes")}")
                                 }
                             }
-                            val statusColor = (Color(0xFF15803D))
+                            val statusColor = colorful.emerald
                                 .let { c ->
                                     if (com.example.ui.theme.ContrastEngine.wcagContrastRatio(c.toArgbLong(), MaterialTheme.colorScheme.surface.toArgbLong()) >= 4.5f) c
                                     else colorful.emerald
@@ -739,7 +739,7 @@ internal fun OcrExpressiveWorkspace(
                                         .padding(top = 2.dp)
                                         .size(22.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF16A34A)),
+                                        .background(colorful.emerald),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(

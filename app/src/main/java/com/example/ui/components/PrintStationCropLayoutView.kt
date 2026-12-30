@@ -141,8 +141,9 @@ internal object PrintStationSessionBackup {
                 .edit()
                 .putString(keyFor(draftKey), obj.toString())
                 .apply()
-        } catch (_: Throwable) {
+        } catch (ignoredEx: Throwable) {
             // Non-fatal backup failure
+            com.example.util.AppLogger.d("PrintStationCropLayoutView", "Ignored Throwable", ignoredEx)
         }
     }
 
@@ -175,22 +176,22 @@ internal object PrintStationSessionBackup {
                 duplexEdgeName = obj.optString("duplexEdgeName", "LONG_EDGE").ifBlank { "LONG_EDGE" },
                 isBlackAndWhite = obj.optBoolean("isBlackAndWhite", false),
                 paperSizeOverride = obj.optString("paperSizeOverride", "").takeIf { it.isNotBlank() }?.let {
-                    runCatching { PaperSize.valueOf(it) }.getOrNull()
+                    runCatching { PaperSize.valueOf(it) }.onFailure { com.example.util.AppLogger.d("PrintStationCropLayoutView", "Operation failed", it) }.getOrNull()
                 },
                 orientationOverride = obj.optString("orientationOverride", "").takeIf { it.isNotBlank() }?.let {
-                    runCatching { SheetOrientation.valueOf(it) }.getOrNull()
+                    runCatching { SheetOrientation.valueOf(it) }.onFailure { com.example.util.AppLogger.d("PrintStationCropLayoutView", "Operation failed", it) }.getOrNull()
                 },
                 printQuality = runCatching {
                     PdfOptimizationPreset.valueOf(obj.optString("printQuality", PdfOptimizationPreset.PRINT_MASTER.name))
-                }.getOrDefault(PdfOptimizationPreset.PRINT_MASTER),
+                }.onFailure { com.example.util.AppLogger.d("PrintStationCropLayoutView", "Operation failed", it) }.getOrDefault(PdfOptimizationPreset.PRINT_MASTER),
                 sheetFilterName = obj.optString("sheetFilterName", "ALL").ifBlank { "ALL" },
                 excludedSheetNumbers = excludedSet,
                 printCropRect = crop,
                 printLayoutModeOverride = obj.optString("printLayoutModeOverride", "").takeIf { it.isNotBlank() }?.let {
-                    runCatching { LayoutMode.valueOf(it) }.getOrNull()
+                    runCatching { LayoutMode.valueOf(it) }.onFailure { com.example.util.AppLogger.d("PrintStationCropLayoutView", "Operation failed", it) }.getOrNull()
                 },
                 printImpositionOrderOverride = obj.optString("printImpositionOrderOverride", "").takeIf { it.isNotBlank() }?.let {
-                    runCatching { ImpositionOrder.valueOf(it) }.getOrNull()
+                    runCatching { ImpositionOrder.valueOf(it) }.onFailure { com.example.util.AppLogger.d("PrintStationCropLayoutView", "Operation failed", it) }.getOrNull()
                 },
                 printMarginPtOverride = if (obj.has("printMarginPtOverride")) {
                     obj.optDouble("printMarginPtOverride", 0.0).toFloat().coerceIn(0f, 144f)
@@ -1077,7 +1078,7 @@ private fun PrintTouchDragCropFrame(
         (uncroppedSheet.sheetWidth / uncroppedSheet.sheetHeight).coerceIn(0.58f, 1.55f)
     } else 0.72f
 
-    val frameBg = if (isDark) Color(0xFF181B20) else Color(0xFFE9EEF5)
+    val frameBg = MaterialTheme.colorScheme.surfaceContainerHighest
 
     BoxWithConstraints(
         modifier = modifier

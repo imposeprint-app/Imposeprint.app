@@ -269,9 +269,10 @@ internal fun PrintPreflightCard(
     val primaryText = scheme.onSurface
     val secondaryText = scheme.onSurfaceVariant
 
-    val positiveColor = (if (isLightTone) Color(0xFF15803D) else Color(0xFF34D399))
+    val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
+    val positiveColor = colorful.emerald
         .ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
-    val warnColor = (if (isLightTone) Color(0xFFB45309) else Color(0xFFFBBF24))
+    val warnColor = colorful.amber
         .ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val alertColor = scheme.error.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
 

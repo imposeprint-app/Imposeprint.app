@@ -442,7 +442,7 @@ data class WorkspaceLayoutConfig(
                     while (keys.hasNext()) {
                         val k = keys.next()
                         val mod = WorkspaceModuleId.fromId(k)
-                        val sz = runCatching { WorkspaceModuleSize.valueOf(sizesObj.optString(k)) }.getOrNull()
+                        val sz = runCatching { WorkspaceModuleSize.valueOf(sizesObj.optString(k)) }.onFailure { com.example.util.AppLogger.d("WorkspaceLayoutState", "Operation failed", it) }.getOrNull()
                         if (mod != null && sz != null) {
                             sizes[mod] = sz
                         }
@@ -473,7 +473,7 @@ data class WorkspaceLayoutConfig(
                     inspectorWidthDp = obj.optDouble("inspectorWidthDp", 320.0).toFloat().coerceIn(240f, 440f),
                     inspectorOnLeft = obj.optBoolean("inspectorOnLeft", false)
                 )
-            }.getOrDefault(DEFAULT)
+            }.onFailure { com.example.util.AppLogger.d("WorkspaceLayoutState", "Operation failed", it) }.getOrDefault(DEFAULT)
         }
     }
 }

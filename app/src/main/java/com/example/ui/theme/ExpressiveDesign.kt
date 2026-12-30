@@ -399,7 +399,7 @@ class ExpressiveDialogMotionController(
         val reducedMotion = reducedMotionProvider()
         val speedScale = speedScaleProvider()
         if (reducedMotion || speedScale <= 0f) {
-            runCatching { onAfterClose() }
+            runCatching { onAfterClose() }.onFailure { com.example.util.AppLogger.d("ExpressiveDesign", "Operation failed", it) }
             return
         }
         scope.launch {
@@ -422,7 +422,7 @@ class ExpressiveDialogMotionController(
                     animationSpec = tween(exitMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                 )
             } finally {
-                runCatching { onAfterClose() }
+                runCatching { onAfterClose() }.onFailure { com.example.util.AppLogger.d("ExpressiveDesign", "Operation failed", it) }
             }
         }
     }
@@ -437,7 +437,7 @@ class ExpressiveDialogMotionController(
         val reducedMotion = reducedMotionProvider()
         val speedScale = speedScaleProvider()
         if (reducedMotion || speedScale <= 0f) {
-            runCatching { onAfterClose() }
+            runCatching { onAfterClose() }.onFailure { com.example.util.AppLogger.d("ExpressiveDesign", "Operation failed", it) }
             return
         }
         scope.launch {
@@ -454,7 +454,7 @@ class ExpressiveDialogMotionController(
                     animationSpec = tween(exitMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                 )
             } finally {
-                runCatching { onAfterClose() }
+                runCatching { onAfterClose() }.onFailure { com.example.util.AppLogger.d("ExpressiveDesign", "Operation failed", it) }
             }
         }
     }
@@ -562,131 +562,6 @@ fun ExpressiveStaggeredReveal(
     }
 }
 
-/**
- * Observes physical device tilt (roll and pitch angles) using hardware motion sensors.
- * Prioritizes Sensor.TYPE_ROTATION_VECTOR for fused gyroscope + accelerometer accuracy,
- * with graceful fallback to Sensor.TYPE_GRAVITY or Sensor.TYPE_ACCELEROMETER.
- *
- * Employs Compose spring-damped physics to smooth micro-jitters while producing
- * fluid liquid momentum as the device tilts in the user's hands.
- */
-@Composable
-fun rememberDeviceTilt(
-    enabled: Boolean = true,
-    dampingRatio: Float = 0.65f,
-    stiffness: Float = 280f
-): State<Offset> {
-    val context = LocalContext.current
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    var rawTiltX by remember { mutableFloatStateOf(0f) }
-    var rawTiltY by remember { mutableFloatStateOf(0f) }
-
-    val animatedTiltXState = animateFloatAsState(
-        targetValue = rawTiltX,
-        animationSpec = spring(dampingRatio = dampingRatio, stiffness = stiffness),
-        label = "liquid_tilt_x"
-    )
-    val animatedTiltYState = animateFloatAsState(
-        targetValue = rawTiltY,
-        animationSpec = spring(dampingRatio = dampingRatio, stiffness = stiffness),
-        label = "liquid_tilt_y"
-    )
-
-    DisposableEffect(enabled, context, lifecycleOwner) {
-        if (!enabled) {
-            rawTiltX = 0f
-            rawTiltY = 0f
-            onDispose { }
-        } else {
-            val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-            val targetSensor = sensorManager?.let { sm ->
-                sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-                    ?: sm.getDefaultSensor(Sensor.TYPE_GRAVITY)
-                    ?: sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            }
-
-            if (sensorManager == null || targetSensor == null) {
-                onDispose { }
-            } else {
-                var isRegistered = false
-                val listener = object : SensorEventListener {
-                    val rotationMatrix = FloatArray(9)
-                    val orientationValues = FloatArray(3)
-                    private val jitterDeadzone = 0.012f
-
-                    override fun onSensorChanged(event: SensorEvent?) {
-                        if (event == null) return
-                        var roll = rawTiltX
-                        var pitch = rawTiltY
-                        if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
-                            try {
-                                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                                SensorManager.getOrientation(rotationMatrix, orientationValues)
-                                roll = (orientationValues[2] / 0.55f).coerceIn(-1f, 1f)
-                                pitch = (orientationValues[1] / 0.55f).coerceIn(-1f, 1f)
-                            } catch (_: Throwable) {
-                                return
-                            }
-                        } else {
-                            val ax = event.values.getOrNull(0) ?: 0f
-                            val ay = event.values.getOrNull(1) ?: 0f
-                            roll = (-ax / 6.0f).coerceIn(-1f, 1f)
-                            pitch = ((ay - 6.0f) / 6.0f).coerceIn(-1f, 1f)
-                        }
-                        if (kotlin.math.abs(roll - rawTiltX) > jitterDeadzone) {
-                            rawTiltX = roll
-                        }
-                        if (kotlin.math.abs(pitch - rawTiltY) > jitterDeadzone) {
-                            rawTiltY = pitch
-                        }
-                    }
-
-                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-                }
-
-                fun registerSensor() {
-                    if (!isRegistered) {
-                        runCatching {
-                            sensorManager.registerListener(listener, targetSensor, SensorManager.SENSOR_DELAY_UI)
-                            isRegistered = true
-                        }
-                    }
-                }
-
-                fun unregisterSensor() {
-                    if (isRegistered) {
-                        runCatching { sensorManager.unregisterListener(listener) }
-                        isRegistered = false
-                    }
-                }
-
-                val lifecycleObserver = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                    when (event) {
-                        androidx.lifecycle.Lifecycle.Event.ON_RESUME -> registerSensor()
-                        androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> unregisterSensor()
-                        else -> Unit
-                    }
-                }
-
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                    registerSensor()
-                }
-                lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
-
-                onDispose {
-                    lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
-                    unregisterSensor()
-                }
-            }
-        }
-    }
-
-    return remember {
-        derivedStateOf { Offset(animatedTiltXState.value, animatedTiltYState.value) }
-    }
-}
-
-
 @Composable
 fun Modifier.tactileMagneticMotion(
     enabled: Boolean = true,
@@ -708,7 +583,7 @@ fun Modifier.tactileMagneticMotion(
             speedScale = speedScale,
             reducedMotion = false
         ),
-        label = "liquidElevatedScale"
+        label = "studioElevatedScale"
     )
 
     // Keep scale-only tactile feedback without translating the pointer-receiving node,
@@ -1182,94 +1057,6 @@ fun ExpressiveMorphButton(
 }
 
 /**
- * Shape-Morphing Interactive Chip (compact variant of ExpressiveMorphButton)
- */
-@Composable
-fun ExpressiveChip(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isSelected: Boolean = false,
-    enabled: Boolean = true,
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    selectedContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    unselectedContainerColor: Color = themedSettingsSubCardColor(),
-    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    unselectedContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    content: @Composable RowScope.() -> Unit
-) {
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = rememberIsReducedMotionEnabled()
-    val speedScale = rememberAnimationSpeedScale()
-
-    val targetCornerRadius = when {
-        isPressed -> 10.dp
-        isSelected -> 14.dp
-        else -> 24.dp
-    }
-    val cornerRadius by animateDpAsState(
-        targetValue = targetCornerRadius,
-        animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
-        label = "chip_corner_radius"
-    )
-
-    val scaleValue by animateFloatAsState(
-        targetValue = if (isPressed && !reducedMotion) 0.88f else 1.0f,
-        animationSpec = ExpressiveMotion.scaledSpring(0.46f, 520f, speedScale, reducedMotion),
-        label = "chip_scale"
-    )
-
-    val horizontalPadding by animateDpAsState(
-        targetValue = if (isSelected || isPressed) 16.dp else 12.dp,
-        animationSpec = ExpressiveMotion.scaledSpring(0.58f, 680f, speedScale, reducedMotion),
-        label = "chip_horizontal_padding"
-    )
-
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) selectedContainerColor else unselectedContainerColor,
-        animationSpec = ExpressiveMotion.scaledSpring(0.88f, 500f, speedScale, reducedMotion),
-        label = "chip_container_color"
-    )
-
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) selectedContentColor else unselectedContentColor,
-        animationSpec = ExpressiveMotion.scaledSpring(0.88f, 500f, speedScale, reducedMotion),
-        label = "chip_content_color"
-    )
-
-    run {
-        val isPureWhite = LocalIsPureWhiteTheme.current
-        val effectiveBorder = if (isPureWhite) {
-            BorderStroke(
-                width = if (isSelected) 1.2.dp else 1.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
-            )
-        } else null
-        Surface(
-            onClick = onClick,
-            enabled = enabled,
-            shape = ContinuousRoundedCornerShape(cornerRadius),
-            color = containerColor,
-            contentColor = contentColor,
-            border = effectiveBorder,
-            interactionSource = interactionSource,
-            modifier = modifier
-                .defaultMinSize(minWidth = 38.dp, minHeight = 38.dp)
-                .scale(scaleValue)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
-                    content()
-                }
-            }
-        }
-    }
-}
-
-/**
  * Connected M3 Expressive Segmented Row Container
  */
 @Composable
@@ -1397,86 +1184,6 @@ private class ExpressiveButtonGroupScopeImpl(
                         content()
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * Expressive Morphing Canvas Loading Badge
- */
-@Composable
-fun ExpressiveLoadingIndicator(
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-    primaryColor: Color = MaterialTheme.colorScheme.primary,
-    accentColor: Color = MaterialTheme.colorScheme.tertiaryContainer
-) {
-    val reducedMotion = rememberIsReducedMotionEnabled()
-    val speedScale = rememberAnimationSpeedScale()
-    val rotationState: State<Float>
-    val scalePulseState: State<Float>
-    if (reducedMotion || speedScale <= 0f) {
-        rotationState = remember { mutableFloatStateOf(0f) }
-        scalePulseState = remember { mutableFloatStateOf(1f) }
-    } else {
-        val transition = rememberInfiniteTransition(label = "expressive_loading")
-        rotationState = transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    ExpressiveMotion.scaledDuration(2400, speedScale, false),
-                    easing = androidx.compose.animation.core.LinearEasing
-                ),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "expressive_rotation"
-        )
-        scalePulseState = transition.animateFloat(
-            initialValue = 0.88f,
-            targetValue = 1.08f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    ExpressiveMotion.scaledDuration(900, speedScale, false),
-                    easing = androidx.compose.animation.core.FastOutSlowInEasing
-                ),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "expressive_pulse"
-        )
-    }
-
-    val badgePath = remember { Path() }
-
-    Canvas(modifier = modifier.size(size)) {
-        val radius = Math.min(this.size.width, this.size.height) / 2f
-        val center = this.center
-
-        rotate(rotationState.value, pivot = center) {
-            scale(scalePulseState.value, pivot = center) {
-                badgePath.rewind()
-                val points = 12
-                val innerR = radius * 0.72f
-                val outerR = radius * 0.95f
-
-                for (i in 0 until points * 2) {
-                    val angle = i * Math.PI / points
-                    val r = if (i % 2 == 0) outerR else innerR
-                    val x = center.x + r * cos(angle).toFloat()
-                    val y = center.y + r * sin(angle).toFloat()
-
-                    if (i == 0) badgePath.moveTo(x, y) else badgePath.lineTo(x, y)
-                }
-                badgePath.close()
-
-                drawPath(badgePath, color = primaryColor)
-
-                drawCircle(
-                    color = accentColor,
-                    radius = radius * 0.42f,
-                    center = center
-                )
             }
         }
     }
@@ -1630,15 +1337,6 @@ fun rememberRubberBandOverscrollState(
     return Pair(connection, animatableOffset.asState())
 }
 
-@Composable
-fun rememberRubberBandNestedScrollConnection(
-    orientation: Orientation = Orientation.Vertical,
-    maxOverscrollPx: Float = 280f
-): Pair<NestedScrollConnection, Float> {
-    val (conn, state) = rememberRubberBandOverscrollState(orientation, maxOverscrollPx)
-    return Pair(conn, state.value)
-}
-
 /**
  * Attaches the nested scroll connection without applying self-translating graphicsLayer
  * offsets onto the pointer-receiving scroll container (which caused coordinate-space bounce loops).
@@ -1656,8 +1354,8 @@ fun Modifier.expressiveRubberBandOverscroll(
 ): Modifier = this.nestedScroll(connection)
 
 /**
- * Sleek Tonal Glow Floating Glass Dropdown Menu.
- * Uses the translucent middle-UI shade and blur radius so the dynamic tonal glow background
+ * Sleek Expressive Floating Dropdown Menu.
+ * Uses the active Material 3 surface tint and optional backdrop blur so underlying content
  * shines through while menu items stand out as elevated buttons.
  */
 @Composable
@@ -1885,7 +1583,7 @@ fun applyAndroid16DialogWindowBlur(
             }
             window.setBackgroundBlurRadius(0)
         }
-    }
+    }.onFailure { com.example.util.AppLogger.d("ExpressiveDesign", "Operation failed", it) }
 }
 
 /**
@@ -2282,7 +1980,7 @@ fun ExpressiveAlertDialog(
                     val controller = WindowCompat.getInsetsController(dialogWindow, dialogView)
                     controller.isAppearanceLightStatusBars = isLightBars
                     controller.isAppearanceLightNavigationBars = isLightBars
-                }
+                }.onFailure { com.example.util.AppLogger.d("ExpressiveDesign", "Operation failed", it) }
             }
         }
         SafePredictiveBackHandler(

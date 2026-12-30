@@ -72,7 +72,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -237,7 +237,7 @@ fun PresentationSlideshowDialog(
         val dialogView = androidx.compose.ui.platform.LocalView.current
         androidx.compose.runtime.SideEffect {
             val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-            runCatching { dialogWindow?.setDimAmount(0f) }
+            runCatching { dialogWindow?.setDimAmount(0f) }.onFailure { com.example.util.AppLogger.d("PresentationAndNotesPanels", "Operation failed", it) }
         }
 
         SafePredictiveBackHandler(
@@ -1074,7 +1074,7 @@ fun ReaderNotesAndCommentsSheet(
                 }
             }
 
-            TabRow(selectedTabIndex = activeTab) {
+            PrimaryTabRow(selectedTabIndex = activeTab) {
                 Tab(
                     selected = activeTab == 0,
                     onClick = { activeTab = 0 },

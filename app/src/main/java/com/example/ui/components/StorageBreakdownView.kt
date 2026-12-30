@@ -87,8 +87,8 @@ fun StorageBreakdownView(
     val isLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
     val isPureWhite = com.example.ui.theme.LocalIsPureWhiteTheme.current
     val colorful = com.example.ui.theme.LocalThemeColorfulPalette.current
-    val liquidTextColor = MaterialTheme.colorScheme.onSurface
-    val liquidSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val studioTextColor = MaterialTheme.colorScheme.onSurface
+    val studioSubTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var showClearAllConfirmDialog by remember { mutableStateOf(false) }
     var showClearRecentsConfirmDialog by remember { mutableStateOf(false) }
@@ -168,13 +168,13 @@ fun StorageBreakdownView(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = liquidTextColor
+                                color = studioTextColor
                             )
                             Text(
                                 text = com.example.util.tr("Total space used by app file types"),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 12.5.sp,
-                                color = liquidSubTextColor
+                                color = studioSubTextColor
                             )
                         }
                     }
@@ -203,7 +203,7 @@ fun StorageBreakdownView(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp,
-                        color = liquidSubTextColor
+                        color = studioSubTextColor
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -222,7 +222,7 @@ fun StorageBreakdownView(
                             text = "${(metrics.totalSizeBytes / (1024.0 * 1024.0)).roundToInt()} MB ${com.example.util.tr("active data")}",
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 12.5.sp,
-                            color = liquidSubTextColor
+                            color = studioSubTextColor
                         )
                     }
                 }
@@ -406,7 +406,7 @@ fun StorageBreakdownView(
                             text = com.example.util.tr("Purges temporary cache, update APKs, exported PDFs & saved drafts"),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 12.sp,
-                            color = liquidSubTextColor
+                            color = studioSubTextColor
                         )
                     }
                 }
@@ -469,7 +469,7 @@ fun StorageBreakdownView(
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = liquidTextColor
+                        color = studioTextColor
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -502,7 +502,7 @@ fun StorageBreakdownView(
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = liquidTextColor
+                    color = studioTextColor
                 )
 
                 draftsCard()

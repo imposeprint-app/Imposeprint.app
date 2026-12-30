@@ -188,7 +188,6 @@ object NativeOfficeCodeExporter {
         return try {
             val doc = openDocs.getOrPut(pdfPath) {
                 PdfCodeOptimizer.loadDocumentLowRam(pdfFile)
-                    ?: com.tom_roush.pdfbox.pdmodel.PDDocument()
             }
             val totalPages = doc.numberOfPages
             if (page.originalPageIndex !in 0 until totalPages) {
@@ -300,8 +299,9 @@ object NativeOfficeCodeExporter {
                     }
                 }
             }
-        } catch (_: Throwable) {
+        } catch (ignoredEx: Throwable) {
             // Best-effort embedded photo extraction
+            com.example.util.AppLogger.d("NativeOfficeCodeExporter", "Ignored Throwable", ignoredEx)
         }
         return result
     }
@@ -447,7 +447,7 @@ object NativeOfficeCodeExporter {
                 !prev.text.endsWith(".") &&
                 !prev.text.endsWith(":")
 
-            if (canMergeWithPrev && prev != null) {
+            if (canMergeWithPrev) {
                 val mergedText = if (prev.text.endsWith("-")) {
                     prev.text.dropLast(1) + cleanText
                 } else {

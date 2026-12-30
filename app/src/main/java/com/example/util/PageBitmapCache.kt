@@ -224,7 +224,9 @@ class PageBitmapCache private constructor(context: Context) {
         runCatching {
             val outFile = File(diskCacheDir, "$key.jpg")
             // Unique temp filename allows multiple CPU cores to scale & JPEG-encode concurrently without lock contention
-            val tmpFile = File(diskCacheDir, "${key}_${Thread.currentThread().id}_${System.nanoTime()}.jpg.tmp")
+            val curThread = Thread.currentThread()
+            val tid = if (android.os.Build.VERSION.SDK_INT >= 36) curThread.threadId() else @Suppress("DEPRECATION") curThread.id
+            val tmpFile = File(diskCacheDir, "${key}_${tid}_${System.nanoTime()}.jpg.tmp")
             val maxSide = max(bitmap.width, bitmap.height)
             val toCompress = if (maxSide > maxDimPx && maxSide > 0) {
                 val scale = maxDimPx.toFloat() / maxSide.toFloat()
@@ -256,7 +258,7 @@ class PageBitmapCache private constructor(context: Context) {
                     }
                 }
             } catch (e: Throwable) {
-                runCatching { tmpFile.delete() }
+                runCatching { tmpFile.delete() }.onFailure { com.example.util.AppLogger.d("PageBitmapCache", "Operation failed", it) }
                 throw e
             } finally {
                 if (toCompress !== bitmap && !toCompress.isRecycled) {

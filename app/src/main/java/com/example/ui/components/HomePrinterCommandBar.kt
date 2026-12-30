@@ -43,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.print.PrintStationJobStatus
 import com.example.print.PrintStationManager
 import com.example.print.PrinterLiveStatus
+import com.example.ui.theme.ContrastEngine
+import com.example.ui.theme.ensureWcagContrastOver
 import com.example.ui.theme.LocalIsLightCanvasTone
 import com.example.ui.theme.LocalIsPureWhiteTheme
 import com.example.ui.theme.LocalThemeColorfulPalette
@@ -72,8 +74,8 @@ fun HomePrinterCommandBar(
     val accent = scheme.primary
     val primaryText = scheme.onSurface
     val secondaryText = scheme.onSurfaceVariant
-    val positive = if (isLightTone) Color(0xFF15803D) else Color(0xFF34D399)
-    val warn = if (isLightTone) Color(0xFFB45309) else Color(0xFFFBBF24)
+    val positive = colorful.emerald.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
+    val warn = colorful.amber.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
     val pillBg = com.example.ui.theme.themedSettingsSubCardColor()
     val hairline = com.example.ui.theme.themedSettingsBorderColor()
 
@@ -116,7 +118,7 @@ fun HomePrinterCommandBar(
     val statusColor = when (liveStatus) {
         PrinterLiveStatus.READY -> positive
         PrinterLiveStatus.BUSY -> accent
-        PrinterLiveStatus.SLEEP -> if (isLightTone) Color(0xFF4F46E5) else Color(0xFF818CF8)
+        PrinterLiveStatus.SLEEP -> colorful.indigo.ensureWcagContrastOver(scheme.surface, ContrastEngine.WCAG_NORMAL_TEXT_AA)
         PrinterLiveStatus.ATTENTION -> scheme.error
         PrinterLiveStatus.OFFLINE -> secondaryText
         PrinterLiveStatus.UNKNOWN -> secondaryText

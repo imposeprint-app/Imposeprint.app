@@ -243,7 +243,7 @@ internal sealed class ClassifiedRelease {
  */
 object InAppUpdaterManager {
 
-    const val CURRENT_APP_VERSION = "0.97.2-beta"
+    const val CURRENT_APP_VERSION = "0.98"
     const val CURRENT_APP_VERSION_DISPLAY = "v$CURRENT_APP_VERSION"
     val CURRENT_APP_VERSION_FILE_SAFE: String = "v${CURRENT_APP_VERSION.replace(' ', '-')}"
     private val USER_AGENT = "ImposePrint-Updater/${CURRENT_APP_VERSION.replace(' ', '-')}"
@@ -1534,24 +1534,6 @@ object InAppUpdaterManager {
         } catch (_: Exception) {
             null
         }
-    }
-
-
-    private fun findActivity(context: Context): Activity? {
-        var ctx: Context? = context
-        var depth = 0
-        while (ctx != null && depth < 16) {
-            if (ctx is Activity) return ctx
-            if (ctx is ContextWrapper) {
-                val next = ctx.baseContext
-                if (next == null || next === ctx) break
-                ctx = next
-                depth++
-            } else {
-                break
-            }
-        }
-        return null
     }
 
     // -------------------------------------------------------------------------

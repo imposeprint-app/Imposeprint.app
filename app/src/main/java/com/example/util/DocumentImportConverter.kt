@@ -293,8 +293,9 @@ object DocumentImportConverter {
                     zis.closeEntry()
                 }
             }
-        } catch (_: Exception) {
+        } catch (ignoredEx: Exception) {
             // Return whatever valid entries were already read
+            com.example.util.AppLogger.d("DocumentImportConverter", "Ignored Exception", ignoredEx)
         }
         return entries
     }
