@@ -1362,7 +1362,7 @@ private fun HomeUniversalCatalogSection(
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 44.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (isPinnedTop) Icons.Default.Close else Icons.Default.Add,
@@ -1392,7 +1392,7 @@ private fun HomeUniversalCatalogSection(
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 44.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (isPinnedBottom) Icons.Default.Close else Icons.Default.Add,

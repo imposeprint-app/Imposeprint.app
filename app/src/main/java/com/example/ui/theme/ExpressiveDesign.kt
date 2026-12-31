@@ -1040,7 +1040,7 @@ fun ExpressiveMorphButton(
             border = effectiveBorder,
             interactionSource = interactionSource,
             modifier = modifier
-                .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .scale(scaleValue)
         ) {
             Row(
@@ -1172,7 +1172,7 @@ private class ExpressiveButtonGroupScopeImpl(
                 border = effectiveBorder,
                 interactionSource = interactionSource,
                 modifier = modifier
-                    .defaultMinSize(minWidth = 44.dp, minHeight = 42.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .scale(scaleValue)
             ) {
                 Row(
@@ -1228,113 +1228,6 @@ object RubberBandOverscrollMath {
         val consumedDelta = newOffset - currentOffset
         return ConsumeResult(newOffset = newOffset, consumedDelta = consumedDelta)
     }
-}
-
-/**
- * Custom NestedScrollConnection tracking damped overscroll offset with sign-safe pre-scroll
- * relaxation, fling settlement, and critically damped return-to-zero (zero bounce overshoot).
- */
-@Composable
-fun rememberRubberBandOverscrollState(
-    orientation: Orientation = Orientation.Vertical,
-    maxOverscrollPx: Float = 280f
-): Pair<NestedScrollConnection, State<Float>> {
-    val coroutineScope = rememberCoroutineScope()
-    var overscrollOffset by remember { mutableFloatStateOf(0f) }
-    val animatableOffset = remember { Animatable(0f) }
-    var activeJob by remember { androidx.compose.runtime.mutableStateOf<Job?>(null) }
-
-    val connection = remember(orientation, maxOverscrollPx) {
-        object : NestedScrollConnection {
-            private fun snapOverscroll(target: Float) {
-                activeJob?.cancel()
-                overscrollOffset = target
-                activeJob = coroutineScope.launch {
-                    animatableOffset.snapTo(target)
-                }
-            }
-
-            private suspend fun settleToRest() {
-                activeJob?.cancel()
-                activeJob = null
-                overscrollOffset = 0f
-                if (abs(animatableOffset.value) > 0.5f) {
-                    animatableOffset.animateTo(
-                        targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
-                } else if (animatableOffset.value != 0f) {
-                    animatableOffset.snapTo(0f)
-                }
-            }
-
-            override fun onPreScroll(
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (overscrollOffset != 0f && source == NestedScrollSource.UserInput) {
-                    val delta = if (orientation == Orientation.Vertical) available.y else available.x
-                    val result = RubberBandOverscrollMath.consumeOverscroll(overscrollOffset, delta)
-                    if (result.consumedDelta != 0f) {
-                        snapOverscroll(result.newOffset)
-                        return if (orientation == Orientation.Vertical) {
-                            Offset(0f, result.consumedDelta)
-                        } else {
-                            Offset(result.consumedDelta, 0f)
-                        }
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (source == NestedScrollSource.UserInput) {
-                    val delta = if (orientation == Orientation.Vertical) available.y else available.x
-                    if (delta != 0f) {
-                        val newOffset = RubberBandOverscrollMath.accumulateOverscroll(
-                            currentOffset = overscrollOffset,
-                            delta = delta,
-                            maxOverscrollPx = maxOverscrollPx
-                        )
-                        if (newOffset != overscrollOffset) {
-                            snapOverscroll(newOffset)
-                        }
-                        return if (orientation == Orientation.Vertical) Offset(0f, available.y) else Offset(available.x, 0f)
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (overscrollOffset != 0f || abs(animatableOffset.value) > 0.5f) {
-                    settleToRest()
-                    return if (orientation == Orientation.Vertical) {
-                        Velocity(0f, available.y)
-                    } else {
-                        Velocity(available.x, 0f)
-                    }
-                }
-                return Velocity.Zero
-            }
-
-            override suspend fun onPostFling(
-                consumed: Velocity,
-                available: Velocity
-            ): Velocity {
-                settleToRest()
-                return Velocity.Zero
-            }
-        }
-    }
-
-    return Pair(connection, animatableOffset.asState())
 }
 
 /**

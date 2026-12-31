@@ -817,7 +817,7 @@ internal fun GuidedManualDuplexDialog(
                 onClick = onDismiss,
                 enabled = !isPrintingStep,
                 shape = CircleShape,
-                modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(tr("Done"))
             }

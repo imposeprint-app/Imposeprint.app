@@ -75,6 +75,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1436,14 +1437,21 @@ private fun OnboardingTutorialContent(
                         )
                         Box(
                             modifier = Modifier
-                                .height(7.dp)
-                                .width(width)
+                                .minimumInteractiveComponentSize()
                                 .clip(CircleShape)
-                                .background(color)
                                 .clickable {
                                     scope.launch { pagerState.animateScrollToPage(idx) }
-                                }
-                        )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .height(7.dp)
+                                    .width(width)
+                                    .clip(CircleShape)
+                                    .background(color)
+                            )
+                        }
                     }
                 }
 
@@ -1648,7 +1656,7 @@ private fun TutorialFeatureBadge(
         shape = RoundedCornerShape(14.dp),
         color = bgColor,
         border = BorderStroke(1.dp, borderColor),
-        modifier = modifier.defaultMinSize(minHeight = 44.dp)
+        modifier = modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

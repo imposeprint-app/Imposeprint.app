@@ -128,7 +128,7 @@ fun PerformanceEngineCard(
                             )
                         },
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("perf_tier_${tier.name.lowercase()}")
                     )
                 }

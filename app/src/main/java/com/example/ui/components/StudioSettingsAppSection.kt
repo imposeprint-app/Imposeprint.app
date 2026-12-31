@@ -711,7 +711,7 @@ internal fun AppSettingsContent(
                         colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.amber),
                         modifier = Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = 46.dp),
+                            .defaultMinSize(minHeight = 48.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -723,7 +723,7 @@ internal fun AppSettingsContent(
                         onClick = onSave,
                         modifier = Modifier
                             .weight(1.4f)
-                            .defaultMinSize(minHeight = 46.dp),
+                            .defaultMinSize(minHeight = 48.dp),
                         shape = RoundedCornerShape(12.dp),
                         border = com.example.ui.theme.themedButtonBorder(studioPrimaryAccent),
                         colors = com.example.ui.theme.themedButtonColors(studioPrimaryAccent)

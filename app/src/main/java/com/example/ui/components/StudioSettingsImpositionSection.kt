@@ -986,7 +986,7 @@ internal fun ImpositionSettingsContent(
                             border = com.example.ui.theme.themedOutlinedButtonBorder(colorful.amber),
                             colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.amber),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 46.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -997,7 +997,7 @@ internal fun ImpositionSettingsContent(
                         Button(
                             onClick = onSave,
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 46.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                             shape = RoundedCornerShape(12.dp),
                             border = com.example.ui.theme.themedButtonBorder(studioPrimaryAccent),
                             colors = com.example.ui.theme.themedButtonColors(studioPrimaryAccent)
@@ -1028,7 +1028,7 @@ internal fun ImpositionSettingsContent(
                                 colors = com.example.ui.theme.themedOutlinedButtonColors(colorful.amber),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 46.dp),
+                                    .defaultMinSize(minHeight = 48.dp),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1040,7 +1040,7 @@ internal fun ImpositionSettingsContent(
                                 onClick = onSave,
                                 modifier = Modifier
                                     .weight(1.4f)
-                                    .defaultMinSize(minHeight = 46.dp),
+                                    .defaultMinSize(minHeight = 48.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 border = com.example.ui.theme.themedButtonBorder(studioPrimaryAccent),
                                 colors = com.example.ui.theme.themedButtonColors(studioPrimaryAccent)

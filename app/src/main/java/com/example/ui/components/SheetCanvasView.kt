@@ -695,12 +695,8 @@ private fun SingleSheetRenderCard(
                 )
                 .border(
                     BorderStroke(
-                        width = if (false) 1.5.dp else 1.dp,
-                        color = if (false) {
-                            Color.White.copy(alpha = 0.55f)
-                        } else {
-                            Color(0xFFCCCCCC).copy(alpha = 0.5f)
-                        }
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                     ),
                     shape = RoundedCornerShape(16.dp)
                 )
@@ -825,7 +821,7 @@ private fun SingleSheetRenderCard(
                                     ) {
                                         Surface(
                                             shape = CircleShape,
-                                            color = Color(0xFF0F172A).copy(alpha = 0.90f),
+                                            color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.88f),
                                             border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.80f)),
                                             shadowElevation = 3.dp,
                                             modifier = Modifier.size(36.dp)

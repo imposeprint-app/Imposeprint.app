@@ -186,7 +186,7 @@ enum class EditorMode {
     READ_AND_EDIT_OCR
 }
 
-private data class CreateTypedDocumentRequest(
+internal data class CreateTypedDocumentRequest(
     val fileName: String,
     val mimeType: String
 )
@@ -1814,83 +1814,7 @@ fun PdfEditorScreen(
         }
 
         // Floating Exit Focus Mode Pill when Focus Mode is active
-        val focusReducedMotion = rememberIsReducedMotionEnabled()
-        val focusSpeedScale = com.example.ui.theme.rememberAnimationSpeedScale()
-        AnimatedVisibility(
-            visible = isFocusMode,
-            enter = if (focusReducedMotion || focusSpeedScale <= 0f) {
-                androidx.compose.animation.EnterTransition.None
-            } else {
-                fadeIn(animationSpec = ExpressiveMotion.scaledTween(130, focusSpeedScale, false)) +
-                    scaleIn(initialScale = 0.86f, animationSpec = ExpressiveMotion.scaledSpring(0.80f, 620f, focusSpeedScale, false)) +
-                    slideInVertically(animationSpec = ExpressiveMotion.scaledSpring(0.86f, 560f, focusSpeedScale, false)) { it / 2 }
-            },
-            exit = if (focusReducedMotion || focusSpeedScale <= 0f) {
-                androidx.compose.animation.ExitTransition.None
-            } else {
-                fadeOut(animationSpec = ExpressiveMotion.scaledTween(105, focusSpeedScale, false)) +
-                    scaleOut(targetScale = 0.88f, animationSpec = ExpressiveMotion.scaledTween(115, focusSpeedScale, false)) +
-                    slideOutVertically(animationSpec = ExpressiveMotion.scaledTween(120, focusSpeedScale, false)) { it / 2 }
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = 20.dp)
-        ) {
-            val focusIsLightTone = com.example.ui.theme.LocalIsLightCanvasTone.current
-            val focusBlurActive = com.example.ui.theme.LocalMaterialBlurEnabled.current
-            val focusSpecularRim = rememberUnifiedSpecularRim(isLightTone = focusIsLightTone, strong = true)
-            val focusContainerColor = if (focusBlurActive) {
-                themedFloatingGlassTintColor(MaterialTheme.colorScheme.primaryContainer, isFloatingBar = true)
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            }
-            val focusContentColor = with(com.example.ui.theme.ContrastEngine) {
-                    val container = MaterialTheme.colorScheme.primaryContainer
-                    val a = (container.alpha * 255f + 0.5f).toInt()
-                    val r = (container.red * 255f + 0.5f).toInt()
-                    val g = (container.green * 255f + 0.5f).toInt()
-                    val b = (container.blue * 255f + 0.5f).toInt()
-                    Color(bestContrastingInkArgb(packArgb(a, r, g, b)))
-                }
-            Surface(
-                onClick = { isFocusMode = false },
-                shape = CircleShape,
-                color = focusContainerColor,
-                contentColor = focusContentColor,
-                shadowElevation = if (focusBlurActive) 0.dp else 6.dp,
-                border = BorderStroke(
-                    1.1.dp,
-                    if (focusBlurActive) focusSpecularRim else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
-                ),
-                modifier = Modifier.android16BackdropBlur(
-                    cornerRadius = 28.dp,
-                    shape = CircleShape,
-                    isButton = true
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Visibility,
-                        contentDescription = null,
-                        tint = focusContentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        com.example.util.tr("Exit Focus Mode"),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.5.sp,
-                        color = focusContentColor,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
+        PdfEditorFocusModePill(isFocusMode = isFocusMode) { isFocusMode = false }
 
         val snackbarBottomPadding by animateDpAsState(
             targetValue = if (isWideScreen || isFocusMode) 24.dp else 128.dp,
@@ -1913,395 +1837,91 @@ fun PdfEditorScreen(
         // 1. Interactive Aspect Crop Dialog
         val activeCropPage = cropTargetPage
         if (showCropDialog && activeCropPage != null) {
-            val pageToCrop = pages.firstOrNull { it.id == activeCropPage.id } ?: activeCropPage
-            val pageIndex = pages.indexOfFirst { it.id == pageToCrop.id }.coerceAtLeast(0)
-            PageCropDialog(
-                page = pageToCrop,
-                pageIndex = pageIndex,
-                totalPages = pages.size,
-                allPages = pages,
-                onPageSelected = { cropTargetPage = it },
-                onApplyCrop = { cropRect, applyToAll ->
-                    if (applyToAll) {
-                        viewModel.cropAllPages(cropRect)
-                        recentlyCroppedPageIds = pages.map { it.id }.toSet()
-                    } else {
-                        viewModel.cropPage(pageToCrop.id, cropRect)
-                        recentlyCroppedPageIds = setOf(pageToCrop.id)
-                    }
-                    cropLandingNonce++
-                    showCropDialog = false
-                    cropTargetPage = null
-                },
-                onDismiss = {
-                    showCropDialog = false
-                    cropTargetPage = null
-                }
+            PdfEditorCropDialogHost(
+                viewModel = viewModel, pages = pages, activeCropPage = activeCropPage,
+                onSelectCropPage = { cropTargetPage = it },
+                onCropApplied = { ids -> recentlyCroppedPageIds = ids; cropLandingNonce++; showCropDialog = false; cropTargetPage = null },
+                onDismiss = { showCropDialog = false; cropTargetPage = null }
             )
         }
-
         // 2. Advanced Page Organiser & Layout Studio
         if (showReorderDialog) {
-            PageOrganiserDialog(
-                pages = pages,
-                composedSheets = composedSheets,
-                config = config,
-                canUndo = canUndo,
-                canRedo = canRedo,
-                onUndo = { viewModel.undo() },
-                onRedo = { viewModel.redo() },
-                onMovePage = { from, to -> viewModel.movePage(from, to) },
-                onMovePages = { movingIds, toIndex -> viewModel.movePages(movingIds, toIndex) },
-                onRotatePages = { ids, deg -> viewModel.rotatePages(ids, deg) },
-                onRotateAll = { deg -> viewModel.rotateAllPages(deg) },
-                onResetOrientation = { ids -> viewModel.resetPagesOrientation(ids) },
-                onSetOrientation = { ids, isLandscape -> viewModel.setPagesOrientation(ids, isLandscape) },
-                onDuplicatePages = { ids -> viewModel.duplicateSelectedPages(ids) },
-                onDeletePages = { ids -> viewModel.deleteSelectedPages(ids) },
-                onInsertBlankAt = { idx -> viewModel.insertBlankPageAt(idx) },
-                onScanPages = handleScanRequest,
-                onImportPdfs = launchImportPdfs,
-                onImportImages = launchImportImages,
-                onSelectPage = { viewModel.selectPage(it) },
-                onToggleSheetOrientation = { viewModel.toggleSheetOrientation(it) },
-                onDismiss = { showReorderDialog = false }
+            PdfEditorOrganiserDialogHost(
+                viewModel = viewModel, pages = pages, composedSheets = composedSheets, config = config,
+                canUndo = canUndo, canRedo = canRedo, onScanPages = handleScanRequest,
+                onImportPdfs = launchImportPdfs, onImportImages = launchImportImages, onDismiss = { showReorderDialog = false }
             )
         }
-
         // 3. Global & Studio Preferences Dialog
         if (showSettingsSheet) {
-            val themePrefs = remember { ThemePreferences.getInstance(context) }
-            val isDynamicTheme by themePrefs.dynamicThemeEnabled.collectAsStateWithLifecycle()
-            val themeMode by themePrefs.themeMode.collectAsStateWithLifecycle()
-            val selectedThemeId by themePrefs.selectedThemeId.collectAsStateWithLifecycle()
-            val storageMetrics by viewModel.storageMetrics.collectAsStateWithLifecycle()
-
-            StudioSettingsDialog(
-                currentThemeMode = themeMode,
-                selectedThemeId = selectedThemeId,
-                isDynamicTheme = isDynamicTheme,
-                userPreferences = userPrefs,
-                hasCurrentProject = true,
-                draftsCount = drafts.size,
-                initialTab = settingsSheetInitialTab,
-                infographicTelemetry = editorInfographicTelemetry,
-                storageMetrics = storageMetrics,
-                onSelectThemeMode = { themePrefs.setThemeMode(it) },
-                onSelectThemeId = { themePrefs.setThemeId(it) },
-                onToggleDynamicTheme = { themePrefs.setDynamicThemeEnabled(it) },
-                onSavePreferences = { newPrefs, applyToCurrent, applyToAllDrafts ->
-                    viewModel.saveUserPreferences(
-                        newPreferences = newPrefs,
-                        applyToCurrent = applyToCurrent,
-                        applyToAllDrafts = applyToAllDrafts
-                    )
-                },
-                onClearTemporaryCache = { viewModel.clearTemporaryCache() },
-                onOptimizeStorage = { viewModel.optimizeStorage() },
-                onClearAllRecents = { viewModel.clearAllRecentExports() },
-                onClearAllDrafts = { viewModel.clearAllDrafts() },
-                onClearDownloadedApks = { viewModel.clearDownloadedApks() },
-                onClearAllStorage = { viewModel.clearAllStorage() },
+            PdfEditorSettingsDialogHost(
+                context = context, viewModel = viewModel, userPrefs = userPrefs, draftsCount = drafts.size,
+                initialTab = settingsSheetInitialTab, infographicTelemetry = editorInfographicTelemetry,
                 onOpenBarCustomizer = { scope ->
                     showSettingsSheet = false
-                    if (scope == BarCustomizerScope.WORKSPACE) {
-                        isWorkspaceArrangeMode = true
-                        showWorkspaceAddDrawer = true
-                    } else {
-                        barCustomizerInitialScope = BarCustomizerScope.HOME
-                        showBarCustomizerSheet = true
-                    }
+                    if (scope == BarCustomizerScope.WORKSPACE) { isWorkspaceArrangeMode = true; showWorkspaceAddDrawer = true }
+                    else { barCustomizerInitialScope = BarCustomizerScope.HOME; showBarCustomizerSheet = true }
                 },
-                onOpenMetadataSettings = {
-                    showMetadataSettings = true
-                },
-                onReplayWorkspaceTutorial = {
-                    showSettingsSheet = false
-                    isWorkspaceTourReplay = true
-                    viewModel.loadSampleDocument()
-                    showWorkspaceTour = true
-                },
+                onOpenMetadataSettings = { showMetadataSettings = true },
+                onReplayWorkspaceTutorial = { showSettingsSheet = false; isWorkspaceTourReplay = true; viewModel.loadSampleDocument(); showWorkspaceTour = true },
                 onDismiss = { showSettingsSheet = false }
             )
         }
-
-        // Main Menu Top & Bottom Bars Customizer
         if (showBarCustomizerSheet) {
             HomeBarCustomizerDialog(
-                userPreferences = userPrefs,
-                initialScope = barCustomizerInitialScope,
-                onSavePreferences = { newPrefs ->
-                    viewModel.saveUserPreferences(
-                        newPreferences = newPrefs,
-                        applyToCurrent = false,
-                        applyToAllDrafts = false
-                    )
-                },
+                userPreferences = userPrefs, initialScope = barCustomizerInitialScope,
+                onSavePreferences = { newPrefs -> viewModel.saveUserPreferences(newPrefs, applyToCurrent = false, applyToAllDrafts = false) },
                 onDismissRequest = { showBarCustomizerSheet = false }
             )
         }
-
-
-        // Dynamic Material 3 Expressive Shape Controls (Global Stop + Block UI Sections & Buttons)
         if (showShapeControlsDialog) {
-            ExpressiveShapeMorphControlsDialog(
-                morphConfig = expressiveMorphConfig,
-                onUpdateConfig = updateExpressiveMorphConfig,
-                onDismiss = { showShapeControlsDialog = false }
-            )
+            ExpressiveShapeMorphControlsDialog(expressiveMorphConfig, updateExpressiveMorphConfig) { showShapeControlsDialog = false }
         }
-
         // 4. Export Workflow Dialog (Save, Share, Print)
         if (showExportWorkflow) {
-            ExportWorkflowDialog(
-                suggestedFileName = viewModel.getSuggestedExportFileName(),
-                divisionMethod = viewModel.getDivisionMethodLabel(),
-                pageCount = pages.size,
-                sheetCount = composedSheets.size,
-                config = config,
-                isExporting = isLoading,
-                exportError = exportError,
-                composedSheets = composedSheets,
-                onQuickSaveToDevice = { fileName, filter, options, effectiveConfig ->
-                    exportError = null
-                    activeExportFilter = filter
-                    activeExportOptions = options
-                    activeExportConfig = effectiveConfig
-                    val selectedSheetsCount = MultiFormatExporter.resolveTargetSheets(composedSheets, filter, options).size
-                    if (selectedSheetsCount == 0) {
-                        exportError = com.example.util.LocaleHelper.translate("No sheets match the selected range.")
-                        return@ExportWorkflowDialog
-                    }
-                    val resolvedName = MultiFormatExporter.buildOutputFileName(
-                        baseName = fileName,
-                        format = options.format,
-                        sheetCount = selectedSheetsCount,
-                        singleSheetOnly = options.singleSheetOnly,
-                        appendDateStamp = options.appendDateStamp
-                    )
-                    activeExportFileName = resolvedName
-                    viewModel.quickSaveToDevice(
-                        context = context,
-                        filter = filter,
-                        fileName = fileName,
-                        options = options,
-                        overrideConfig = effectiveConfig
-                    ) { result ->
-                        if (result.success) {
-                            exportError = null
-                            showExportWorkflow = false
-                            celebrationFileName = result.savedFileName.ifBlank { resolvedName }
-                            celebrationUri = result.savedUri
-                            celebrationFile = null
-                            showCelebrationDialog = true
-                            if (result.displayLocation.isNotBlank()) {
-                                coroutineScope.launch {
-                                    snackbarHostState.showSnackbar("Saved to ${result.displayLocation}")
-                                }
-                            }
-                        } else {
-                            exportError = result.errorMessage
-                                ?: com.example.util.LocaleHelper.translate("Could not save file to device storage.")
-                        }
-                    }
-                },
-                onSaveToDevice = { fileName, filter, options, effectiveConfig ->
-                    exportError = null
-                    activeExportFilter = filter
-                    activeExportOptions = options
-                    activeExportConfig = effectiveConfig
-                    val selectedSheetsCount = MultiFormatExporter.resolveTargetSheets(composedSheets, filter, options).size
-                    if (selectedSheetsCount == 0) {
-                        exportError = com.example.util.LocaleHelper.translate("No sheets match the selected range.")
-                        return@ExportWorkflowDialog
-                    }
-                    val resolvedName = MultiFormatExporter.buildOutputFileName(
-                        baseName = fileName,
-                        format = options.format,
-                        sheetCount = selectedSheetsCount,
-                        singleSheetOnly = options.singleSheetOnly,
-                        appendDateStamp = options.appendDateStamp
-                    )
-                    activeExportFileName = resolvedName
-                    val mimeType = options.format.resolveOutputMimeType(selectedSheetsCount, options.singleSheetOnly)
-                    launchCreateDocument(
-                        CreateTypedDocumentRequest(
-                            fileName = resolvedName,
-                            mimeType = mimeType
-                        )
-                    )
-                },
-                onShare = { fileName, filter, options, effectiveConfig ->
-                    exportError = null
-                    activeExportFilter = filter
-                    activeExportOptions = options
-                    activeExportConfig = effectiveConfig
-                    val selectedSheetsCount = MultiFormatExporter.resolveTargetSheets(composedSheets, filter, options).size
-                    if (selectedSheetsCount == 0) {
-                        exportError = com.example.util.LocaleHelper.translate("No sheets match the selected range.")
-                        return@ExportWorkflowDialog
-                    }
-                    activeExportFileName = MultiFormatExporter.buildOutputFileName(
-                        baseName = fileName,
-                        format = options.format,
-                        sheetCount = selectedSheetsCount,
-                        singleSheetOnly = options.singleSheetOnly,
-                        appendDateStamp = options.appendDateStamp
-                    )
-                    viewModel.shareExportedPdf(
-                        context = context,
-                        filter = filter,
-                        fileName = fileName,
-                        options = options,
-                        overrideConfig = effectiveConfig
-                    ) { file ->
-                        if (file != null) {
-                            exportError = null
-                            showExportWorkflow = false
-                            celebrationFileName = file.name
-                            celebrationFile = file
-                            celebrationUri = null
-                            showCelebrationDialog = true
-                        } else {
-                            exportError = com.example.util.LocaleHelper.translate("Failed to export file for sharing.")
-                        }
-                    }
-                },
-                onPrint = { fileName, filter, options, effectiveConfig ->
-                    exportError = null
-                    activeExportFilter = filter
-                    activeExportOptions = options
-                    activeExportConfig = effectiveConfig
-                    val selectedSheetsCount = MultiFormatExporter.resolveTargetSheets(composedSheets, filter, options).size
-                    if (selectedSheetsCount == 0) {
-                        exportError = com.example.util.LocaleHelper.translate("No sheets match the selected range.")
-                        return@ExportWorkflowDialog
-                    }
-                    activeExportFileName = MultiFormatExporter.buildOutputFileName(
-                        baseName = fileName,
-                        format = ExportFormat.PDF,
-                        sheetCount = selectedSheetsCount,
-                        singleSheetOnly = options.singleSheetOnly,
-                        appendDateStamp = options.appendDateStamp
-                    )
-                    requestPrintNotificationPermission {
-                        viewModel.printExportedPdf(
-                            context = context,
-                            filter = filter,
-                            overrideConfig = effectiveConfig,
-                            fileName = fileName,
-                            options = options
-                        ) { success ->
-                            if (success) {
-                                exportError = null
-                                showExportWorkflow = false
-                            } else {
-                                exportError = com.example.util.LocaleHelper.translate("Print service could not be initialized.")
-                            }
-                        }
-                    }
-                },
-                onSaveToDrafts = {
-                    viewModel.saveCurrentAsDraft(silent = false) {
-                        showExportWorkflow = false
-                    }
-                },
-                onOpenSavingsReport = {
-                    showSavingsDialog = true
-                },
-                onOpenBleedMarksConfig = {
-                    showExportWorkflow = false
-                    activeRuleStudioTab = WorkspaceRuleTab.BLEED_MARKS
-                },
-                onOpenMetadataSettings = {
-                    showMetadataSettings = true
-                },
-                onUpdateConfig = { updatedConfig ->
-                    viewModel.updateConfig(updatedConfig)
-                },
-                onDismiss = {
-                    exportError = null
-                    showExportWorkflow = false
-                }
+            PdfEditorExportWorkflowDialogHost(
+                context = context, viewModel = viewModel, pages = pages, composedSheets = composedSheets, config = config,
+                isLoading = isLoading, exportError = exportError, coroutineScope = coroutineScope, snackbarHostState = snackbarHostState,
+                requestPrintNotificationPermission = requestPrintNotificationPermission,
+                onSetExportError = { exportError = it },
+                onSetExportState = { f, o, c, n -> activeExportFilter = f; activeExportOptions = o; activeExportConfig = c; activeExportFileName = n },
+                onExportSaved = { name, uri, file -> showExportWorkflow = false; celebrationFileName = name; celebrationUri = uri; celebrationFile = file; showCelebrationDialog = true },
+                onLaunchCreateDocument = launchCreateDocument,
+                onOpenSavingsReport = { showSavingsDialog = true },
+                onOpenBleedMarksConfig = { showExportWorkflow = false; activeRuleStudioTab = WorkspaceRuleTab.BLEED_MARKS },
+                onOpenMetadataSettings = { showMetadataSettings = true },
+                onDismiss = { exportError = null; showExportWorkflow = false }
             )
         }
-
         // 4b. Dedicated PDF Metadata Settings Screen
         if (showMetadataSettings) {
-            MetadataSettingsScreen(
-                initialTitle = config.documentTitle,
-                activeDocumentName = documentName,
-                initialAuthor = config.pdfAuthor,
-                initialKeywords = config.pdfKeywords,
-                initialSubject = config.pdfSubject,
-                initialSanitizeMetadata = config.sanitizeMetadata,
-                isGlobalDefaultsMode = false,
-                defaultAuthor = userPrefs.defaultPdfAuthor,
-                defaultKeywords = userPrefs.defaultPdfKeywords,
-                defaultSubject = userPrefs.defaultPdfSubject,
-                onSaveMetadata = { title, author, keywords, subject, sanitize, saveDefaults ->
-                    viewModel.updatePdfMetadata(
-                        title = title,
-                        author = author,
-                        keywords = keywords,
-                        subject = subject,
-                        sanitizeMetadata = sanitize,
-                        saveAsDefaults = saveDefaults
-                    )
-                },
-                onDismiss = { showMetadataSettings = false }
-            )
+            PdfEditorMetadataDialogHost(viewModel, config, documentName, userPrefs) { showMetadataSettings = false }
         }
-
         // 5. Print & Paper Cost Savings Analytics Dialog
         if (showSavingsDialog) {
             PdfEditorSavingsOverlay(pages.size, composedSheets, config, userPrefs, coroutineScope, snackbarHostState, { viewModel.updateConfig(it) }, { showSavingsDialog = false })
         }
-
         // 6. Custom N-Up Grid Matrix Dialog (Full-Screen Studio)
         if (showCustomGridDialog) {
             com.example.ui.components.CustomGridDialog(
                 initialCols = config.customCols,
                 initialRows = config.customRows,
-                onApply = { cols, rows ->
-                    viewModel.setCustomGrid(cols, rows)
-                },
+                onApply = { c, r -> viewModel.setCustomGrid(c, r) },
                 onDismiss = { showCustomGridDialog = false }
             )
         }
-
-        // 7. Dedicated Full-Screen Workspace Rule Control Studio (Margins, Bleed & Marks, Paper, Pagination, Imposition Defaults)
+        // 7. Dedicated Full-Screen Workspace Rule Control Studio
         val activeRuleTab = activeRuleStudioTab
         if (activeRuleTab != null) {
             WorkspaceRuleControlStudio(
-                initialTab = activeRuleTab,
-                config = config,
-                pageCount = pages.size,
-                onUpdateConfig = { updated -> viewModel.updateConfig(updated) },
-                onOpenGlobalSettings = {
-                    activeRuleStudioTab = null
-                    settingsSheetInitialTab = 0
-                    showSettingsSheet = true
-                },
-                userPreferences = userPrefs,
-                draftsCount = drafts.size,
-                onSaveUserPreferences = { newPrefs, applyCurrent, applyDrafts ->
-                    viewModel.saveUserPreferences(
-                        newPreferences = newPrefs,
-                        applyToCurrent = applyCurrent,
-                        applyToAllDrafts = applyDrafts
-                    )
-                },
-                onOpenMetadataSettings = {
-                    activeRuleStudioTab = null
-                    showMetadataSettings = true
-                },
+                initialTab = activeRuleTab, config = config, pageCount = pages.size, onUpdateConfig = { viewModel.updateConfig(it) },
+                onOpenGlobalSettings = { activeRuleStudioTab = null; settingsSheetInitialTab = 0; showSettingsSheet = true },
+                userPreferences = userPrefs, draftsCount = drafts.size,
+                onSaveUserPreferences = { p, c, d -> viewModel.saveUserPreferences(p, c, d) },
+                onOpenMetadataSettings = { activeRuleStudioTab = null; showMetadataSettings = true },
                 onDismiss = { activeRuleStudioTab = null }
             )
         }
-
-
-
         // 12. Fresh Off the Press Export Celebration Dialog
         if (showCelebrationDialog) {
             PdfEditorCelebrationOverlay(
@@ -2314,130 +1934,27 @@ fun PdfEditorScreen(
                 onDismiss = { showCelebrationDialog = false }
             )
         }
-
-        // In-App Print Station (iOS 26 style in Page Weaver theme, triggered by single-pressing any Print button)
+        // In-App Print Station
         if (showPrintStation) {
-            PrintStationDialog(
-                documentName = documentName,
-                config = config,
-                pages = pages,
-                sheets = composedSheets,
-                sheetCount = composedSheets.size,
-                draftKey = currentDraftId ?: documentName,
-                savedPrintSettings = config.printSettings,
-                initialFilter = activeExportFilter,
-                hasActiveDocument = composedSheets.isNotEmpty(),
-                onSavePrintSettings = { updated ->
-                    viewModel.updateDraftPrintSettings(updated)
-                },
-                onPrepareSpoolPdf = { filter, colorMode, selectedSheets, paperOverride, orientationOverride, qualityPreset, printCropRect, layoutModeOverride, impositionOrderOverride, marginPtOverride, spacingPtOverride, showCutLinesOverride ->
-                    viewModel.prepareSpoolPdfForPrintStation(
-                        context = context,
-                        filter = filter,
-                        isEcoModeOverride = colorMode == com.example.print.PrintStationColorMode.MONOCHROME,
-                        selectedOneBasedSheets = selectedSheets,
-                        paperSizeOverride = paperOverride,
-                        orientationOverride = orientationOverride,
-                        pdfOptimizationPreset = qualityPreset,
-                        printCropRect = printCropRect,
-                        layoutModeOverride = layoutModeOverride,
-                        impositionOrderOverride = impositionOrderOverride,
-                        marginPtOverride = marginPtOverride,
-                        spacingPtOverride = spacingPtOverride,
-                        showCutLinesOverride = showCutLinesOverride
-                    )
-                },
-                onLaunchSystemSpooler = { filter ->
-                    showPrintStation = false
-                    requestPrintNotificationPermission {
-                        viewModel.printExportedPdf(context, filter) {}
-                    }
-                },
-                onDismiss = { showPrintStation = false }
-            )
+            PdfEditorPrintStationDialogHost(
+                context, viewModel, documentName, config, pages, composedSheets, currentDraftId, activeExportFilter, requestPrintNotificationPermission
+            ) { showPrintStation = false }
         }
-
-        // Scan Source Chooser (Phone Camera ML Kit vs Wi-Fi Printer Scanner AirScan/eSCL)
         if (showScanSourceChooser) {
-            ScanSourceChooserDialog(
-                onChoosePhoneCamera = { onLaunchScanner() },
-                onChoosePrinterScanner = { showPrinterScannerDialog = true },
-                onDismiss = { showScanSourceChooser = false }
-            )
+            ScanSourceChooserDialog(onChoosePhoneCamera = { onLaunchScanner() }, onChoosePrinterScanner = { showPrinterScannerDialog = true }) { showScanSourceChooser = false }
         }
-
-        // Built-in Wi-Fi Printer Scanner (eSCL / AirScan / Mopria Scan)
         if (showPrinterScannerDialog) {
-            PrinterScannerDialog(
-                onImportScannedFiles = { files ->
-                    if (files.isNotEmpty()) {
-                        viewModel.importScannedUris(
-                            context = context,
-                            rawUris = files.map { file ->
-                                com.example.util.AndroidCompatUtils.safeFileProviderUri(context, file)
-                                    ?: Uri.fromFile(file)
-                            },
-                            isNewDocument = pages.isEmpty()
-                        )
-                    }
-                },
-                onDismiss = { showPrinterScannerDialog = false }
-            )
+            PdfEditorPrinterScannerDialogHost(context, viewModel, pages.isEmpty()) { showPrinterScannerDialog = false }
         }
-
-        // Quick Print Filter Popup (triggered by long-pressing any Print button)
         if (showQuickPrintPopup) {
-            QuickPrintSequencePopup(
-                totalSheets = composedSheets.size,
-                onPrintOdd = {
-                    runEditorPrintWithWifiCheck {
-                        requestPrintNotificationPermission {
-                            viewModel.printOddSheets(context) {}
-                        }
-                    }
-                },
-                onPrintEven = {
-                    runEditorPrintWithWifiCheck {
-                        requestPrintNotificationPermission {
-                            viewModel.printEvenSheets(context) {}
-                        }
-                    }
-                },
-                onPrintCustomSequence = { sequence, label ->
-                    runEditorPrintWithWifiCheck {
-                        requestPrintNotificationPermission {
-                            viewModel.printCustomSheetSequence(
-                                context = context,
-                                oneBasedSequence = sequence,
-                                sequenceLabel = label
-                            )
-                        }
-                    }
-                },
-                onDismiss = { showQuickPrintPopup = false }
-            )
+            PdfEditorQuickPrintDialogHost(context, viewModel, composedSheets.size, ::runEditorPrintWithWifiCheck, requestPrintNotificationPermission) { showQuickPrintPopup = false }
         }
-
         if (showEditorWifiPrompt) {
             WifiRequiredPromptDialog(
-                purpose = WifiPromptPurpose.PRINT,
-                secondaryActionLabel = com.example.util.tr("Save as PDF / Continue"),
-                onSecondaryAction = {
-                    val action = pendingWifiPrintAction
-                    showEditorWifiPrompt = false
-                    pendingWifiPrintAction = null
-                    action?.invoke()
-                },
-                onWifiEnabled = {
-                    val action = pendingWifiPrintAction
-                    showEditorWifiPrompt = false
-                    pendingWifiPrintAction = null
-                    action?.invoke()
-                },
-                onDismiss = {
-                    showEditorWifiPrompt = false
-                    pendingWifiPrintAction = null
-                }
+                purpose = WifiPromptPurpose.PRINT, secondaryActionLabel = com.example.util.tr("Save as PDF / Continue"),
+                onSecondaryAction = { val a = pendingWifiPrintAction; showEditorWifiPrompt = false; pendingWifiPrintAction = null; a?.invoke() },
+                onWifiEnabled = { val a = pendingWifiPrintAction; showEditorWifiPrompt = false; pendingWifiPrintAction = null; a?.invoke() },
+                onDismiss = { showEditorWifiPrompt = false; pendingWifiPrintAction = null }
             )
         }
 

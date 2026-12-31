@@ -221,7 +221,7 @@ internal fun Ios26PrimaryPrintPill(
         border = borderStroke,
         shadowElevation = if (enabled) 3.dp else 0.dp,
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .tactileSpringPress(
                 interactionSource = interactionSource,
                 enabled = enabled,

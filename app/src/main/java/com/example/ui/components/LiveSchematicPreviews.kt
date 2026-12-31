@@ -66,8 +66,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val SCHEMATIC_PT_PER_MM = 2.83465f
-
 /**
  * Full-fidelity live schematic canvas rendering every active [SheetConfig] rule:
  * - Paper size & orientation aspect ratio + CMYK soft-proof tint

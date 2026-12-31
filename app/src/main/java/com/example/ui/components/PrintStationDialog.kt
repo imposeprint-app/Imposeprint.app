@@ -1398,204 +1398,35 @@ fun PrintStationDialog(
                                             // TAB 1: QUICK (Everyday 80% Controls in 1 Calm View)
                                             // =====================================================
                                             PrintOptionsTab.QUICK -> {
-                                                if (includePreviewInQuickTab) {
-                                                    item(key = "ios26_preview_and_preflight") {
-                                                        renderPreviewAndPreflightItems(false)
-                                                    }
-                                                }
-
-                                                // Printer Card + Live Ink/Paper Telemetry & Hardware Alerts
-                                                item(key = "ios26_group_printer") {
-                                                    Ios26GroupedSection(palette = palette) {
-                                                    Ios26DisclosureRow(
-                                                        label = tr("Printer"),
-                                                        value = when {
-                                                            !selectedPrinter.isSystemPluginBackend -> selectedPrinter.name
-                                                            userExplicitlyChoseSystemSpooler -> selectedPrinter.name
-                                                            isScanning -> tr("Searching Wi-Fi...")
-                                                            else -> tr("Select Printer")
-                                                        },
-                                                        palette = palette,
-                                                        leadingIcon = if (selectedPrinter.isSystemPluginBackend) Icons.Default.Print else Icons.AutoMirrored.Filled.Send,
-                                                        onClick = {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            currentRoute = PrintStationRoute.PRINTERS
-                                                        },
-                                                        modifier = Modifier.testTag("ios_print_row_printer")
-                                                    )
-
-                                                    if (!selectedPrinter.isSystemPluginBackend) {
-                                                        val isTlsActive = selectedPrinter.isEncrypted || selectedCaps?.isEncryptedConnection == true
-                                                        val capSummary = when {
-                                                            isScanningSelectedCaps -> tr("Scanning printer capabilities...")
-                                                            selectedCaps != null && selectedCaps.isScanned -> {
-                                                                val colorTag = if (selectedCaps.supportsColor) tr("Color") else tr("Mono only")
-                                                                val duplexTag = if (selectedCaps.duplexKnownUnsupported) tr("Single-sided") else tr("Duplex")
-                                                                val dpiTag = "${resolvedDraftDpi}/${resolvedNormalDpi}/${resolvedBestDpi} DPI"
-                                                                "$colorTag • $duplexTag • $dpiTag"
-                                                            }
-                                                            else -> selectedPrinter.endpointLabel
-                                                        }
-                                                        Ios26InsetDivider(palette.hairline)
-                                                        Column(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            Row(
-                                                                modifier = Modifier.fillMaxWidth(),
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                            ) {
-                                                                PrinterLiveStatusBadge(
-                                                                    status = selectedCaps?.liveStatus ?: PrinterLiveStatus.UNKNOWN,
-                                                                    positiveColor = palette.positive,
-                                                                    dangerColor = palette.danger,
-                                                                    secondaryText = palette.secondaryText
-                                                                )
-
-                                                                Surface(
-                                                                    shape = CircleShape,
-                                                                    color = if (isTlsActive) palette.positive.copy(alpha = 0.16f) else palette.controlTrackBg
-                                                                ) {
-                                                                    Row(
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                                    ) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Default.Lock,
-                                                                            contentDescription = null,
-                                                                            tint = if (isTlsActive) palette.positive else palette.secondaryText,
-                                                                            modifier = Modifier.size(11.dp)
-                                                                        )
-                                                                        Text(
-                                                                            text = if (isTlsActive) tr("TLS Pin") else tr("LAN"),
-                                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                            fontWeight = FontWeight.Bold,
-                                                                            color = if (isTlsActive) palette.positive else palette.secondaryText
-                                                                        )
-                                                                    }
-                                                                }
-
-                                                                Spacer(modifier = Modifier.weight(1f))
-
-                                                                Surface(
-                                                                    onClick = {
-                                                                        PrintStationManager.scanPrinterCapabilitiesAsync(
-                                                                            context = context,
-                                                                            printer = selectedPrinter,
-                                                                            forceRefresh = true
-                                                                        )
-                                                                    },
-                                                                    enabled = !isScanningSelectedCaps,
-                                                                    shape = CircleShape,
-                                                                    color = palette.accentContainer,
-                                                                    modifier = Modifier.testTag("print_station_rescan_caps_button")
-                                                                ) {
-                                                                    Box(
-                                                                        contentAlignment = Alignment.Center,
-                                                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                                                                    ) {
-                                                                        if (isScanningSelectedCaps) {
-                                                                            CircularProgressIndicator(
-                                                                                strokeWidth = 1.8.dp,
-                                                                                color = palette.accent,
-                                                                                modifier = Modifier.size(13.dp)
-                                                                            )
-                                                                        } else {
-                                                                            Row(
-                                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                                                            ) {
-                                                                                Icon(
-                                                                                    imageVector = Icons.Default.Refresh,
-                                                                                    contentDescription = tr("Rescan Capabilities"),
-                                                                                    tint = palette.accent,
-                                                                                    modifier = Modifier.size(13.dp)
-                                                                                )
-                                                                                Text(
-                                                                                    text = tr("Scan"),
-                                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                                                                    fontWeight = FontWeight.SemiBold,
-                                                                                    color = palette.accent
-                                                                                )
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-
-                                                            Text(
-                                                                text = capSummary,
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = palette.secondaryText,
-                                                                maxLines = 2,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-
-                                                            if (selectedCaps != null) {
-                                                                PrinterSuppliesAndTraysPanel(
-                                                                    capabilities = selectedCaps,
-                                                                    accent = palette.accent,
-                                                                    positiveColor = palette.positive,
-                                                                    dangerColor = palette.danger,
-                                                                    trackBg = palette.controlTrackBg,
-                                                                    hairline = palette.hairline,
-                                                                    primaryText = palette.primaryText,
-                                                                    secondaryText = palette.secondaryText,
-                                                                    isDark = palette.isDark
-                                                                )
-                                                            }
-
-                                                            if (printerHardwareAlert != null) {
-                                                                val alertTint = if (printerHardwareAlert.isWarningOnly) palette.accent else palette.danger
-                                                                Surface(
-                                                                    shape = RoundedCornerShape(14.dp),
-                                                                    color = alertTint.copy(alpha = 0.13f),
-                                                                    border = BorderStroke(0.8.dp, alertTint.copy(alpha = 0.35f)),
-                                                                    modifier = Modifier.fillMaxWidth()
-                                                                ) {
-                                                                    Row(
-                                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                                    ) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Default.Warning,
-                                                                            contentDescription = null,
-                                                                            tint = alertTint,
-                                                                            modifier = Modifier.size(16.dp)
-                                                                        )
-                                                                        Column(modifier = Modifier.weight(1f)) {
-                                                                            Text(
-                                                                                text = "[${printerHardwareAlert.code}] ${printerHardwareAlert.title}",
-                                                                                style = MaterialTheme.typography.labelSmall,
-                                                                                fontWeight = FontWeight.Bold,
-                                                                                color = alertTint
-                                                                            )
-                                                                            Text(
-                                                                                text = "${printerHardwareAlert.meaning} ${printerHardwareAlert.actionHint}",
-                                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                                                                color = palette.primaryText.copy(alpha = 0.85f)
-                                                                            )
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Reusable 1-Tap Print Recipes (replaces old duplicate Presets dropdown)
-                                            item(key = "print_station_recipes_strip") {
-                                                PrintRecipesStrip(
-                                                    recipes = savedRecipes,
+                                                printStationQuickItems(
+                                                    context = context,
+                                                    palette = palette,
+                                                    haptic = haptic,
+                                                    includePreviewInQuickTab = includePreviewInQuickTab,
+                                                    renderPreviewAndPreflightItems = renderPreviewAndPreflightItems,
+                                                    selectedPrinter = selectedPrinter,
+                                                    selectedCaps = selectedCaps,
+                                                    isScanning = isScanning,
+                                                    isScanningSelectedCaps = isScanningSelectedCaps,
+                                                    userExplicitlyChoseSystemSpooler = userExplicitlyChoseSystemSpooler,
+                                                    printerHardwareAlert = printerHardwareAlert,
+                                                    savedRecipes = savedRecipes,
                                                     activeRecipeId = activeRecipeId,
+                                                    copies = copies,
+                                                    selectedQuality = selectedQuality,
+                                                    resolvedDraftDpi = resolvedDraftDpi,
+                                                    resolvedNormalDpi = resolvedNormalDpi,
+                                                    resolvedBestDpi = resolvedBestDpi,
+                                                    resolvedActiveDpi = resolvedActiveDpi,
+                                                    canColor = canColor,
+                                                    isBlackAndWhite = isBlackAndWhite,
+                                                    canDoubleSided = canDoubleSided,
+                                                    isDoubleSided = isDoubleSided,
+                                                    duplexEdge = duplexEdge,
+                                                    totalEffectiveSheets = totalEffectiveSheets,
+                                                    reducedMotion = reducedMotion,
+                                                    onOpenPrinters = { currentRoute = PrintStationRoute.PRINTERS },
                                                     onApplyRecipe = { recipe ->
-                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                         hasUserModifiedSettings = true
                                                         activeRecipeId = recipe.id
                                                         copies = recipe.copies
@@ -1606,7 +1437,6 @@ fun PrintStationDialog(
                                                             duplexEdge = recipe.duplexMode
                                                         } else {
                                                             isDoubleSided = false
-                                                            duplexEdge = recipe.duplexMode
                                                         }
                                                         selectedPaperSize = recipe.paperSize
                                                         selectedOrientation = recipe.orientation
@@ -1619,490 +1449,102 @@ fun PrintStationDialog(
                                                         savedRecipes = PrintRecipeStore.deleteCustom(context, recipeId)
                                                         if (activeRecipeId == recipeId) activeRecipeId = null
                                                     },
-                                                    onRequestSaveRecipe = { showSaveRecipeDialog = true }
+                                                    onRequestSaveRecipe = { showSaveRecipeDialog = true },
+                                                    onChangeCopies = { next ->
+                                                        hasUserModifiedSettings = true
+                                                        copies = next
+                                                    },
+                                                    onSelectQuality = { quality ->
+                                                        hasUserModifiedSettings = true
+                                                        selectedQuality = quality
+                                                    },
+                                                    onSetBlackAndWhite = { bw ->
+                                                        hasUserModifiedSettings = true
+                                                        isBlackAndWhite = bw
+                                                    },
+                                                    onSetDoubleSided = { ds ->
+                                                        hasUserModifiedSettings = true
+                                                        isDoubleSided = ds
+                                                    },
+                                                    onSelectDuplexEdge = { edge ->
+                                                        hasUserModifiedSettings = true
+                                                        duplexEdge = edge
+                                                    },
+                                                    onOpenManualDuplex = {
+                                                        manualDuplexStatus = null
+                                                        showManualDuplexDialog = true
+                                                    }
                                                 )
                                             }
-
-                                            // Everyday Core Controls: Copies · Quality · Color/B&W · Double-Sided / Manual Flip
-                                            item(key = "ios26_group_quick_controls") {
-                                                Ios26GroupedSection(palette = palette) {
-                                                    // Copies Stepper
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .defaultMinSize(minHeight = 56.dp)
-                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                    ) {
-                                                        Text(
-                                                            text = tr("Copies"),
-                                                            style = MaterialTheme.typography.bodyLarge,
-                                                            fontWeight = FontWeight.Medium,
-                                                            color = palette.primaryText
-                                                        )
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = copies.toString(),
-                                                                style = MaterialTheme.typography.titleSmall,
-                                                                fontWeight = FontWeight.SemiBold,
-                                                                color = palette.accent
-                                                            )
-                                                            Surface(
-                                                                shape = CircleShape,
-                                                                color = palette.controlTrackBg,
-                                                                border = BorderStroke(
-                                                                    width = 1.dp,
-                                                                    brush = Brush.linearGradient(listOf(palette.hairline, palette.hairline))
-                                                                )
-                                                            ) {
-                                                                Row(
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    modifier = Modifier.height(38.dp)
-                                                                ) {
-                                                                    Box(
-                                                                        contentAlignment = Alignment.Center,
-                                                                        modifier = Modifier
-                                                                            .width(48.dp)
-                                                                            .fillMaxHeight()
-                                                                            .clickable(enabled = copies > 1) {
-                                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                                hasUserModifiedSettings = true
-                                                                                copies = (copies - 1).coerceAtLeast(1)
-                                                                            }
-                                                                            .testTag("print_station_copies_minus")
-                                                                    ) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Default.Remove,
-                                                                            contentDescription = tr("Decrease copies"),
-                                                                            tint = if (copies > 1) palette.primaryText else palette.secondaryText.copy(alpha = 0.35f),
-                                                                            modifier = Modifier.size(18.dp)
-                                                                        )
-                                                                    }
-                                                                    Box(
-                                                                        modifier = Modifier
-                                                                            .width(0.8.dp)
-                                                                            .height(18.dp)
-                                                                            .background(palette.hairline)
-                                                                    )
-                                                                    Box(
-                                                                        contentAlignment = Alignment.Center,
-                                                                        modifier = Modifier
-                                                                            .width(48.dp)
-                                                                            .fillMaxHeight()
-                                                                            .clickable(enabled = copies < 99) {
-                                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                                hasUserModifiedSettings = true
-                                                                                copies = (copies + 1).coerceAtMost(99)
-                                                                            }
-                                                                            .testTag("print_station_copies_plus")
-                                                                    ) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Default.Add,
-                                                                            contentDescription = tr("Increase copies"),
-                                                                            tint = if (copies < 99) palette.primaryText else palette.secondaryText.copy(alpha = 0.35f),
-                                                                            modifier = Modifier.size(18.dp)
-                                                                        )
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-
-                                                    Ios26InsetDivider(palette.hairline)
-
-                                                    // Print Quality (Draft / Normal / Best)
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.SpaceBetween
-                                                        ) {
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.Star,
-                                                                    contentDescription = null,
-                                                                    tint = palette.accent,
-                                                                    modifier = Modifier.size(18.dp)
-                                                                )
-                                                                Text(
-                                                                    text = tr("Print Quality"),
-                                                                    style = MaterialTheme.typography.bodyLarge,
-                                                                    fontWeight = FontWeight.Medium,
-                                                                    color = palette.primaryText
-                                                                )
-                                                            }
-                                                            Text(
-                                                                text = "$resolvedActiveDpi DPI",
-                                                                style = MaterialTheme.typography.labelMedium,
-                                                                fontWeight = FontWeight.SemiBold,
-                                                                color = palette.accent
-                                                            )
-                                                        }
-
-                                                        Ios26SegmentedControl(
-                                                            options = listOf(
-                                                                PrintStationQuality.DRAFT to "${tr("Draft")} ($resolvedDraftDpi)",
-                                                                PrintStationQuality.NORMAL to "${tr("Normal")} ($resolvedNormalDpi)",
-                                                                PrintStationQuality.BEST to "${tr("Best")} ($resolvedBestDpi)"
-                                                            ),
-                                                            selected = selectedQuality,
-                                                            palette = palette,
-                                                            onSelect = { quality ->
-                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                hasUserModifiedSettings = true
-                                                                selectedQuality = quality
-                                                            },
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .testTag("ios_print_quality_segmented")
-                                                        )
-                                                    }
-
-                                                    Ios26InsetDivider(palette.hairline)
-
-                                                    Ios26SwitchRow(
-                                                        label = tr("Black & White"),
-                                                        subtitle = if (!canColor) tr("Monochrome printer (Color unavailable)") else null,
-                                                        checked = isBlackAndWhite || !canColor,
-                                                        enabled = canColor,
-                                                        palette = palette,
-                                                        onCheckedChange = {
-                                                            hasUserModifiedSettings = true
-                                                            isBlackAndWhite = it
-                                                        },
-                                                        modifier = Modifier.testTag("ios_print_switch_bw")
-                                                    )
-
-                                                    Ios26InsetDivider(palette.hairline)
-
-                                                    Ios26SwitchRow(
-                                                        label = tr("Double-Sided"),
-                                                        subtitle = if (!canDoubleSided) tr("Single-sided printer • Use Guided 2-Sided below") else null,
-                                                        checked = isDoubleSided && canDoubleSided,
-                                                        enabled = canDoubleSided,
-                                                        palette = palette,
-                                                        onCheckedChange = {
-                                                            hasUserModifiedSettings = true
-                                                            isDoubleSided = it
-                                                        },
-                                                        modifier = Modifier.testTag("ios_print_switch_duplex")
-                                                    )
-
-                                                    AnimatedVisibility(
-                                                        visible = isDoubleSided && canDoubleSided,
-                                                        enter = expressiveSpringExpand(reducedMotion),
-                                                        exit = expressiveSpringShrink(reducedMotion)
-                                                    ) {
-                                                        Column {
-                                                            Ios26InsetDivider(palette.hairline)
-                                                            Row(
-                                                                modifier = Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                            ) {
-                                                                Text(
-                                                                    text = tr("Flip"),
-                                                                    style = MaterialTheme.typography.bodyMedium,
-                                                                    color = palette.secondaryText,
-                                                                    modifier = Modifier.weight(0.38f)
-                                                                )
-                                                                Ios26SegmentedControl(
-                                                                    options = listOf(
-                                                                        PrintStationDuplexMode.LONG_EDGE to tr("Long Edge"),
-                                                                        PrintStationDuplexMode.SHORT_EDGE to tr("Short Edge")
-                                                                    ),
-                                                                    selected = duplexEdge,
-                                                                    palette = palette,
-                                                                    onSelect = {
-                                                                        hasUserModifiedSettings = true
-                                                                        duplexEdge = it
-                                                                    },
-                                                                    modifier = Modifier.weight(1f)
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-
-                                                    AnimatedVisibility(
-                                                        visible = totalEffectiveSheets >= 2 && (!canDoubleSided || !isDoubleSided),
-                                                        enter = expressiveSpringExpand(reducedMotion),
-                                                        exit = expressiveSpringShrink(reducedMotion)
-                                                    ) {
-                                                        Column {
-                                                            Ios26InsetDivider(palette.hairline)
-                                                            Ios26DisclosureRow(
-                                                                label = tr("Guided Manual 2-Sided"),
-                                                                value = tr("2-Step Flip"),
-                                                                palette = palette,
-                                                                highlightValue = true,
-                                                                onClick = {
-                                                                    manualDuplexStatus = null
-                                                                    showManualDuplexDialog = true
-                                                                },
-                                                                modifier = Modifier.testTag("ios_print_manual_duplex_row")
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
 
                                         // =====================================================
                                         // TAB 2: PAPER & CROP (Layout Override, Range, Media)
                                         // =====================================================
                                         PrintOptionsTab.PAPER_CROP -> {
-                                            item(key = "ios26_paper_crop_hero") {
-                                                Ios26GroupedSection(palette = palette) {
-                                                    Ios26DisclosureRow(
-                                                        label = tr("Print Crop & Layout"),
-                                                        value = tr(cropLayoutSummary),
-                                                        palette = palette,
-                                                        leadingIcon = Icons.Default.Crop,
-                                                        highlightValue = hasPrintCropOrLayoutOverride,
-                                                        onClick = {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            currentRoute = PrintStationRoute.CROP_LAYOUT
-                                                        },
-                                                        modifier = Modifier.testTag("ios_print_row_crop_layout")
-                                                    )
+                                            printStationPaperCropItems(
+                                                palette = palette,
+                                                haptic = haptic,
+                                                cropLayoutSummary = cropLayoutSummary,
+                                                hasPrintCropOrLayoutOverride = hasPrintCropOrLayoutOverride,
+                                                rangeSummaryText = rangeSummaryText,
+                                                totalEffectiveSheets = totalEffectiveSheets,
+                                                selectedFilter = selectedFilter,
+                                                excludedSheetNumbers = excludedSheetNumbers,
+                                                selectedPaperSize = selectedPaperSize,
+                                                selectedOrientation = selectedOrientation,
+                                                hasActiveDocument = hasActiveDocument,
+                                                isPreparingJob = isPreparingJob,
+                                                hasUserModifiedSettings = hasUserModifiedSettings,
+                                                onOpenCropLayout = { currentRoute = PrintStationRoute.CROP_LAYOUT },
+                                                onSelectFilter = { filter ->
+                                                    hasUserModifiedSettings = true
+                                                    selectedFilter = filter
+                                                    excludedSheetNumbers = emptySet()
+                                                },
+                                                onSelectPaperSize = { size ->
+                                                    hasUserModifiedSettings = true
+                                                    selectedPaperSize = size
+                                                },
+                                                onSelectOrientation = { ori ->
+                                                    hasUserModifiedSettings = true
+                                                    selectedOrientation = ori
+                                                },
+                                                onOpenSystemSpooler = {
+                                                    if (hasUserModifiedSettings) {
+                                                        onSavePrintSettings(buildCurrentDraftPrintSettings())
+                                                    }
+                                                    requestPrintNotificationPermission {
+                                                        onLaunchSystemSpooler(selectedFilter)
+                                                    }
+                                                },
+                                                onResetOverrides = {
+                                                    selectedPrinterId = PrintStationManager.IN_APP_STATION_ID
+                                                    activePreset = PrintStationPreset.PRINT_MASTER
+                                                    copies = 1
+                                                    isBlackAndWhite = config.isEcoMode
+                                                    isDoubleSided = config.impositionOrder == ImpositionOrder.BOOKLET || totalEffectiveSheets > 1
+                                                    duplexEdge = if (config.impositionOrder == ImpositionOrder.BOOKLET) {
+                                                        PrintStationDuplexMode.SHORT_EDGE
+                                                    } else {
+                                                        PrintStationDuplexMode.LONG_EDGE
+                                                    }
+                                                    selectedPaperSize = config.paperSize
+                                                    selectedOrientation = config.orientation
+                                                    selectedQuality = PrintStationQuality.NORMAL
+                                                    selectedFilter = SheetExportFilter.ALL
+                                                    excludedSheetNumbers = emptySet()
+                                                    printCropRect = CropRect.FULL
+                                                    printLayoutModeOverride = null
+                                                    printImpositionOrderOverride = null
+                                                    printMarginPtOverride = null
+                                                    printSpacingPtOverride = null
+                                                    printShowCutLinesOverride = null
+                                                    hasUserModifiedSettings = false
+                                                    onSavePrintSettings(DraftPrintSettings(hasCustomSaved = false))
+                                                    PrintStationSessionBackup.clear(context, draftKey)
+                                                    feedbackBanner = true to msgResetDraftSettings
                                                 }
-                                            }
-
-                                            item(key = "ios26_paper_range_media") {
-                                                Ios26GroupedSection(palette = palette) {
-                                                    // Sheet Range
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            Text(
-                                                                text = tr("Page Range"),
-                                                                style = MaterialTheme.typography.bodyLarge,
-                                                                fontWeight = FontWeight.Medium,
-                                                                color = palette.primaryText
-                                                            )
-                                                            Text(
-                                                                text = rangeSummaryText,
-                                                                style = MaterialTheme.typography.labelMedium,
-                                                                fontWeight = FontWeight.SemiBold,
-                                                                color = palette.accent
-                                                            )
-                                                        }
-                                                        FlowRow(
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .testTag("ios_print_row_range")
-                                                        ) {
-                                                            SheetExportFilter.entries.forEach { filter ->
-                                                                val count = if (totalEffectiveSheets > 0) {
-                                                                    filter.resolvePageIndices(totalEffectiveSheets).size
-                                                                } else 0
-                                                                Ios26PillChip(
-                                                                    label = "${tr(filter.label)} ($count)",
-                                                                    selected = selectedFilter == filter && excludedSheetNumbers.isEmpty(),
-                                                                    palette = palette,
-                                                                    onClick = {
-                                                                        hasUserModifiedSettings = true
-                                                                        selectedFilter = filter
-                                                                        excludedSheetNumbers = emptySet()
-                                                                    }
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-
-                                                    Ios26InsetDivider(palette.hairline)
-
-                                                    // Paper Size
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            Text(
-                                                                text = tr("Paper Size"),
-                                                                style = MaterialTheme.typography.bodyLarge,
-                                                                fontWeight = FontWeight.Medium,
-                                                                color = palette.primaryText
-                                                            )
-                                                            Text(
-                                                                text = selectedPaperSize.name,
-                                                                style = MaterialTheme.typography.labelMedium,
-                                                                fontWeight = FontWeight.SemiBold,
-                                                                color = palette.accent
-                                                            )
-                                                        }
-                                                        FlowRow(
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .testTag("ios_print_row_paper")
-                                                        ) {
-                                                            PaperSize.entries.forEach { size ->
-                                                                Ios26PillChip(
-                                                                    label = size.name,
-                                                                    selected = selectedPaperSize == size,
-                                                                    palette = palette,
-                                                                    onClick = {
-                                                                        hasUserModifiedSettings = true
-                                                                        selectedPaperSize = size
-                                                                    }
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-
-                                                    Ios26InsetDivider(palette.hairline)
-
-                                                    // Orientation
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = tr("Orientation"),
-                                                            style = MaterialTheme.typography.bodyLarge,
-                                                            fontWeight = FontWeight.Medium,
-                                                            color = palette.primaryText
-                                                        )
-                                                        Ios26SegmentedControl(
-                                                            options = SheetOrientation.entries.map { it to tr(it.label) },
-                                                            selected = selectedOrientation,
-                                                            palette = palette,
-                                                            onSelect = {
-                                                                hasUserModifiedSettings = true
-                                                                selectedOrientation = it
-                                                            },
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .testTag("ios_print_row_orientation")
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            // System Print Spooler + Reset Draft Settings
-                                            item(key = "ios26_paper_utilities") {
-                                                Ios26GroupedSection(palette = palette) {
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .defaultMinSize(minHeight = 54.dp)
-                                                            .clickable(enabled = hasActiveDocument && !isPreparingJob) {
-                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                if (hasUserModifiedSettings) {
-                                                                    onSavePrintSettings(buildCurrentDraftPrintSettings())
-                                                                }
-                                                                requestPrintNotificationPermission {
-                                                                    onLaunchSystemSpooler(selectedFilter)
-                                                                }
-                                                            }
-                                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                                            .testTag("print_station_system_spooler_button"),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                    ) {
-                                                        Text(
-                                                            text = tr("Open Android Print Spooler"),
-                                                            style = MaterialTheme.typography.bodyLarge,
-                                                            fontWeight = FontWeight.Medium,
-                                                            color = if (hasActiveDocument) palette.accent else palette.secondaryText.copy(alpha = 0.5f)
-                                                        )
-                                                        Icon(
-                                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                            contentDescription = null,
-                                                            tint = palette.accent.copy(alpha = 0.65f),
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    }
-
-                                                    if (hasUserModifiedSettings && hasActiveDocument) {
-                                                        Ios26InsetDivider(palette.hairline)
-                                                        Row(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .defaultMinSize(minHeight = 50.dp)
-                                                                .clickable {
-                                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                    selectedPrinterId = PrintStationManager.IN_APP_STATION_ID
-                                                                    activePreset = PrintStationPreset.PRINT_MASTER
-                                                                    copies = 1
-                                                                    isBlackAndWhite = config.isEcoMode
-                                                                    isDoubleSided = config.impositionOrder == ImpositionOrder.BOOKLET || totalEffectiveSheets > 1
-                                                                    duplexEdge = if (config.impositionOrder == ImpositionOrder.BOOKLET) {
-                                                                        PrintStationDuplexMode.SHORT_EDGE
-                                                                    } else {
-                                                                        PrintStationDuplexMode.LONG_EDGE
-                                                                    }
-                                                                    selectedPaperSize = config.paperSize
-                                                                    selectedOrientation = config.orientation
-                                                                    selectedQuality = PrintStationQuality.NORMAL
-                                                                    selectedFilter = SheetExportFilter.ALL
-                                                                    excludedSheetNumbers = emptySet()
-                                                                    printCropRect = CropRect.FULL
-                                                                    printLayoutModeOverride = null
-                                                                    printImpositionOrderOverride = null
-                                                                    printMarginPtOverride = null
-                                                                    printSpacingPtOverride = null
-                                                                    printShowCutLinesOverride = null
-                                                                    hasUserModifiedSettings = false
-                                                                    onSavePrintSettings(DraftPrintSettings(hasCustomSaved = false))
-                                                                    PrintStationSessionBackup.clear(context, draftKey)
-                                                                    feedbackBanner = true to msgResetDraftSettings
-                                                                }
-                                                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                                                .testTag("ios_print_reset_draft_button"),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.SpaceBetween
-                                                        ) {
-                                                            Text(
-                                                                text = tr("Reset Print Overrides for Draft"),
-                                                                style = MaterialTheme.typography.bodyMedium,
-                                                                fontWeight = FontWeight.SemiBold,
-                                                                color = palette.danger
-                                                            )
-                                                            Icon(
-                                                                imageVector = Icons.Default.Refresh,
-                                                                contentDescription = null,
-                                                                tint = palette.danger,
-                                                                modifier = Modifier.size(18.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                            )
                                         }
 
                                         // =====================================================

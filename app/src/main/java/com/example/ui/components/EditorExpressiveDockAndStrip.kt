@@ -986,7 +986,7 @@ private fun ExpressivePageThumbCard(
     val targetBadgeBg = when {
         isHighlighted -> colorful.emerald
         isSelected || isDragged -> MaterialTheme.colorScheme.primary
-        else -> Color(0xFF1F2937)
+        else -> MaterialTheme.colorScheme.scrim.copy(alpha = 0.86f)
     }
     val animatedBadgeBg by animateColorAsState(
         targetValue = targetBadgeBg,

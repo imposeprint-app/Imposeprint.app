@@ -1352,7 +1352,7 @@ private fun RuleValueChip(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .tactileSpringPress(interaction, pressedScale = 0.94f)
             .clip(CircleShape)
             .background(bg, CircleShape)

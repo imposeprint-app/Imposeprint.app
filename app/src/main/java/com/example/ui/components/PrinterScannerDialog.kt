@@ -1019,7 +1019,7 @@ fun PrinterScannerDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 40.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable { showFineTuneControls = !showFineTuneControls }
                                         .padding(vertical = 4.dp),

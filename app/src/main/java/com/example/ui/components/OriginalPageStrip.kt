@@ -416,7 +416,7 @@ fun OriginalPageStrip(
                                             if (selectedPageIds.size == pages.size) onClearPageSelection()
                                             else onSelectAllPages()
                                         },
-                                        modifier = Modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+                                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.SelectAll,
@@ -435,7 +435,7 @@ fun OriginalPageStrip(
                                             onClick = { onRotateSelectedPages(90) },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .defaultMinSize(minHeight = 44.dp)
+                                                .defaultMinSize(minHeight = 48.dp)
                                         ) {
                                             Icon(Icons.Default.RotateRight, contentDescription = com.example.util.tr("Rotate 90°"), tint = colorful.cyan, modifier = Modifier.size(15.dp))
                                         }
@@ -443,7 +443,7 @@ fun OriginalPageStrip(
                                             onClick = onDuplicateSelectedPages,
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .defaultMinSize(minHeight = 44.dp)
+                                                .defaultMinSize(minHeight = 48.dp)
                                         ) {
                                             Icon(Icons.Default.ContentCopy, contentDescription = com.example.util.tr("Duplicate"), tint = colorful.emerald, modifier = Modifier.size(15.dp))
                                         }
@@ -452,7 +452,7 @@ fun OriginalPageStrip(
                                                 onClick = onDeleteSelectedPages,
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .defaultMinSize(minHeight = 44.dp)
+                                                    .defaultMinSize(minHeight = 48.dp)
                                             ) {
                                                 Icon(Icons.Default.Delete, contentDescription = com.example.util.tr("Delete"), tint = colorful.coral, modifier = Modifier.size(15.dp))
                                             }
@@ -1150,7 +1150,7 @@ private fun TrayPageThumbCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF0F172A).copy(alpha = 0.88f),
+                    color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.86f),
                     border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.80f)),
                     shadowElevation = 3.dp,
                     modifier = Modifier.size(34.dp)

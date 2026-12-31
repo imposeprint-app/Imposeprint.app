@@ -65,6 +65,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -579,7 +580,7 @@ fun WorkspaceInteractiveTourOverlay(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 46.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("workspace_tour_open_schematics_button")
                                 ) {
                                     Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -673,7 +674,7 @@ fun WorkspaceInteractiveTourOverlay(
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .defaultMinSize(minHeight = 46.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("workspace_tour_apply_margins_button")
                                     ) {
                                         Text(tr("12pt Margin + Cut Lines"), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -686,7 +687,7 @@ fun WorkspaceInteractiveTourOverlay(
                                         shape = RoundedCornerShape(14.dp),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 46.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("workspace_tour_reset_margins_button")
                                     ) {
                                         Text(tr("0pt Clean"), fontWeight = FontWeight.Bold, maxLines = 1)
@@ -703,7 +704,7 @@ fun WorkspaceInteractiveTourOverlay(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 46.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("workspace_tour_try_print_filter_button")
                                 ) {
                                     Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -767,13 +768,20 @@ fun WorkspaceInteractiveTourOverlay(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .padding(horizontal = 3.dp)
-                                        .height(7.dp)
-                                        .width(width)
+                                        .minimumInteractiveComponentSize()
                                         .clip(CircleShape)
-                                        .background(color)
-                                        .clickable { currentStepIndex = idx }
-                                )
+                                        .clickable { currentStepIndex = idx },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 3.dp)
+                                            .height(7.dp)
+                                            .width(width)
+                                            .clip(CircleShape)
+                                            .background(color)
+                                    )
+                                }
                             }
                         }
 

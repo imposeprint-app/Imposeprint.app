@@ -88,22 +88,22 @@ class PageWeaverViewModel(
 ) : AndroidViewModel(application) {
 
     internal val recentsDraftsManager = RecentsDraftsManager.getInstance(application)
-    private val userPreferencesManager = UserPreferencesManager.getInstance(application)
-    private val bitmapCache = PageBitmapCache.getInstance(application)
+    internal val userPreferencesManager = UserPreferencesManager.getInstance(application)
+    internal val bitmapCache = PageBitmapCache.getInstance(application)
 
     // Global User Preferences
     val userPreferences: StateFlow<UserPreferences> = userPreferencesManager.userPreferences
 
     // Navigation state (backed by SavedStateHandle for process-death restoration)
-    private val _currentScreen = MutableStateFlow(AppScreen.HOME)
+    internal val _currentScreen = MutableStateFlow(AppScreen.HOME)
     val currentScreen: StateFlow<AppScreen> = _currentScreen
 
     // Active draft ID (null if not yet saved)
-    private val _currentDraftId = MutableStateFlow<String?>(savedStateHandle.get<String>(KEY_DRAFT_ID))
+    internal val _currentDraftId = MutableStateFlow<String?>(savedStateHandle.get<String>(KEY_DRAFT_ID))
     val currentDraftId: StateFlow<String?> = _currentDraftId
 
     // Auto-draft status
-    private val _draftSaveStatus = MutableStateFlow(DraftSaveStatus.IDLE)
+    internal val _draftSaveStatus = MutableStateFlow(DraftSaveStatus.IDLE)
     val draftSaveStatus: StateFlow<DraftSaveStatus> = _draftSaveStatus
 
     // Recents & Drafts flows
@@ -241,8 +241,8 @@ class PageWeaverViewModel(
     val canRedo: StateFlow<Boolean> = _canRedo
 
     // Auto-draft debounce job & serialization mutex
-    private var autoDraftJob: Job? = null
-    private val draftSaveMutex = Mutex()
+    internal var autoDraftJob: Job? = null
+    internal val draftSaveMutex = Mutex()
 
     // Instant spool PDF cache keyed on (pages signature, effective config, filter, highRes)
     @Volatile
@@ -419,317 +419,40 @@ class PageWeaverViewModel(
     // AUTO-DRAFTING
     // ==========================================
 
-    private fun triggerAutoDraft() {
-        if (_pages.value.isEmpty()) return
-        autoDraftJob?.cancel()
-        autoDraftJob = viewModelScope.launch {
-            delay(1600) // Debounce delay
-            val pagesSnapshot = _pages.value
-            if (pagesSnapshot.isEmpty()) return@launch
-            val configSnapshot = _config.value
-            val titleSnapshot = _documentName.value
-            val sheetCount = composedSheets.value.size.takeIf { it > 0 }
-                ?: withContext(Dispatchers.Default) {
-                    PdfExporter.composeSheets(pagesSnapshot, configSnapshot).size
-                }
-            _draftSaveStatus.value = DraftSaveStatus.SAVING
-            try {
-                val draft = draftSaveMutex.withLock {
-                    recentsDraftsManager.saveDraft(
-                        existingDraftId = _currentDraftId.value,
-                        title = titleSnapshot,
-                        pages = pagesSnapshot,
-                        config = configSnapshot,
-                        sheetCount = sheetCount
-                    )
-                }
-                _currentDraftId.value = draft.id
-                _draftSaveStatus.value = DraftSaveStatus.SAVED
-                delay(2200)
-                if (_draftSaveStatus.value == DraftSaveStatus.SAVED) {
-                    _draftSaveStatus.value = DraftSaveStatus.IDLE
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _draftSaveStatus.value = DraftSaveStatus.IDLE
-            }
-        }
-    }
 
-    fun saveCurrentAsDraft(silent: Boolean = false, onSaved: (() -> Unit)? = null) {
-        if (_pages.value.isEmpty()) {
-            onSaved?.invoke()
-            return
-        }
-        autoDraftJob?.cancel()
-        viewModelScope.launch {
-            val pagesSnapshot = _pages.value
-            if (pagesSnapshot.isEmpty()) {
-                onSaved?.invoke()
-                return@launch
-            }
-            val configSnapshot = _config.value
-            val titleSnapshot = _documentName.value
-            val sheetCount = composedSheets.value.size.takeIf { it > 0 }
-                ?: withContext(Dispatchers.Default) {
-                    PdfExporter.composeSheets(pagesSnapshot, configSnapshot).size
-                }
-            _draftSaveStatus.value = DraftSaveStatus.SAVING
-            try {
-                val draft = draftSaveMutex.withLock {
-                    recentsDraftsManager.saveDraft(
-                        existingDraftId = _currentDraftId.value,
-                        title = titleSnapshot,
-                        pages = pagesSnapshot,
-                        config = configSnapshot,
-                        sheetCount = sheetCount
-                    )
-                }
-                _currentDraftId.value = draft.id
-                _draftSaveStatus.value = DraftSaveStatus.SAVED
-                if (!silent) {
-                    _statusMessage.value = "Saved to Drafts"
-                }
-                onSaved?.invoke()
-                delay(2000)
-                if (_draftSaveStatus.value == DraftSaveStatus.SAVED) {
-                    _draftSaveStatus.value = DraftSaveStatus.IDLE
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _draftSaveStatus.value = DraftSaveStatus.IDLE
-                if (!silent) {
-                    _statusMessage.value = "Could not save draft."
-                }
-            }
-        }
-    }
+    private fun triggerAutoDraft() = triggerAutoDraftImpl()
 
-    fun resumeDraft(draft: DraftItem) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _statusMessage.value = "Restoring draft: ${draft.title}..."
-            try {
-                val loadedPages = recentsDraftsManager.restoreDraftPages(draft)
-                resetSessionState(
-                    newDocumentName = draft.title,
-                    initialPages = loadedPages,
-                    newConfig = draft.config,
-                    newDraftId = draft.id
-                )
-                _currentScreen.value = AppScreen.EDITOR
-                _statusMessage.value = "Draft restored (${loadedPages.size} pages)."
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _statusMessage.value = "Could not restore draft."
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
+    fun saveCurrentAsDraft(silent: Boolean = false, onSaved: (() -> Unit)? = null) = saveCurrentAsDraftImpl(silent, onSaved)
 
-    fun deleteDraft(draftId: String) {
-        recentsDraftsManager.deleteDraft(draftId)
-        if (_currentDraftId.value == draftId) {
-            _currentDraftId.value = null
-        }
-        _statusMessage.value = "Draft deleted"
-    }
+    fun resumeDraft(draft: DraftItem) = resumeDraftImpl(draft)
 
-    fun renameDraft(draftId: String, newTitle: String) {
-        val clean = newTitle.trim().ifBlank { "Untitled Draft" }
-        recentsDraftsManager.renameDraft(draftId, clean)
-        if (_currentDraftId.value == draftId) {
-            _documentName.value = clean
-            _config.value = _config.value.copy(documentTitle = clean)
-        }
-    }
+    fun deleteDraft(draftId: String) = deleteDraftImpl(draftId)
 
-    fun removeRecent(recentId: String) {
-        recentsDraftsManager.removeRecent(recentId)
-        _statusMessage.value = "Removed from Recents"
-    }
+    fun renameDraft(draftId: String, newTitle: String) = renameDraftImpl(draftId, newTitle)
 
-    fun renameRecent(recentId: String, newName: String) {
-        recentsDraftsManager.renameRecent(recentId, newName)
-    }
+    fun removeRecent(recentId: String) = removeRecentImpl(recentId)
 
-    fun openRecent(context: Context, item: RecentItem) {
-        recentsDraftsManager.openRecentFile(context, item)
-    }
+    fun renameRecent(recentId: String, newName: String) = renameRecentImpl(recentId, newName)
 
-    /**
-     * Loads an exported recent imposition project back into the studio editor session.
-     */
-    fun editRecentInEditor(context: Context, item: RecentItem) {
-        val file = File(item.filePath)
-        if (file.exists()) {
-            val uri = try {
-                androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file
-                )
-            } catch (e: Exception) {
-                com.example.util.AppLogger.d("PageWeaverViewModel", "FileProvider URI fallback for recent file", e)
-                Uri.fromFile(file)
-            }
-            viewModelScope.launch {
-                _isLoading.value = true
-                _statusMessage.value = "Opening ${item.fileName} in Studio..."
-                try {
-                    val pageList = PdfRendererHelper.loadPagesFromUri(context, uri)
-                    if (pageList.isNotEmpty()) {
-                        resetSessionState(
-                            newDocumentName = ExportFormat.stripKnownExtension(item.fileName),
-                            initialPages = pageList,
-                            newConfig = userPreferencesManager.getPreferences().toSheetConfig(),
-                            newDraftId = null
-                        )
-                        _currentScreen.value = AppScreen.EDITOR
-                        _statusMessage.value = "Opened ${item.fileName} in Studio (${pageList.size} pages)."
-                        triggerAutoDraft()
-                    } else {
-                        _statusMessage.value = "Could not decode pages from ${item.fileName}."
-                    }
-                } catch (t: Throwable) {
-                    if (t is CancellationException) throw t
-                    _statusMessage.value = "Could not open ${item.fileName}."
-                } finally {
-                    _isLoading.value = false
-                }
-            }
-        } else {
-            _statusMessage.value = "PDF file not found at ${item.filePath}"
-        }
-    }
+    fun openRecent(context: Context, item: RecentItem) = openRecentImpl(context, item)
 
-    fun shareRecent(context: Context, item: RecentItem) {
-        recentsDraftsManager.shareRecentFile(context, item)
-    }
+    fun editRecentInEditor(context: Context, item: RecentItem) = editRecentInEditorImpl(context, item)
 
-    fun printRecent(context: Context, item: RecentItem) {
-        printRecentWithFilter(context, item, SheetExportFilter.ALL)
-    }
+    fun shareRecent(context: Context, item: RecentItem) = shareRecentImpl(context, item)
+
+    fun printRecent(context: Context, item: RecentItem) = printRecentImpl(context, item)
 
     fun printRecentWithFilter(
         context: Context,
         item: RecentItem,
         filter: SheetExportFilter = SheetExportFilter.ALL
-    ) {
-        viewModelScope.launch {
-            val file = File(item.filePath)
-            if (!file.exists()) {
-                _statusMessage.value = "Cached PDF not found. Opening document to print..."
-                openRecent(context, item)
-                return@launch
-            }
-            val isPdf = file.name.endsWith(".pdf", ignoreCase = true) ||
-                item.fileName.endsWith(".pdf", ignoreCase = true)
-            if (!isPdf) {
-                if (filter != SheetExportFilter.ALL) {
-                    _statusMessage.value = "Duplex sheet filters are only available for PDF files."
-                    return@launch
-                }
-                val opened = PdfPrintHelper.shareOrViewPdfFile(
-                    context = context,
-                    file = file,
-                    chooserTitle = "Print ${item.fileName}"
-                )
-                _statusMessage.value = if (opened) {
-                    "Opened ${item.fileName} for printing"
-                } else {
-                    "Unable to dispatch print job"
-                }
-                return@launch
-            }
-            _isLoading.value = true
-            _statusMessage.value = "Preparing ${item.fileName} (${filter.label}) for printing..."
-            try {
-                val success = withContext(Dispatchers.IO) {
-                    PdfPrintHelper.printPdfFileWithFilter(
-                        context = context,
-                        file = file,
-                        jobName = ExportFormat.stripKnownExtension(item.fileName),
-                        filter = filter,
-                        paperSize = _config.value.paperSize,
-                        orientation = _config.value.orientation,
-                        isBooklet = item.divisionMethod.contains("Booklet", ignoreCase = true),
-                        isEcoMode = _config.value.isEcoMode
-                    )
-                }
-                _statusMessage.value = if (success) {
-                    "Print ready: ${item.fileName} (${filter.label})"
-                } else if (filter != SheetExportFilter.ALL) {
-                    "No sheets match ${filter.label} in ${item.fileName}"
-                } else {
-                    "Unable to dispatch print job"
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _statusMessage.value = "Unable to dispatch print job"
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
+    ) = printRecentWithFilterImpl(context, item, filter)
 
     fun shareRecentWithFilter(
         context: Context,
         item: RecentItem,
         filter: SheetExportFilter = SheetExportFilter.ALL
-    ) {
-        viewModelScope.launch {
-            val file = File(item.filePath)
-            if (!file.exists()) {
-                _statusMessage.value = "Cached PDF not found. Opening document..."
-                openRecent(context, item)
-                return@launch
-            }
-            val isPdf = file.name.endsWith(".pdf", ignoreCase = true) ||
-                item.fileName.endsWith(".pdf", ignoreCase = true)
-            if (!isPdf && filter != SheetExportFilter.ALL) {
-                _statusMessage.value = "Duplex sheet filters are only available for PDF files."
-                return@launch
-            }
-            _isLoading.value = true
-            _statusMessage.value = "Preparing ${item.fileName} for printer app..."
-            try {
-                var emptyPass = false
-                val success = withContext(Dispatchers.IO) {
-                    if (filter == SheetExportFilter.ALL) {
-                        PdfPrintHelper.shareOrViewPdfFile(
-                            context = context,
-                            file = file,
-                            chooserTitle = "Send ${item.fileName} to Printer App"
-                        )
-                    } else {
-                        val passFile = PdfPrintHelper.extractFilteredPassFile(context, file, filter)
-                        if (passFile == null) {
-                            emptyPass = true
-                            false
-                        } else {
-                            PdfPrintHelper.shareOrViewPdfFile(
-                                context = context,
-                                file = passFile,
-                                chooserTitle = "Send ${item.fileName} (${filter.label}) to Printer App"
-                            )
-                        }
-                    }
-                }
-                _statusMessage.value = when {
-                    success -> "Opened printer app chooser for ${item.fileName}"
-                    emptyPass -> "No sheets match ${filter.label} in ${item.fileName}"
-                    else -> "No printer app or viewer available"
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _statusMessage.value = "No printer app or viewer available"
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
+    ) = shareRecentWithFilterImpl(context, item, filter)
 
     fun printDraftWithFilter(
         context: Context,
@@ -762,192 +485,43 @@ class PageWeaverViewModel(
         marginPtOverride: Float? = null,
         spacingPtOverride: Float? = null,
         showCutLinesOverride: Boolean? = null
-    ): File? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val loadedPages = recentsDraftsManager.restoreDraftPages(draft)
-        if (loadedPages.isEmpty()) return@withContext null
-        val effectivePages = if (printCropRect != null && !printCropRect.isFull) {
-            loadedPages.map { page ->
-                if (page.isBlank) page
-                else page.copy(
-                    cropRect = com.example.model.CropRect.composePrintCrop(page.cropRect, printCropRect),
-                    croppedBitmap = null
-                )
-            }
-        } else {
-            loadedPages
-        }
-        val effectiveConfig = draft.config.copy(
-            isEcoMode = colorMode == com.example.print.PrintStationColorMode.MONOCHROME,
-            paperSize = paperSizeOverride ?: draft.config.paperSize,
-            orientation = orientationOverride ?: draft.config.orientation,
-            layoutMode = layoutModeOverride ?: draft.config.layoutMode,
-            impositionOrder = impositionOrderOverride ?: draft.config.impositionOrder,
-            drawMargins = if (marginPtOverride != null) marginPtOverride > 0.1f else draft.config.drawMargins,
-            marginPt = marginPtOverride ?: draft.config.marginPt,
-            spacingPt = spacingPtOverride ?: draft.config.spacingPt,
-            showCutLines = showCutLinesOverride ?: draft.config.showCutLines
-        )
-        val composed = PdfExporter.composeSheets(effectivePages, effectiveConfig)
-        val sheetsToRender = if (!selectedOneBasedSheets.isNullOrEmpty()) {
-            selectedOneBasedSheets.mapNotNull { oneBased -> composed.getOrNull(oneBased - 1) }
-        } else {
-            composed
-        }
-        if (sheetsToRender.isEmpty()) return@withContext null
-        val effectiveFilter = if (!selectedOneBasedSheets.isNullOrEmpty()) SheetExportFilter.ALL else filter
-        PdfExporter.exportToCachePdf(
-            context = context,
-            sheets = sheetsToRender,
-            config = effectiveConfig,
-            suggestedFileName = "${draft.title}_print.pdf",
-            filter = effectiveFilter,
-            highResolutionMode = true,
-            workspacePages = effectivePages,
-            pdfOptimizationPreset = qualityPreset
-        )
-    }
+    ): File? = prepareDraftSpoolPdfImpl(
+        context = context,
+        draft = draft,
+        filter = filter,
+        colorMode = colorMode,
+        selectedOneBasedSheets = selectedOneBasedSheets,
+        paperSizeOverride = paperSizeOverride,
+        orientationOverride = orientationOverride,
+        qualityPreset = qualityPreset,
+        printCropRect = printCropRect,
+        layoutModeOverride = layoutModeOverride,
+        impositionOrderOverride = impositionOrderOverride,
+        marginPtOverride = marginPtOverride,
+        spacingPtOverride = spacingPtOverride,
+        showCutLinesOverride = showCutLinesOverride
+    )
 
     private fun prepareDraftAndDispatch(
         context: Context,
         draft: DraftItem,
         filter: SheetExportFilter,
         shareToPrinterApp: Boolean
-    ) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _statusMessage.value = if (shareToPrinterApp) {
-                "Preparing draft ${draft.title}..."
-            } else {
-                "Preparing draft ${draft.title} for print..."
-            }
-            try {
-                val loadedPages = recentsDraftsManager.restoreDraftPages(draft)
-                resetSessionState(
-                    newDocumentName = draft.title,
-                    initialPages = loadedPages,
-                    newConfig = draft.config,
-                    newDraftId = draft.id
-                )
-                val sheets = PdfExporter.composeSheets(loadedPages, draft.config)
-                _currentScreen.value = AppScreen.EDITOR
-                _isLoading.value = false
-                dispatchPdfPrintOrShareImpl(
-                    context = context,
-                    sheets = sheets,
-                    config = draft.config,
-                    docTitle = draft.title,
-                    filter = filter,
-                    shareToPrinterApp = shareToPrinterApp
-                )
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _isLoading.value = false
-                _statusMessage.value = if (shareToPrinterApp) {
-                    "Failed to share draft"
-                } else {
-                    "Failed to prepare draft for print"
-                }
-            }
-        }
-    }
+    ) = prepareDraftAndDispatchImpl(context, draft, filter, shareToPrinterApp)
 
-    // ==========================================
-    // STORAGE & CACHE MANAGEMENT
-    // ==========================================
+    fun refreshStorageMetrics() = refreshStorageMetricsImpl()
 
-    fun refreshStorageMetrics() {
-        viewModelScope.launch {
-            StorageManager.refreshMetrics(getApplication(), recents.value, drafts.value)
-        }
-    }
+    fun clearTemporaryCache(onComplete: ((Long) -> Unit)? = null) = clearTemporaryCacheImpl(onComplete)
 
-    fun clearTemporaryCache(onComplete: ((Long) -> Unit)? = null) {
-        viewModelScope.launch {
-            val app = getApplication<Application>()
-            withContext(Dispatchers.IO) { bitmapCache.clearAll() }
-            val freed = StorageManager.clearTemporaryCache(app)
-            StorageManager.refreshMetrics(app, recents.value, drafts.value)
-            _statusMessage.value = "Temporary cache cleared: ${StorageMetrics.formatBytes(freed)} freed."
-            onComplete?.invoke(freed)
-        }
-    }
+    fun clearDownloadedApks(onComplete: ((Long) -> Unit)? = null) = clearDownloadedApksImpl(onComplete)
 
-    fun clearDownloadedApks(onComplete: ((Long) -> Unit)? = null) {
-        viewModelScope.launch {
-            val app = getApplication<Application>()
-            val freed = StorageManager.clearDownloadedApks(app)
-            StorageManager.refreshMetrics(app, recents.value, drafts.value)
-            _statusMessage.value = "Downloaded update APKs cleared: ${StorageMetrics.formatBytes(freed)} freed."
-            onComplete?.invoke(freed)
-        }
-    }
+    fun optimizeStorage(onComplete: ((Long) -> Unit)? = null) = optimizeStorageImpl(onComplete)
 
-    fun optimizeStorage(onComplete: ((Long) -> Unit)? = null) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _statusMessage.value = "Optimizing storage & compacting drafts..."
-            var totalFreed = 0L
-            try {
-                val app = getApplication<Application>()
-                totalFreed += StorageManager.cleanOrphanedRecents(app, recents.value)
-                totalFreed += StorageManager.cleanOrphanedDraftFiles(app, drafts.value)
-                totalFreed += StorageManager.compactDraftImages(app)
-                StorageManager.autoPruneCache(app)
-                StorageManager.refreshMetrics(app, recents.value, drafts.value)
-                _statusMessage.value = "Storage optimized: ${StorageMetrics.formatBytes(totalFreed)} reclaimed!"
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _statusMessage.value = "Storage optimization encountered an issue."
-            } finally {
-                _isLoading.value = false
-                onComplete?.invoke(totalFreed)
-            }
-        }
-    }
+    fun clearAllRecentExports(onComplete: (() -> Unit)? = null) = clearAllRecentExportsImpl(onComplete)
 
-    fun clearAllRecentExports(onComplete: (() -> Unit)? = null) {
-        viewModelScope.launch {
-            recentsDraftsManager.clearAllRecents()
-            StorageManager.refreshMetrics(getApplication(), recents.value, drafts.value)
-            _statusMessage.value = "Cleared all recent export files."
-            onComplete?.invoke()
-        }
-    }
+    fun clearAllDrafts(onComplete: (() -> Unit)? = null) = clearAllDraftsImpl(onComplete)
 
-    fun clearAllDrafts(onComplete: (() -> Unit)? = null) {
-        viewModelScope.launch {
-            recentsDraftsManager.clearAllDrafts()
-            _currentDraftId.value = null
-            StorageManager.refreshMetrics(getApplication(), recents.value, drafts.value)
-            _statusMessage.value = "Cleared all saved drafts."
-            onComplete?.invoke()
-        }
-    }
-
-    fun clearAllStorage(onComplete: ((Long) -> Unit)? = null) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _statusMessage.value = "Purging all app storage..."
-            var freed = 0L
-            try {
-                val app = getApplication<Application>()
-                withContext(Dispatchers.IO) { bitmapCache.clearAll() }
-                freed = StorageManager.clearAllStorage(app, recentsDraftsManager)
-                _currentDraftId.value = null
-                _statusMessage.value = "All storage purged: ${StorageMetrics.formatBytes(freed)} freed."
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                _statusMessage.value = "Could not purge all storage."
-            } finally {
-                _isLoading.value = false
-                onComplete?.invoke(freed)
-            }
-        }
-    }
-
-    // ==========================================
-    // UNDO / REDO
-    // ==========================================
+    fun clearAllStorage(onComplete: ((Long) -> Unit)? = null) = clearAllStorageImpl(onComplete)
 
     private fun takeSnapshot(actionDescription: String): WorkspaceSnapshot {
         return WorkspaceSnapshot(
@@ -1032,7 +606,7 @@ class PageWeaverViewModel(
      * Atomically clears all prior session state (cancels pending auto-drafts, clears undo/redo stacks,
      * clears multi-selection, resets preview zoom and draft ID) and establishes a fresh document workspace.
      */
-    private fun resetSessionState(
+    internal fun resetSessionState(
         newDocumentName: String,
         initialPages: List<PageItem>,
         newConfig: SheetConfig? = null,
