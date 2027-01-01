@@ -38,12 +38,19 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: gradle
 
-      - name: Ensure Android SDK Platform 36 & Build-Tools 36.0.0
+      - name: Set up Gradle Cache
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Prepare Runner, SDK Paths & Gradle Tuning
+        id: prep
         shell: bash
         run: |
           set -euo pipefail
+          [ -x gradlew ] || chmod +x gradlew
+
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           if [ -z "$SDK_DIR" ]; then
             echo "::error::ANDROID_HOME / ANDROID_SDK_ROOT is not set on runner."
@@ -52,37 +59,112 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-          PLATFORM_DIR="$SDK_DIR/platforms/android-36"
-          BUILD_TOOLS_DIR="$SDK_DIR/build-tools/36.0.0"
+          COMPILE_SDK=$(sed -n 's/^[[:space:]]*compileSdk[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
+          if [ -z "$COMPILE_SDK" ]; then
+            COMPILE_SDK="37"
+          fi
+          PLATFORM_DIR="$SDK_DIR/platforms/android-${COMPILE_SDK}"
+          NEEDS_PLATFORM="false"
+          if [ ! -d "$PLATFORM_DIR" ]; then
+            NEEDS_PLATFORM="true"
+          fi
 
-          if [ ! -d "$PLATFORM_DIR" ] || [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+          APKSIGNER=""
+          if [ -x "$SDK_DIR/build-tools/36.0.0/apksigner" ]; then
+            APKSIGNER="$SDK_DIR/build-tools/36.0.0/apksigner"
+          else
+            APKSIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          NEEDS_BUILD_TOOLS="false"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            NEEDS_BUILD_TOOLS="true"
+          fi
+
+          CPU_COUNT=$(nproc 2>/dev/null || echo 2)
+          if [ "$CPU_COUNT" -lt 2 ]; then
+            CPU_COUNT=2
+          fi
+          TOTAL_MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 7000)
+          if [ "$TOTAL_MEM_MB" -ge 12000 ]; then
+            GRADLE_JVM_ARGS="-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError"
+            KOTLIN_JVM_ARGS="-Xmx3072m"
+          else
+            GRADLE_JVM_ARGS="-Xmx3072m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError"
+            KOTLIN_JVM_ARGS="-Xmx2048m"
+          fi
+
+          echo "compile_sdk=${COMPILE_SDK}" >> "$GITHUB_OUTPUT"
+          echo "platform_dir=${PLATFORM_DIR}" >> "$GITHUB_OUTPUT"
+          echo "needs_platform=${NEEDS_PLATFORM}" >> "$GITHUB_OUTPUT"
+          echo "needs_build_tools=${NEEDS_BUILD_TOOLS}" >> "$GITHUB_OUTPUT"
+
+          echo "MAX_WORKERS=${CPU_COUNT}" >> "$GITHUB_ENV"
+          echo "GRADLE_JVM_ARGS=${GRADLE_JVM_ARGS}" >> "$GITHUB_ENV"
+          echo "KOTLIN_JVM_ARGS=${KOTLIN_JVM_ARGS}" >> "$GITHUB_ENV"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            echo "APKSIGNER_PATH=${APKSIGNER}" >> "$GITHUB_ENV"
+            echo "ZIPALIGN_PATH=$(dirname "$APKSIGNER")/zipalign" >> "$GITHUB_ENV"
+          fi
+
+      - name: Restore Cached Android SDK Platform
+        if: steps.prep.outputs.needs_platform == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.prep.outputs.platform_dir }}
+          key: android-sdk-platform-${{ runner.os }}-${{ steps.prep.outputs.compile_sdk }}
+
+      - name: Install Missing Android SDK Packages
+        if: steps.prep.outputs.needs_platform == 'true' || steps.prep.outputs.needs_build_tools == 'true'
+        shell: bash
+        env:
+          COMPILE_SDK: ${{ steps.prep.outputs.compile_sdk }}
+          PLATFORM_DIR: ${{ steps.prep.outputs.platform_dir }}
+          NEEDS_BUILD_TOOLS: ${{ steps.prep.outputs.needs_build_tools }}
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          PACKAGES=()
+          if [ ! -d "$PLATFORM_DIR" ]; then
+            PACKAGES+=("platforms;android-${COMPILE_SDK}")
+          fi
+          if [ "$NEEDS_BUILD_TOOLS" = "true" ]; then
+            PACKAGES+=("build-tools;36.0.0")
+          fi
+          if [ "${#PACKAGES[@]}" -gt 0 ]; then
             SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)
             if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
-              echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools and required SDK packages are missing."
+              echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools and required SDK packages are missing: ${PACKAGES[*]}"
               exit 1
             fi
             set +o pipefail
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
             set -o pipefail
-            "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+            "$SDKMANAGER" --install "${PACKAGES[@]}"
           fi
-
-          if [ ! -d "$PLATFORM_DIR" ] || [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
-            echo "::error::Failed to provision platforms;android-36 or build-tools;36.0.0."
+          if [ ! -d "$PLATFORM_DIR" ]; then
+            echo "::error::Failed to provision platforms;android-${COMPILE_SDK}."
             exit 1
           fi
+          APKSIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::Failed to locate apksigner under $SDK_DIR/build-tools."
+            exit 1
+          fi
+          echo "APKSIGNER_PATH=${APKSIGNER}" >> "$GITHUB_ENV"
+          echo "ZIPALIGN_PATH=$(dirname "$APKSIGNER")/zipalign" >> "$GITHUB_ENV"
 
-      - name: Grant Execute Permission for Gradle Wrapper
+      - name: Run Unit Tests & Build Unified Release APK
         shell: bash
-        run: chmod +x gradlew
-
-      - name: Run Unit Tests
-        shell: bash
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
-
-      - name: Build Single Unified Release APK
-        shell: bash
-        run: ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease \
+            --no-daemon \
+            --build-cache \
+            --configuration-cache \
+            --max-workers="$MAX_WORKERS" \
+            "-Dorg.gradle.jvmargs=$GRADLE_JVM_ARGS" \
+            "-Dkotlin.daemon.jvmargs=$KOTLIN_JVM_ARGS" \
+            --stacktrace
 
       - name: Sign, Package & Prepare Release Metadata
         shell: bash
@@ -190,18 +272,18 @@ jobs:
           fi
           chmod 600 "$KEYSTORE_TMP"
 
-          if ! keytool -list -keystore "$KEYSTORE_TMP" -storepass:env RELEASE_KEYSTORE_PASSWORD > /dev/null 2>&1; then
-            echo "::error::Could not open decoded keystore. Check RELEASE_KEYSTORE_BASE64 (must be valid raw Base64 of the .jks file) and RELEASE_KEYSTORE_PASSWORD."
-            exit 1
-          fi
           if ! keytool -list -keystore "$KEYSTORE_TMP" -storepass:env RELEASE_KEYSTORE_PASSWORD -alias "$RELEASE_KEY_ALIAS" > /dev/null 2>&1; then
-            echo "::error::RELEASE_KEY_ALIAS was not found in the keystore. Check exact spelling and casing."
+            if ! keytool -list -keystore "$KEYSTORE_TMP" -storepass:env RELEASE_KEYSTORE_PASSWORD > /dev/null 2>&1; then
+              echo "::error::Could not open decoded keystore. Check RELEASE_KEYSTORE_BASE64 (must be valid raw Base64 of the .jks file) and RELEASE_KEYSTORE_PASSWORD."
+            else
+              echo "::error::RELEASE_KEY_ALIAS was not found in the keystore. Check exact spelling and casing."
+            fi
             exit 1
           fi
 
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          APKSIGNER="$SDK_DIR/build-tools/36.0.0/apksigner"
-          if [ ! -x "$APKSIGNER" ]; then
+          APKSIGNER="${APKSIGNER_PATH:-}"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
             APKSIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
           fi
           if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
@@ -209,7 +291,7 @@ jobs:
             exit 1
           fi
 
-          ZIPALIGN="$(dirname "$APKSIGNER")/zipalign"
+          ZIPALIGN="${ZIPALIGN_PATH:-$(dirname "$APKSIGNER")/zipalign}"
           SIGN_SRC="$APK_IN"
           if [ -x "$ZIPALIGN" ]; then
             if ! "$ZIPALIGN" -c -p 4 "$APK_IN" > /dev/null 2>&1; then
@@ -235,8 +317,8 @@ jobs:
             "$ZIPALIGN" -c -p 4 "$APK_OUT"
           fi
 
-          (cd release-assets && sha256sum "$APK_FILE_NAME" > "$SHA_FILE_NAME" && sha256sum -c "$SHA_FILE_NAME")
-          APK_SHA256=$(awk '{print $1}' "release-assets/${SHA_FILE_NAME}")
+          APK_SHA256=$(sha256sum "$APK_OUT" | awk '{print $1}')
+          printf '%s  %s\n' "$APK_SHA256" "$APK_FILE_NAME" > "release-assets/${SHA_FILE_NAME}"
           APK_SIZE_BYTES=$(wc -c < "$APK_OUT" | tr -d '[:space:]')
 
           # Build dynamic release body from CHANGELOG.md when the tag matches an entry; never embed stale notes.
