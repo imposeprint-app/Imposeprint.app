@@ -39,10 +39,16 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Check Enhanced Caching Visibility & Pricing
+        shell: bash
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private == true }}
+        run: bash .github/scripts/check-gradle-cache-policy.sh
+
       - name: Set up Gradle Cache
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-provider: basic
+          cache-provider: enhanced
 
       - name: Prepare Runner, SDK Paths & Gradle Tuning
         id: prep
