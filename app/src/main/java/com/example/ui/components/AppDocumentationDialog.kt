@@ -463,9 +463,9 @@ private fun LegalAndSecurityTabContent() {
                 "Upstream Apache License 2.0 • Asynchronous image decoding and caching"
             ),
             Triple(
-                "Haze (1.7.2)",
+                "Haze (2.2.0)",
                 "Chris Banes & Haze Contributors",
-                "Upstream Apache License 2.0 • Live backdrop blur effects"
+                "Upstream Apache License 2.0 • Live blur & glass backdrop effects"
             ),
             Triple(
                 "PDFBox-Android (2.0.27.0)",
@@ -481,6 +481,11 @@ private fun LegalAndSecurityTabContent() {
                 "Google ML Kit Document Scanner (16.0.0)",
                 "Google LLC",
                 "Google APIs / Android SDK Terms • Camera document scan & perspective cleanup"
+            ),
+            Triple(
+                "Build & CI Tooling (Not Bundled in APK)",
+                "Gradle Inc., GitHub Inc., Google LLC, Eclipse Foundation & Contributors",
+                "Apache 2.0 (Gradle 9.3.1, AGP 9.1.1), GPLv2+CPE (Temurin JDK 21), Android SDK Terms, MIT (actions/*, softprops/action-gh-release, gradle/actions core), and Proprietary Gradle Terms incl. Safe Harbor (gradle-actions-caching Enhanced Caching; MIT basic fallback available)."
             )
         ).forEach { (libName, copyright, licenseNote) ->
             StudioGlassCard(cornerRadius = 20.dp) {

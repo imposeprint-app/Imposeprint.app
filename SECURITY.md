@@ -16,6 +16,7 @@ Users, security researchers, and reviewers are explicitly welcome to inspect thi
 - **Submit the APK** to reputable malware-analysis services (such as VirusTotal or similar analyzers).
 - **Inspect the GitHub source code** in this repository.
 - **Examine application permissions and dependencies** in `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`, `gradle/libs.versions.toml`, and [Third-Party Licenses & Acknowledgements](docs/THIRD_PARTY_LICENSES.md).
+- **Inspect CI/CD build and release automation** in `.github/workflows/`, `.github/scripts/check-gradle-cache-policy.sh`, and [CI & Release Pipeline Documentation](docs/CI_AND_RELEASE.md) (all release signing credentials are stored exclusively in GitHub Actions Secrets, never in this repository).
 - **Conduct independent static, dynamic, or network security reviews.**
 
 ## Reporting Security or Suspicious Behavior Issues

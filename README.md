@@ -57,4 +57,5 @@ If you find anything suspicious, potentially malicious, or unexpected, please re
 - [Disclaimer & AI Disclosure](DISCLAIMER.md)
 - [Security & Independent Inspection](SECURITY.md)
 - [Third-Party Licenses & Acknowledgements](docs/THIRD_PARTY_LICENSES.md)
+- [CI & Release Pipeline](docs/CI_AND_RELEASE.md)
 - [Changelog](CHANGELOG.md)
