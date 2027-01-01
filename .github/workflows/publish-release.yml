@@ -64,8 +64,12 @@ jobs:
             COMPILE_SDK="37"
           fi
           PLATFORM_DIR="$SDK_DIR/platforms/android-${COMPILE_SDK}"
+          PLATFORM_MINOR_DIR="$SDK_DIR/platforms/android-${COMPILE_SDK}.0"
+          if [ -d "$PLATFORM_MINOR_DIR" ] && [ ! -e "$PLATFORM_DIR" ]; then
+            ln -s "android-${COMPILE_SDK}.0" "$PLATFORM_DIR" 2>/dev/null || true
+          fi
           NEEDS_PLATFORM="false"
-          if [ ! -d "$PLATFORM_DIR" ]; then
+          if [ ! -d "$PLATFORM_DIR" ] && [ ! -d "$PLATFORM_MINOR_DIR" ]; then
             NEEDS_PLATFORM="true"
           fi
 
@@ -95,6 +99,7 @@ jobs:
 
           echo "compile_sdk=${COMPILE_SDK}" >> "$GITHUB_OUTPUT"
           echo "platform_dir=${PLATFORM_DIR}" >> "$GITHUB_OUTPUT"
+          echo "platform_minor_dir=${PLATFORM_MINOR_DIR}" >> "$GITHUB_OUTPUT"
           echo "needs_platform=${NEEDS_PLATFORM}" >> "$GITHUB_OUTPUT"
           echo "needs_build_tools=${NEEDS_BUILD_TOOLS}" >> "$GITHUB_OUTPUT"
 
@@ -110,7 +115,9 @@ jobs:
         if: steps.prep.outputs.needs_platform == 'true'
         uses: actions/cache@v6
         with:
-          path: ${{ steps.prep.outputs.platform_dir }}
+          path: |
+            ${{ steps.prep.outputs.platform_dir }}
+            ${{ steps.prep.outputs.platform_minor_dir }}
           key: android-sdk-platform-${{ runner.os }}-${{ steps.prep.outputs.compile_sdk }}
 
       - name: Install Missing Android SDK Packages
@@ -119,39 +126,50 @@ jobs:
         env:
           COMPILE_SDK: ${{ steps.prep.outputs.compile_sdk }}
           PLATFORM_DIR: ${{ steps.prep.outputs.platform_dir }}
+          PLATFORM_MINOR_DIR: ${{ steps.prep.outputs.platform_minor_dir }}
           NEEDS_BUILD_TOOLS: ${{ steps.prep.outputs.needs_build_tools }}
         run: |
           set -euo pipefail
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          PACKAGES=()
-          if [ ! -d "$PLATFORM_DIR" ]; then
-            PACKAGES+=("platforms;android-${COMPILE_SDK}")
+          SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)
+
+          if [ -d "$PLATFORM_MINOR_DIR" ] && [ ! -e "$PLATFORM_DIR" ]; then
+            ln -s "android-${COMPILE_SDK}.0" "$PLATFORM_DIR" 2>/dev/null || true
           fi
-          if [ "$NEEDS_BUILD_TOOLS" = "true" ]; then
-            PACKAGES+=("build-tools;36.0.0")
-          fi
-          if [ "${#PACKAGES[@]}" -gt 0 ]; then
-            SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)
-            if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
-              echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools and required SDK packages are missing: ${PACKAGES[*]}"
-              exit 1
+
+          if [ ! -d "$PLATFORM_DIR" ] || [ "$NEEDS_BUILD_TOOLS" = "true" ]; then
+            if [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ]; then
+              set +o pipefail
+              yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+              set -o pipefail
+
+              if [ ! -d "$PLATFORM_DIR" ]; then
+                if ! "$SDKMANAGER" --install "platforms;android-${COMPILE_SDK}"; then
+                  echo "::warning::sdkmanager could not install platforms;android-${COMPILE_SDK}; trying platforms;android-${COMPILE_SDK}.0"
+                  "$SDKMANAGER" --install "platforms;android-${COMPILE_SDK}.0" || \
+                    echo "::warning::platforms;android-${COMPILE_SDK}.0 also unavailable via sdkmanager; letting AGP resolve it during build."
+                fi
+                if [ -d "$PLATFORM_MINOR_DIR" ] && [ ! -e "$PLATFORM_DIR" ]; then
+                  ln -s "android-${COMPILE_SDK}.0" "$PLATFORM_DIR" 2>/dev/null || true
+                fi
+              fi
+
+              if [ "$NEEDS_BUILD_TOOLS" = "true" ]; then
+                "$SDKMANAGER" --install "build-tools;36.0.0"
+              fi
+            else
+              echo "::warning::sdkmanager not found under $SDK_DIR/cmdline-tools; continuing and letting AGP resolve SDK packages if needed."
             fi
-            set +o pipefail
-            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            set -o pipefail
-            "$SDKMANAGER" --install "${PACKAGES[@]}"
           fi
-          if [ ! -d "$PLATFORM_DIR" ]; then
-            echo "::error::Failed to provision platforms;android-${COMPILE_SDK}."
-            exit 1
-          fi
+
           APKSIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            echo "APKSIGNER_PATH=${APKSIGNER}" >> "$GITHUB_ENV"
+            echo "ZIPALIGN_PATH=$(dirname "$APKSIGNER")/zipalign" >> "$GITHUB_ENV"
+          elif [ "$NEEDS_BUILD_TOOLS" = "true" ]; then
             echo "::error::Failed to locate apksigner under $SDK_DIR/build-tools."
             exit 1
           fi
-          echo "APKSIGNER_PATH=${APKSIGNER}" >> "$GITHUB_ENV"
-          echo "ZIPALIGN_PATH=$(dirname "$APKSIGNER")/zipalign" >> "$GITHUB_ENV"
 
       - name: Run Unit Tests & Build Unified Release APK
         shell: bash
